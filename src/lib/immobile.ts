@@ -2,11 +2,15 @@ import casaDemo from "../../data/immobili/casa-demo.json";
 
 export type Importo = { importo: number; valuta: string };
 
+/** Foto servita da /public. Per la casa demo sono immagini generate con l'AI. */
+export type Foto = { src: string; alt: string };
+
 export type Stanza = {
   id: string;
   nome: string;
   racconto: string;
   approvato_il: string;
+  foto?: Foto;
 };
 
 export type Immobile = {
@@ -14,6 +18,7 @@ export type Immobile = {
   demo: boolean;
   titolo: string;
   localita: string;
+  foto?: Foto;
   agenzia: { nome: string; colore: string };
   agente: { nome: string };
   guida: { nome: string };

@@ -3,6 +3,10 @@
   "demo": true,
   "titolo": "Casa demo",
   "localita": "Altea",
+  "foto": {
+    "src": "/immobili/casa-demo/esterno.jpg",
+    "alt": "La terrazza con la pergola e il giardino condominiale"
+  },
   "agenzia": {
     "nome": "Immobiliare Demo",
     "colore": "#0F5F5C"
@@ -38,7 +42,11 @@
       "id": "ingresso",
       "nome": "Ingresso",
       "racconto": "Si entra in un ingresso ampio con un armadio a muro su misura. A sinistra si va verso la zona giorno, a destra verso le camere.",
-      "approvato_il": "2026-11-28"
+      "approvato_il": "2026-11-28",
+      "foto": {
+        "src": "/immobili/casa-demo/ingresso.jpg",
+        "alt": "L'ingresso con l'armadio a muro"
+      }
     },
     {
       "id": "soggiorno",
@@ -50,7 +58,11 @@
       "id": "cucina",
       "nome": "Cucina",
       "racconto": "Cucina abitabile separata dal soggiorno, con isola centrale e finestra sul cortile. Resta arredata, con forno, piano a induzione, frigorifero e lavastoviglie.",
-      "approvato_il": "2026-11-28"
+      "approvato_il": "2026-11-28",
+      "foto": {
+        "src": "/immobili/casa-demo/cucina.jpg",
+        "alt": "La cucina con l'isola centrale"
+      }
     },
     {
       "id": "terrazza",

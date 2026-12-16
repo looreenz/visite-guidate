@@ -2,12 +2,18 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import Image from "next/image";
 import { Fragment, useEffect, useRef, useState } from "react";
+import type { Foto } from "@/lib/immobile";
+
+// Il testo che parte quando si tocca una stanza in "Fai il giro".
+const PREFISSO_STANZA = "Raccontami la stanza: ";
 
 type Props = {
   slug: string;
   titolo: string;
   localita: string;
+  foto?: Foto;
   demo: boolean;
   agenzia: string;
   accento: string;
@@ -18,7 +24,7 @@ type Props = {
   riassunto: string;
   dati: { k: string; v: string }[];
   verificato: string;
-  stanze: string[];
+  stanze: { nome: string; foto?: Foto }[];
   domandeSuggerite: string[];
 };
 
@@ -74,9 +80,20 @@ export function GuidaChat(props: Props) {
       </header>
 
       <div
-        className={`relative mx-3 flex shrink-0 items-center justify-center rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600 transition-[height] duration-300 ${messages.length > 0 ? "h-20" : "h-[168px]"}`}
+        className={`relative mx-3 flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600 transition-[height] duration-300 ${messages.length > 0 ? "h-20" : "h-[168px]"}`}
       >
-        {messages.length === 0 && "Foto principale"}
+        {props.foto ? (
+          <Image
+            src={props.foto.src}
+            alt={props.foto.alt}
+            fill
+            preload
+            sizes="(max-width: 480px) 100vw, 456px"
+            className="object-cover"
+          />
+        ) : (
+          messages.length === 0 && "Foto principale"
+        )}
         <span className="absolute bottom-3 left-3 rounded-[10px] bg-stone-900/80 px-2.5 py-1.5 text-[13px] font-semibold text-white">
           {props.titolo} · {props.localita}
         </span>
@@ -124,12 +141,12 @@ export function GuidaChat(props: Props) {
               Fai il giro
             </span>
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
-              {props.stanze.map((nome) => (
+              {props.stanze.map(({ nome }) => (
                 <button
                   key={nome}
                   type="button"
                   disabled={occupata}
-                  onClick={() => invia(`Raccontami la stanza: ${nome}`)}
+                  onClick={() => invia(`${PREFISSO_STANZA}${nome}`)}
                   className="flex h-9 shrink-0 items-center rounded-full bg-stone-100 px-3 text-[13px] font-semibold disabled:opacity-60"
                 >
                   {nome}
@@ -146,6 +163,16 @@ export function GuidaChat(props: Props) {
                   p.type === "tool-segnala_domanda") &&
                 p.state === "output-available",
             );
+            // Se il visitatore ha chiesto una stanza che ha una foto, la mostriamo sotto la domanda.
+            const testoUtente =
+              m.role === "user"
+                ? m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")
+                : "";
+            const fotoStanza = testoUtente.startsWith(PREFISSO_STANZA)
+              ? props.stanze.find(
+                  (st) => st.nome === testoUtente.slice(PREFISSO_STANZA.length),
+                )?.foto
+              : undefined;
             return (
               <Fragment key={m.id}>
                 {m.parts.map((part, i) => {
@@ -163,6 +190,16 @@ export function GuidaChat(props: Props) {
                     </div>
                   );
                 })}
+                {fotoStanza && (
+                  <Image
+                    src={fotoStanza.src}
+                    alt={fotoStanza.alt}
+                    width={1200}
+                    height={800}
+                    sizes="(max-width: 480px) 90vw, 430px"
+                    className="w-[90%] self-start rounded-2xl"
+                  />
+                )}
                 {mostraContatto && (
                   <button
                     type="button"
