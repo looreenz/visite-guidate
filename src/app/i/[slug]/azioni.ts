@@ -21,6 +21,8 @@ const facoltativo = (max: number) =>
 
 const Contatto = z.object({
   slug: z.string().min(1).max(100),
+  // Slug dell'agente che ha condiviso il link (?da=). Se non è valido vale l'agente dell'immobile.
+  da: z.string().max(60).regex(/^[a-z0-9-]+$/).nullable().catch(null),
   nome: z.string().trim().min(1, "Scrivi il tuo nome").max(120),
   telefono: facoltativo(40),
   email: z
@@ -57,6 +59,7 @@ export async function inviaContatto(
 ): Promise<EsitoContatto> {
   const letto = Contatto.safeParse({
     slug: stringa(fd, "slug"),
+    da: stringa(fd, "da") || null,
     nome: stringa(fd, "nome"),
     telefono: stringa(fd, "telefono"),
     email: stringa(fd, "email"),
@@ -89,7 +92,7 @@ export async function inviaContatto(
   const db = supabaseServer();
   const { data: immobile, error: erroreImmobile } = await db
     .from("property")
-    .select("id, agency_id, title, locality, agency (name, alert_email), agent (name, email)")
+    .select("id, agency_id, title, locality, agency (name, alert_email), agent (id, name, email)")
     .eq("slug", c.slug)
     .eq("status", "online")
     .maybeSingle();
@@ -98,11 +101,25 @@ export async function inviaContatto(
     return { stato: "errore", messaggio: "Questo immobile non è più disponibile.", valori };
   }
 
+  // L'agente del link, solo se è della stessa agenzia dell'immobile.
+  let agente = immobile.agent;
+  if (c.da) {
+    const { data: delLink, error: erroreAgente } = await db
+      .from("agent")
+      .select("id, name, email")
+      .eq("agency_id", immobile.agency_id)
+      .eq("slug", c.da)
+      .maybeSingle();
+    if (erroreAgente) console.error("[contatto] agente del link", erroreAgente);
+    if (delLink) agente = delLink;
+  }
+
   const { data: lead, error } = await db
     .from("lead")
     .insert({
       property_id: immobile.id,
       agency_id: immobile.agency_id,
+      agent_id: agente?.id ?? null,
       name: c.nome,
       phone: c.telefono,
       email: c.email,
@@ -124,13 +141,13 @@ export async function inviaContatto(
     };
   }
 
-  const destinatario = immobile.agent?.email || immobile.agency.alert_email;
+  const destinatario = agente?.email || immobile.agency.alert_email;
   const titolo =
     (immobile.title as Record<string, string> | null)?.it ?? "Immobile";
   await mandaEmail({
     leadId: lead.id,
     a: destinatario,
-    agente: immobile.agent?.name ?? "",
+    agente: agente?.name ?? "",
     immobile: `${titolo} · ${immobile.locality}`,
     contatto: c,
   });
@@ -192,7 +209,8 @@ async function mandaEmail({
     .send({
     from: process.env.EMAIL_MITTENTE || "Visite guidate <onboarding@resend.dev>",
     to: a,
-    subject: `Nuovo contatto: ${c.nome} per ${immobile}`,
+    // Il nome dell'agente nell'oggetto permette di filtrare e inoltrare le email per persona.
+    subject: `Nuovo contatto per ${agente || "l'agenzia"}: ${c.nome}, ${immobile}`,
     text: testo,
     html,
     ...(c.email ? { replyTo: c.email } : {}),
