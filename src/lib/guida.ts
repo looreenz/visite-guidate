@@ -1,7 +1,21 @@
 import { formatImporto, type Immobile } from "./immobile";
 
-/** Modello della guida: Haiku 5.5 tramite AI Gateway. Si cambia con una riga. */
-export const MODELLO_GUIDA = "anthropic/claude-haiku-5.5";
+/** Vero solo con `next dev`: le variabili *_LOCALE non hanno effetto in produzione. */
+const IN_LOCALE = process.env.NODE_ENV === "development";
+
+/**
+ * Modello della guida: Haiku 5.5 tramite AI Gateway. Si cambia con una riga.
+ * In locale GUIDA_MODELLO_LOCALE può indicarne uno incluso nel piano gratuito.
+ */
+export const MODELLO_GUIDA =
+  (IN_LOCALE && process.env.GUIDA_MODELLO_LOCALE) ||
+  "anthropic/claude-haiku-5.5";
+
+/**
+ * Zero data retention sempre attiva, tranne con `next dev` e
+ * GUIDA_ZDR_LOCALE=off in .env.local (il piano gratuito di Vercel non la offre).
+ */
+const ZDR_ATTIVA = !(IN_LOCALE && process.env.GUIDA_ZDR_LOCALE === "off");
 
 /**
  * Opzioni del Gateway per ogni richiesta della guida:
@@ -14,7 +28,7 @@ export const MODELLO_GUIDA = "anthropic/claude-haiku-5.5";
 export const OPZIONI_GATEWAY_UE = {
   gateway: {
     inferenceRegion: { scope: "zone", geoRegion: "eu" },
-    zeroDataRetention: true,
+    zeroDataRetention: ZDR_ATTIVA,
     disallowPromptTraining: true,
   },
 } as const;

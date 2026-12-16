@@ -16,6 +16,8 @@ Poi aprire http://localhost:3000 (porta direttamente a `/i/casa-demo`).
 
 Senza chiave la pagina funziona, ma la chat risponde con un messaggio d'errore.
 
+Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention. Per provare la chat senza comprare credito, in `.env.local` si possono impostare `GUIDA_MODELLO_LOCALE=amazon/nova-2-lite` e `GUIDA_ZDR_LOCALE=off`. Valgono solo con `npm run dev`; il limite è di 5 richieste al minuto.
+
 ## Dove stanno le cose
 
 | Cosa | File |
