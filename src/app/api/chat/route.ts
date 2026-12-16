@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const { messages, slug }: { messages: UIMessage[]; slug: string } =
     await req.json();
 
-  const immobile = getImmobile(slug);
+  const immobile = await getImmobile(slug);
   if (!immobile) {
     return Response.json({ errore: "Immobile non trovato" }, { status: 404 });
   }

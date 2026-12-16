@@ -10,15 +10,15 @@ import {
 } from "@/lib/immobile";
 import { saluto } from "@/lib/guida";
 
-export function generateStaticParams() {
-  return getSlugs().map((slug) => ({ slug }));
+export async function generateStaticParams() {
+  return (await getSlugs()).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/i/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const immobile = getImmobile(slug);
+  const immobile = await getImmobile(slug);
   return {
     title: immobile
       ? `${immobile.titolo} · ${immobile.agenzia.nome}`
@@ -31,7 +31,7 @@ export default async function PaginaImmobile({
   params,
 }: PageProps<"/i/[slug]">) {
   const { slug } = await params;
-  const immobile = getImmobile(slug);
+  const immobile = await getImmobile(slug);
   if (!immobile) notFound();
 
   const s = immobile.scheda;
