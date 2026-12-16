@@ -41,6 +41,7 @@ export default async function PaginaImmobile({
       slug={immobile.slug}
       titolo={immobile.titolo}
       localita={immobile.localita}
+      foto={immobile.foto}
       demo={immobile.demo}
       agenzia={immobile.agenzia.nome}
       accento={immobile.agenzia.colore}
@@ -51,7 +52,7 @@ export default async function PaginaImmobile({
       riassunto={`${s.superficie_m2} m² · ${s.locali} locali · Classe ${s.classe_energetica}`}
       dati={datiScheda(immobile)}
       verificato={`Dati verificati da ${immobile.agenzia.nome} il ${formatData(s.verificato_il)}`}
-      stanze={immobile.stanze.map((st) => st.nome)}
+      stanze={immobile.stanze.map((st) => ({ nome: st.nome, foto: st.foto }))}
       domandeSuggerite={immobile.domande_suggerite}
     />
   );

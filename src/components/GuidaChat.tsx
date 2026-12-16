@@ -2,12 +2,18 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import Image from "next/image";
 import { Fragment, useEffect, useRef, useState } from "react";
+import type { Foto } from "@/lib/immobile";
+
+// Il testo che parte quando si tocca una stanza in "Fai il giro".
+const PREFISSO_STANZA = "Raccontami la stanza: ";
 
 type Props = {
   slug: string;
   titolo: string;
   localita: string;
+  foto?: Foto;
   demo: boolean;
   agenzia: string;
   accento: string;
@@ -18,7 +24,7 @@ type Props = {
   riassunto: string;
   dati: { k: string; v: string }[];
   verificato: string;
-  stanze: string[];
+  stanze: { nome: string; foto?: Foto }[];
   domandeSuggerite: string[];
 };
 
@@ -27,6 +33,8 @@ export function GuidaChat(props: Props) {
   const [input, setInput] = useState("");
   const [schedaAperta, setSchedaAperta] = useState(false);
   const [contattoAperto, setContattoAperto] = useState(false);
+  const [galleriaAperta, setGalleriaAperta] = useState(false);
+  const [fotoVisibile, setFotoVisibile] = useState(0);
   const fondo = useRef<HTMLDivElement>(null);
 
   const { messages, sendMessage, status, error } = useChat({
@@ -35,6 +43,14 @@ export function GuidaChat(props: Props) {
       body: { slug },
     }),
   });
+
+  // Tutte le foto: prima la principale, poi quelle delle stanze che ne hanno una.
+  const galleria = [
+    ...(props.foto ? [{ ...props.foto, didascalia: "Esterno" }] : []),
+    ...props.stanze.flatMap((st) =>
+      st.foto ? [{ ...st.foto, didascalia: st.nome }] : [],
+    ),
+  ];
 
   const occupata = status === "submitted" || status === "streaming";
   const chiesto = new Set(
@@ -73,19 +89,90 @@ export function GuidaChat(props: Props) {
         </span>
       </header>
 
-      <div
-        className={`relative mx-3 flex shrink-0 items-center justify-center rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600 transition-[height] duration-300 ${messages.length > 0 ? "h-20" : "h-[168px]"}`}
-      >
-        {messages.length === 0 && "Foto principale"}
-        <span className="absolute bottom-3 left-3 rounded-[10px] bg-stone-900/80 px-2.5 py-1.5 text-[13px] font-semibold text-white">
-          {props.titolo} · {props.localita}
-        </span>
-        {props.demo && (
-          <span className="absolute top-3 right-3 rounded-[10px] bg-white/90 px-2 py-1 text-[11px] font-bold tracking-wide text-stone-700">
-            IMMOBILE DI PROVA
+      {messages.length === 0 ? (
+        <div className="relative mx-3 h-[168px] shrink-0 overflow-hidden rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600">
+          {galleria.length > 0 ? (
+            <div
+              className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                setFotoVisibile(Math.round(el.scrollLeft / el.clientWidth));
+              }}
+              aria-label="Foto dell'immobile, scorri per vederle tutte"
+            >
+              {galleria.map((f, i) => (
+                <div key={f.src} className="relative h-full w-full shrink-0 snap-center">
+                  <Image
+                    src={f.src}
+                    alt={f.alt}
+                    fill
+                    preload={i === 0}
+                    sizes="(max-width: 480px) 100vw, 456px"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              Foto principale
+            </div>
+          )}
+          <span className="pointer-events-none absolute bottom-3 left-3 rounded-[10px] bg-stone-900/80 px-2.5 py-1.5 text-[13px] font-semibold text-white">
+            {props.titolo} · {props.localita}
           </span>
-        )}
-      </div>
+          {galleria.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setGalleriaAperta(true)}
+              className="absolute right-3 bottom-3 rounded-[10px] bg-stone-900/80 px-2.5 py-1.5 text-[13px] font-semibold text-white"
+            >
+              {galleria[fotoVisibile]?.didascalia} · {fotoVisibile + 1}/
+              {galleria.length}
+            </button>
+          )}
+          {props.demo && (
+            <span className="pointer-events-none absolute top-3 right-3 rounded-[10px] bg-white/90 px-2 py-1 text-[11px] font-bold tracking-wide text-stone-700">
+              IMMOBILE DI PROVA
+            </span>
+          )}
+        </div>
+      ) : (
+        // Durante la chat la testata diventa una riga con miniatura, per lasciare spazio ai messaggi.
+        <button
+          type="button"
+          disabled={galleria.length === 0}
+          onClick={() => setGalleriaAperta(true)}
+          className="mx-3 flex h-16 shrink-0 items-center gap-3 rounded-2xl bg-stone-100 p-2 pr-3.5 text-left"
+        >
+          <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-[#E9E7E3]">
+            {galleria[0] && (
+              <Image
+                src={galleria[0].src}
+                alt=""
+                fill
+                sizes="48px"
+                className="object-cover"
+              />
+            )}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-sm font-semibold">
+              {props.titolo} · {props.localita}
+            </span>
+            {props.demo && (
+              <span className="text-[11px] font-bold tracking-wide text-stone-600">
+                IMMOBILE DI PROVA
+              </span>
+            )}
+          </span>
+          {galleria.length > 0 && (
+            <span className="text-[13px] font-semibold">
+              Foto ({galleria.length})
+            </span>
+          )}
+        </button>
+      )}
 
       <button
         type="button"
@@ -124,12 +211,12 @@ export function GuidaChat(props: Props) {
               Fai il giro
             </span>
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
-              {props.stanze.map((nome) => (
+              {props.stanze.map(({ nome }) => (
                 <button
                   key={nome}
                   type="button"
                   disabled={occupata}
-                  onClick={() => invia(`Raccontami la stanza: ${nome}`)}
+                  onClick={() => invia(`${PREFISSO_STANZA}${nome}`)}
                   className="flex h-9 shrink-0 items-center rounded-full bg-stone-100 px-3 text-[13px] font-semibold disabled:opacity-60"
                 >
                   {nome}
@@ -146,6 +233,16 @@ export function GuidaChat(props: Props) {
                   p.type === "tool-segnala_domanda") &&
                 p.state === "output-available",
             );
+            // Se il visitatore ha chiesto una stanza che ha una foto, la mostriamo sotto la domanda.
+            const testoUtente =
+              m.role === "user"
+                ? m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")
+                : "";
+            const fotoStanza = testoUtente.startsWith(PREFISSO_STANZA)
+              ? props.stanze.find(
+                  (st) => st.nome === testoUtente.slice(PREFISSO_STANZA.length),
+                )?.foto
+              : undefined;
             return (
               <Fragment key={m.id}>
                 {m.parts.map((part, i) => {
@@ -163,6 +260,16 @@ export function GuidaChat(props: Props) {
                     </div>
                   );
                 })}
+                {fotoStanza && (
+                  <Image
+                    src={fotoStanza.src}
+                    alt={fotoStanza.alt}
+                    width={1200}
+                    height={800}
+                    sizes="(max-width: 480px) 90vw, 430px"
+                    className="w-[90%] self-start rounded-2xl"
+                  />
+                )}
                 {mostraContatto && (
                   <button
                     type="button"
@@ -263,6 +370,26 @@ export function GuidaChat(props: Props) {
         </Foglio>
       )}
 
+      {galleriaAperta && (
+        <Foglio titolo="Foto" onChiudi={() => setGalleriaAperta(false)}>
+          {galleria.map((f) => (
+            <figure key={f.src} className="m-0 flex flex-col gap-1.5">
+              <Image
+                src={f.src}
+                alt={f.alt}
+                width={1200}
+                height={800}
+                sizes="(max-width: 480px) 100vw, 440px"
+                className="w-full rounded-2xl"
+              />
+              <figcaption className="text-[13px] font-semibold text-stone-700">
+                {f.didascalia}
+              </figcaption>
+            </figure>
+          ))}
+        </Foglio>
+      )}
+
       {contattoAperto && (
         <Foglio titolo={`Contatta ${props.agente}`} onChiudi={() => setContattoAperto(false)}>
           <p className="text-stone-700">
@@ -294,9 +421,9 @@ function Foglio({
         aria-modal="true"
         aria-label={titolo}
         onClick={(e) => e.stopPropagation()}
-        className="mx-auto flex w-full max-w-[480px] flex-col gap-3.5 rounded-t-[20px] bg-white px-5 pt-3 pb-7"
+        className="mx-auto flex max-h-[90dvh] w-full max-w-[480px] flex-col gap-3.5 overflow-y-auto rounded-t-[20px] bg-white px-5 pt-3 pb-7"
       >
-        <div className="flex items-center justify-between">
+        <div className="sticky -top-3 z-10 -mt-3 flex items-center justify-between bg-white pt-3 pb-1">
           <h2 className="m-0 text-lg font-bold">{titolo}</h2>
           <button
             type="button"
