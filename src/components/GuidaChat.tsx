@@ -62,6 +62,8 @@ export function GuidaChat(props: Props) {
   const suggerite = props.domandeSuggerite.filter((q) => !chiesto.has(q));
 
   useEffect(() => {
+    // All'apertura non scorriamo: il benvenuto della guida deve restare visibile.
+    if (messages.length === 0) return;
     fondo.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, status]);
 
@@ -90,7 +92,7 @@ export function GuidaChat(props: Props) {
       </header>
 
       {messages.length === 0 ? (
-        <div className="relative mx-3 h-[168px] shrink-0 overflow-hidden rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600">
+        <div className="relative mx-3 h-[136px] shrink-0 [@media(max-height:600px)]:h-[104px] overflow-hidden rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600">
           {galleria.length > 0 ? (
             <div
               className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
@@ -302,26 +304,28 @@ export function GuidaChat(props: Props) {
             </div>
           )}
 
-          {messages.length === 0 && suggerite.length > 0 && (
-            <div className="flex flex-col items-start gap-1.5">
-              {suggerite.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => invia(q)}
-                  className="min-h-10 rounded-full border-[1.5px] border-[var(--accento)] bg-white px-3.5 py-2 text-left text-sm font-semibold text-[var(--accento)]"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
-          )}
           <div ref={fondo} />
         </div>
       </div>
 
+      {messages.length === 0 && suggerite.length > 0 && (
+        // Domande suggerite in una riga scorrevole sopra il campo, così non spingono via il benvenuto.
+        <div className="flex shrink-0 gap-1.5 overflow-x-auto border-t border-stone-200 px-3 pt-2.5 [scrollbar-width:none]">
+          {suggerite.map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => invia(q)}
+              className="h-10 shrink-0 rounded-full border-[1.5px] border-[var(--accento)] bg-white px-3.5 text-sm font-semibold whitespace-nowrap text-[var(--accento)]"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
+
       <form
-        className="flex shrink-0 items-center gap-2 border-t border-stone-200 px-3 pt-2.5 pb-1"
+        className={`flex shrink-0 items-center gap-2 px-3 pt-2.5 pb-1 ${messages.length === 0 && suggerite.length > 0 ? "" : "border-t border-stone-200"}`}
         onSubmit={(e) => {
           e.preventDefault();
           invia(input);
