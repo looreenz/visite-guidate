@@ -1,27 +1,36 @@
 import { formatImporto, type Immobile } from "./immobile";
 
+/**
+ * Modalità demo, anche online: modello incluso nel piano gratuito di Vercel e
+ * niente zero data retention. Solo per prove interne.
+ * Va messa a false prima di aprire la chat a visitatori reali (serve credito
+ * AI Gateway acquistato): tornano Haiku 5.5 e la zero data retention.
+ */
+const MODALITA_DEMO: boolean = true;
+
 /** Vero solo con `next dev`: le variabili *_LOCALE non hanno effetto in produzione. */
 const IN_LOCALE = process.env.NODE_ENV === "development";
 
 /**
- * Modello della guida: Haiku 5.5 tramite AI Gateway. Si cambia con una riga.
+ * Modello della guida tramite AI Gateway: Haiku 5.5, o Nova 2 Lite in demo.
  * In locale GUIDA_MODELLO_LOCALE può indicarne uno incluso nel piano gratuito.
  */
 export const MODELLO_GUIDA =
   (IN_LOCALE && process.env.GUIDA_MODELLO_LOCALE) ||
-  "anthropic/claude-haiku-5.5";
+  (MODALITA_DEMO ? "amazon/nova-2-lite" : "anthropic/claude-haiku-5.5");
 
 /**
- * Zero data retention sempre attiva, tranne con `next dev` e
+ * Zero data retention sempre attiva, tranne in demo o con `next dev` e
  * GUIDA_ZDR_LOCALE=off in .env.local (il piano gratuito di Vercel non la offre).
  */
-const ZDR_ATTIVA = !(IN_LOCALE && process.env.GUIDA_ZDR_LOCALE === "off");
+const ZDR_ATTIVA =
+  !MODALITA_DEMO && !(IN_LOCALE && process.env.GUIDA_ZDR_LOCALE === "off");
 
 /**
  * Opzioni del Gateway per ogni richiesta della guida:
  * - inferenceRegion: il modello gira in un data center UE; se il Gateway non
  *   può garantirlo, la richiesta fallisce invece di andare altrove.
- * - zeroDataRetention: solo fornitori che cancellano prompt e risposte.
+ * - zeroDataRetention (spenta in demo): solo fornitori che cancellano prompt e risposte.
  * - disallowPromptTraining: solo fornitori che non addestrano sui dati.
  * Nessuna temperature: Haiku 5.5 accetta solo quella predefinita.
  */

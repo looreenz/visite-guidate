@@ -16,7 +16,7 @@ Poi aprire http://localhost:3000 (porta direttamente a `/i/casa-demo`).
 
 Senza chiave la pagina funziona, ma la chat risponde con un messaggio d'errore.
 
-Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention. Per provare la chat senza comprare credito, in `.env.local` si possono impostare `GUIDA_MODELLO_LOCALE=amazon/nova-2-lite` e `GUIDA_ZDR_LOCALE=off`. Valgono solo con `npm run dev`; il limite è di 5 richieste al minuto.
+Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention. Con la modalità demo attiva (vedi sotto) non serve altro. Quando sarà spenta, per provare la chat senza comprare credito, in `.env.local` si possono impostare `GUIDA_MODELLO_LOCALE=amazon/nova-2-lite` e `GUIDA_ZDR_LOCALE=off`. Valgono solo con `npm run dev`; il limite è di 5 richieste al minuto.
 
 ## Dove stanno le cose
 
@@ -29,6 +29,8 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 | Interfaccia chat-first | `src/components/GuidaChat.tsx` |
 
 ## La guida
+
+> **Modalità demo attiva.** Ora la guida usa `amazon/nova-2-lite` senza zero data retention, anche online, per restare nel piano gratuito di Vercel (5 richieste al minuto). È solo per prove interne: non scrivere dati personali in chat. Prima di aprirla a visitatori reali, acquistare credito AI Gateway e mettere `MODALITA_DEMO` a `false` in `src/lib/guida.ts`. I punti qui sotto descrivono la configurazione definitiva.
 
 - Modello: **Claude Haiku 5.5** tramite Vercel AI Gateway (`anthropic/claude-haiku-5.5`).
 - Inferenza in **UE**: ogni richiesta ha `inferenceRegion: { scope: 'zone', geoRegion: 'eu' }`. Se il Gateway non può servirla in UE la richiesta fallisce, non va altrove. In più `zeroDataRetention` e `disallowPromptTraining`.
