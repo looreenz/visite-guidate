@@ -1,8 +1,10 @@
-import casaDemo from "../../data/immobili/casa-demo.json";
+import { cacheLife, cacheTag } from "next/cache";
+import type { Json } from "./database.types";
+import { BUCKET_FOTO, supabaseServer } from "./supabase/server";
 
 export type Importo = { importo: number; valuta: string };
 
-/** Foto servita da /public. Per la casa demo sono immagini generate con l'AI. */
+/** Foto pronta da mostrare: un file statico (casa demo) o un URL firmato a scadenza. */
 export type Foto = { src: string; alt: string };
 
 export type Stanza = {
@@ -24,13 +26,13 @@ export type Immobile = {
   guida: { nome: string };
   scheda: {
     prezzo: Importo;
-    spese_mensili: Importo;
+    spese_mensili?: Importo;
     superficie_m2: number;
     locali: number;
     piano: string;
     ascensore: boolean;
     classe_energetica: string;
-    anno_costruzione: number;
+    anno_costruzione?: number;
     riscaldamento: string;
     disponibilita: string;
     verificato_da: string;
@@ -41,17 +43,150 @@ export type Immobile = {
   domande_suggerite: string[];
 };
 
-// Per ora gli immobili stanno in file JSON. Supabase arriverà con agenzie e contatti.
-const immobili: Record<string, Immobile> = {
-  [casaDemo.slug]: casaDemo,
-};
+/** Per ora c'è solo l'italiano; la struttura dati tiene già i testi per lingua. */
+const LINGUA = "it";
 
-export function getImmobile(slug: string): Immobile | undefined {
-  return immobili[slug];
+function testo(valore: Json | null | undefined): string {
+  if (valore && typeof valore === "object" && !Array.isArray(valore)) {
+    const t = valore[LINGUA];
+    if (typeof t === "string") return t;
+  }
+  return "";
 }
 
-export function getSlugs(): string[] {
-  return Object.keys(immobili);
+function elenco(valore: Json | null | undefined): string[] {
+  if (valore && typeof valore === "object" && !Array.isArray(valore)) {
+    const t = valore[LINGUA];
+    if (Array.isArray(t)) return t.filter((x): x is string => typeof x === "string");
+  }
+  return [];
+}
+
+function uno<T>(v: T | T[] | null): T | null {
+  return Array.isArray(v) ? (v[0] ?? null) : v;
+}
+
+/** Gli URL firmati durano più della cache della pagina, così non scadono mentre è servita. */
+const DURATA_URL_FIRMATI_S = 2 * 60 * 60;
+
+async function urlFoto(percorsi: string[]): Promise<Map<string, string>> {
+  const url = new Map<string, string>();
+  const privati: string[] = [];
+  for (const p of percorsi) {
+    if (p.startsWith("/")) url.set(p, p);
+    else privati.push(p);
+  }
+  if (privati.length > 0) {
+    const { data, error } = await supabaseServer()
+      .storage.from(BUCKET_FOTO)
+      .createSignedUrls(privati, DURATA_URL_FIRMATI_S);
+    if (error) throw error;
+    for (const f of data) if (f.path && f.signedUrl) url.set(f.path, f.signedUrl);
+  }
+  return url;
+}
+
+/**
+ * Immobile pubblicato, letto da Supabase. Restituisce undefined se non esiste, non è
+ * online o la scheda non è verificata. Le stanze sono solo quelle con testo approvato.
+ */
+export async function getImmobile(slug: string): Promise<Immobile | undefined> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(`immobile:${slug}`);
+
+  const { data: p, error } = await supabaseServer()
+    .from("property")
+    .select(
+      `slug, title, locality, is_demo, suggested_questions,
+       agency (name, color, guide_name),
+       agent (name),
+       fact_sheet (*),
+       room (id, slug, position, name, story, approved_at),
+       photo (storage_path, caption, position, is_cover, room_id)`,
+    )
+    .eq("slug", slug)
+    .eq("status", "online")
+    .maybeSingle();
+  if (error) throw error;
+  if (!p) return undefined;
+
+  const scheda = uno(p.fact_sheet);
+  const agenzia = uno(p.agency);
+  const agente = uno(p.agent);
+  if (!scheda?.verified_at || !scheda.verified_by || !agenzia || !agente) {
+    return undefined;
+  }
+
+  const foto = [...p.photo].sort((a, b) => a.position - b.position);
+  const url = await urlFoto(foto.map((f) => f.storage_path));
+  const daFoto = (f: (typeof foto)[number]): Foto | undefined => {
+    const src = url.get(f.storage_path);
+    return src ? { src, alt: testo(f.caption) } : undefined;
+  };
+  const copertina = foto.find((f) => f.is_cover);
+
+  const stanze = p.room
+    .filter((r) => r.approved_at && testo(r.story))
+    .sort((a, b) => a.position - b.position)
+    .map((r): Stanza => {
+      const f = foto.find((x) => x.room_id === r.id);
+      return {
+        id: r.slug,
+        nome: testo(r.name),
+        racconto: testo(r.story),
+        approvato_il: r.approved_at!.slice(0, 10),
+        ...(f && daFoto(f) ? { foto: daFoto(f) } : {}),
+      };
+    });
+
+  return {
+    slug: p.slug!,
+    demo: p.is_demo,
+    titolo: testo(p.title),
+    localita: p.locality,
+    foto: copertina ? daFoto(copertina) : undefined,
+    agenzia: { nome: agenzia.name, colore: agenzia.color },
+    agente: { nome: agente.name },
+    guida: { nome: agenzia.guide_name },
+    scheda: {
+      prezzo: { importo: Number(scheda.price_amount), valuta: scheda.price_currency },
+      spese_mensili:
+        scheda.monthly_fees_amount == null
+          ? undefined
+          : {
+              importo: Number(scheda.monthly_fees_amount),
+              valuta: scheda.monthly_fees_currency,
+            },
+      superficie_m2: Number(scheda.surface_m2),
+      locali: scheda.rooms_count,
+      piano: testo(scheda.floor),
+      ascensore: scheda.has_elevator,
+      classe_energetica: scheda.energy_class,
+      anno_costruzione: scheda.year_built ?? undefined,
+      riscaldamento: testo(scheda.heating),
+      disponibilita: testo(scheda.availability),
+      verificato_da: scheda.verified_by,
+      verificato_il: scheda.verified_at,
+    },
+    note: elenco(scheda.notes),
+    stanze,
+    domande_suggerite: elenco(p.suggested_questions),
+  };
+}
+
+/** Slug degli immobili online, per preparare le pagine durante la build. */
+export async function getSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("minutes");
+
+  const { data, error } = await supabaseServer()
+    .from("property")
+    .select("slug")
+    .eq("status", "online")
+    .not("slug", "is", null);
+  if (error) throw error;
+  return data.map((r) => r.slug!);
 }
 
 export function formatImporto({ importo, valuta }: Importo): string {
@@ -75,13 +210,15 @@ export function datiScheda(immobile: Immobile): { k: string; v: string }[] {
   const s = immobile.scheda;
   return [
     { k: "Prezzo", v: formatImporto(s.prezzo) },
-    { k: "Spese", v: `${formatImporto(s.spese_mensili)}/mese` },
+    ...(s.spese_mensili
+      ? [{ k: "Spese", v: `${formatImporto(s.spese_mensili)}/mese` }]
+      : []),
     { k: "Superficie", v: `${s.superficie_m2} m²` },
     { k: "Locali", v: String(s.locali) },
     { k: "Piano", v: s.piano },
     { k: "Ascensore", v: s.ascensore ? "Sì" : "No" },
     { k: "Classe energetica", v: s.classe_energetica },
-    { k: "Anno", v: String(s.anno_costruzione) },
+    ...(s.anno_costruzione ? [{ k: "Anno", v: String(s.anno_costruzione) }] : []),
     { k: "Riscaldamento", v: s.riscaldamento },
     { k: "Disponibilità", v: s.disponibilita },
   ];

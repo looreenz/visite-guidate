@@ -5,6 +5,7 @@ import { DefaultChatTransport } from "ai";
 import Image from "next/image";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Foto } from "@/lib/immobile";
+import { ModuloContatto } from "./ModuloContatto";
 
 // Il testo che parte quando si tocca una stanza in "Fai il giro".
 const PREFISSO_STANZA = "Raccontami la stanza: ";
@@ -410,10 +411,12 @@ export function GuidaChat(props: Props) {
 
       {contattoAperto && (
         <Foglio titolo={`Contatta ${props.agente}`} onChiudi={() => setContattoAperto(false)}>
-          <p className="text-stone-700">
-            Il modulo di contatto (nome, telefono o email, consenso privacy)
-            arriva nel prossimo passo. Per ora questa è una pagina di prova.
-          </p>
+          <ModuloContatto
+            slug={slug}
+            agente={props.agente}
+            agenzia={props.agenzia}
+            onChiudi={() => setContattoAperto(false)}
+          />
         </Foglio>
       )}
     </div>

@@ -53,17 +53,20 @@ function datiVerificati(immobile: Immobile): string {
   const s = immobile.scheda;
   return [
     `Prezzo: ${formatImporto(s.prezzo)}`,
-    `Spese mensili: ${formatImporto(s.spese_mensili)}`,
+    // Un dato non inserito dall'agenzia non compare: la guida dirà che non lo ha.
+    s.spese_mensili && `Spese mensili: ${formatImporto(s.spese_mensili)}`,
     `Superficie: ${s.superficie_m2} m²`,
     `Locali: ${s.locali}`,
     `Piano: ${s.piano}`,
     `Ascensore: ${s.ascensore ? "sì" : "no"}`,
     `Classe energetica: ${s.classe_energetica}`,
-    `Anno di costruzione: ${s.anno_costruzione}`,
+    s.anno_costruzione && `Anno di costruzione: ${s.anno_costruzione}`,
     `Riscaldamento: ${s.riscaldamento}`,
     `Disponibilità: ${s.disponibilita}`,
     `Verificati da ${s.verificato_da} il ${s.verificato_il}`,
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export function promptDiSistema(immobile: Immobile): string {

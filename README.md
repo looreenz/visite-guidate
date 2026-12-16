@@ -2,17 +2,29 @@
 
 Pilota della guida AI per la visita di un immobile: chi visita scansiona un QR, apre la pagina dell'immobile e fa domande a una guida AI che risponde solo dai dati verificati dall'agenzia.
 
-Questo primo passo contiene **una sola pagina**: l'immobile di prova con la chat, nel layout chat-first del design della Fase A.
+Per ora c'è la pagina dell'immobile con la chat, nel layout chat-first del design della Fase A, e il modulo "Lascia i tuoi dati". Immobili e contatti stanno su Supabase (regione UE); il contatto arriva all'agente per email con Resend.
 
 ## Avvio in locale
 
 ```bash
 npm install
-cp .env.example .env.local   # poi inserire AI_GATEWAY_API_KEY
+cp .env.example .env.local   # poi inserire le chiavi (vedi sotto)
 npm run dev
 ```
 
 Poi aprire http://localhost:3000 (porta direttamente a `/i/casa-demo`).
+
+Servono `SUPABASE_URL` e `SUPABASE_SECRET_KEY`: senza, la pagina non si apre. Si può usare il progetto Supabase online oppure uno locale con Docker (`npx supabase start`, poi `npx supabase db reset` per schema e casa demo; URL e chiave segreta li stampa `npx supabase status`).
+
+## Database (Supabase)
+
+- Schema: `supabase/migrations/`. Dati della casa demo: `supabase/seed.sql`.
+- Tabelle: `agency`, `agent`, `property`, `fact_sheet` (campi fissi verificati), `room`, `photo`, `lead`. I testi per il visitatore sono per lingua (`{"it": "..."}`), gli importi sono importo + valuta.
+- RLS attiva su tutte le tabelle e nessuna policy: dal browser non si legge niente. Pagina e modulo passano dal server con la chiave segreta.
+- Un immobile è visibile solo se `status = 'online'` e la scheda ha `verified_at`. Delle stanze si mostrano solo quelle approvate.
+- Foto: bucket privato `foto`, servite con URL firmati di 2 ore. Le foto della casa demo restano in `public/` (percorso che inizia con `/`).
+- I contatti arrivano all'email dell'agente dell'immobile (`agent.email`), altrimenti a `agency.alert_email`.
+- Dopo una modifica allo schema: `npx supabase gen types typescript --local > src/lib/database.types.ts`.
 
 Senza chiave la pagina funziona, ma la chat risponde con un messaggio d'errore.
 
@@ -22,7 +34,9 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 
 | Cosa | File |
 | --- | --- |
-| Dati dell'immobile di prova | `data/immobili/casa-demo.json` |
+| Schema e dati della casa demo | `supabase/migrations/`, `supabase/seed.sql` |
+| Lettura dell'immobile dal database | `src/lib/immobile.ts` |
+| Modulo di contatto e invio email | `src/components/ModuloContatto.tsx`, `src/app/i/[slug]/azioni.ts` |
 | Regole della guida (prompt) e impostazioni del modello | `src/lib/guida.ts` |
 | Endpoint della chat e strumenti | `src/app/api/chat/route.ts` |
 | Pagina immobile | `src/app/i/[slug]/page.tsx` |
@@ -41,4 +55,4 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 
 ## Non ancora fatto
 
-Supabase, pagina stanza e QR, modulo di contatto, limiti anti-abuso con Upstash, script delle 30 domande di test, più lingue.
+Pannello agenzia, pagina stanza e QR, riassunto AI del contatto, domande senza risposta salvate, limiti anti-abuso con Upstash, informativa privacy, script delle 30 domande di test, più lingue.

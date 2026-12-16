@@ -1,0 +1,218 @@
+"use server";
+
+import { Resend } from "resend";
+import { z } from "zod";
+import {
+  OPZIONI_MUTUO,
+  OPZIONI_TEMPI,
+  testoConsenso,
+  type EsitoContatto,
+} from "@/lib/contatto";
+import { supabaseServer } from "@/lib/supabase/server";
+
+const facoltativo = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => v || null)
+    .nullable()
+    .catch(null);
+
+const Contatto = z.object({
+  slug: z.string().min(1).max(100),
+  nome: z.string().trim().min(1, "Scrivi il tuo nome").max(120),
+  telefono: facoltativo(40),
+  email: z
+    .union([z.literal(""), z.email("Controlla l'indirizzo email")])
+    .transform((v) => v || null),
+  messaggio: facoltativo(1000),
+  budget: facoltativo(80),
+  mutuo: z.enum(OPZIONI_MUTUO.map((o) => o.valore)).nullable().catch(null),
+  tempi: z.enum(OPZIONI_TEMPI.map((o) => o.valore)).nullable().catch(null),
+  consenso: z.literal("on", { error: "Serve il consenso per inviare i dati" }),
+  // Campo nascosto: le persone non lo vedono, i bot che riempiono tutto sì.
+  sito: z.string().max(0).optional(),
+});
+
+const ETICHETTE_MUTUO = Object.fromEntries(OPZIONI_MUTUO.map((o) => [o.valore, o.etichetta]));
+const ETICHETTE_TEMPI = Object.fromEntries(OPZIONI_TEMPI.map((o) => [o.valore, o.etichetta]));
+
+const CAMPI_MODULO = [
+  "nome", "telefono", "email", "messaggio", "budget", "mutuo", "tempi", "consenso",
+] as const;
+
+function stringa(fd: FormData, k: string): string {
+  const v = fd.get(k);
+  return typeof v === "string" ? v : "";
+}
+
+/**
+ * Salva il contatto lasciato dal visitatore e lo manda per email all'agente.
+ * Il contatto resta salvato anche se l'email non parte: email_sent_at resta vuoto.
+ */
+export async function inviaContatto(
+  _prima: EsitoContatto,
+  fd: FormData,
+): Promise<EsitoContatto> {
+  const letto = Contatto.safeParse({
+    slug: stringa(fd, "slug"),
+    nome: stringa(fd, "nome"),
+    telefono: stringa(fd, "telefono"),
+    email: stringa(fd, "email"),
+    messaggio: stringa(fd, "messaggio"),
+    budget: stringa(fd, "budget"),
+    mutuo: stringa(fd, "mutuo") || null,
+    tempi: stringa(fd, "tempi") || null,
+    consenso: fd.get("consenso"),
+    sito: stringa(fd, "sito"),
+  });
+
+  const valori = Object.fromEntries(
+    CAMPI_MODULO.map((k) => [k, stringa(fd, k)]),
+  );
+  const campi: Extract<EsitoContatto, { stato: "errore" }>["campi"] = {};
+  if (!valori.telefono.trim() && !valori.email.trim()) {
+    campi.recapito = "Lascia almeno un telefono o un'email";
+  }
+  if (!letto.success) {
+    for (const p of letto.error.issues) {
+      const k = p.path[0];
+      if (k === "nome" || k === "email" || k === "consenso") campi[k] ??= p.message;
+    }
+  }
+  if (!letto.success || campi.recapito) {
+    return { stato: "errore", messaggio: "Controlla i campi segnati.", campi, valori };
+  }
+  const c = letto.data;
+
+  const db = supabaseServer();
+  const { data: immobile, error: erroreImmobile } = await db
+    .from("property")
+    .select("id, agency_id, title, locality, agency (name, alert_email), agent (name, email)")
+    .eq("slug", c.slug)
+    .eq("status", "online")
+    .maybeSingle();
+  if (erroreImmobile) throw erroreImmobile;
+  if (!immobile || !immobile.agency) {
+    return { stato: "errore", messaggio: "Questo immobile non è più disponibile.", valori };
+  }
+
+  const { data: lead, error } = await db
+    .from("lead")
+    .insert({
+      property_id: immobile.id,
+      agency_id: immobile.agency_id,
+      name: c.nome,
+      phone: c.telefono,
+      email: c.email,
+      message: c.messaggio,
+      budget: c.budget,
+      mortgage: c.mutuo,
+      timing: c.tempi,
+      consent_at: new Date().toISOString(),
+      consent_text: testoConsenso(immobile.agency.name),
+    })
+    .select("id")
+    .single();
+  if (error) {
+    console.error("[contatto] salvataggio non riuscito", error);
+    return {
+      stato: "errore",
+      messaggio: "Non siamo riusciti a inviare i dati. Riprova tra poco.",
+      valori,
+    };
+  }
+
+  const destinatario = immobile.agent?.email || immobile.agency.alert_email;
+  const titolo =
+    (immobile.title as Record<string, string> | null)?.it ?? "Immobile";
+  await mandaEmail({
+    leadId: lead.id,
+    a: destinatario,
+    agente: immobile.agent?.name ?? "",
+    immobile: `${titolo} · ${immobile.locality}`,
+    contatto: c,
+  });
+
+  return { stato: "inviato" };
+}
+
+async function mandaEmail({
+  leadId,
+  a,
+  agente,
+  immobile,
+  contatto: c,
+}: {
+  leadId: string;
+  a: string | null | undefined;
+  agente: string;
+  immobile: string;
+  contatto: z.infer<typeof Contatto>;
+}) {
+  const chiave = process.env.RESEND_API_KEY;
+  if (!chiave || !a) {
+    console.warn(
+      `[contatto] ${leadId} salvato senza email: ${!chiave ? "manca RESEND_API_KEY" : "l'agente non ha un'email"}`,
+    );
+    return;
+  }
+
+  const righe: [string, string | null][] = [
+    ["Nome", c.nome],
+    ["Telefono", c.telefono],
+    ["Email", c.email],
+    ["Messaggio", c.messaggio],
+    ["Budget", c.budget],
+    ["Mutuo", c.mutuo && ETICHETTE_MUTUO[c.mutuo]],
+    ["Tempi", c.tempi && ETICHETTE_TEMPI[c.tempi]],
+  ];
+  const presenti = righe.filter((r): r is [string, string] => !!r[1]);
+  const testo = [
+    `Ciao ${agente},`,
+    "",
+    `qualcuno ha lasciato i suoi dati dalla pagina di ${immobile}.`,
+    "",
+    ...presenti.map(([k, v]) => `${k}: ${v}`),
+    "",
+    "Ha dato il consenso a essere ricontattato su questo immobile.",
+  ].join("\n");
+  const html = `<p>Ciao ${esc(agente)},</p>
+<p>qualcuno ha lasciato i suoi dati dalla pagina di <strong>${esc(immobile)}</strong>.</p>
+<table cellpadding="4" style="border-collapse:collapse">${presenti
+    .map(
+      ([k, v]) =>
+        `<tr><td style="color:#57534e;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, "<br>")}</td></tr>`,
+    )
+    .join("")}</table>
+<p style="color:#57534e">Ha dato il consenso a essere ricontattato su questo immobile.</p>`;
+
+  const { error } = await new Resend(chiave).emails
+    .send({
+    from: process.env.EMAIL_MITTENTE || "Visite guidate <onboarding@resend.dev>",
+    to: a,
+    subject: `Nuovo contatto: ${c.nome} per ${immobile}`,
+    text: testo,
+    html,
+    ...(c.email ? { replyTo: c.email } : {}),
+    })
+    .catch((e: unknown) => ({ error: e }));
+  if (error) {
+    console.error(`[contatto] ${leadId} salvato, email non partita`, error);
+    return;
+  }
+  const { error: erroreAggiornamento } = await supabaseServer()
+    .from("lead")
+    .update({ email_sent_at: new Date().toISOString() })
+    .eq("id", leadId);
+  if (erroreAggiornamento) console.error("[contatto] email_sent_at", erroreAggiornamento);
+}
+
+function esc(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
