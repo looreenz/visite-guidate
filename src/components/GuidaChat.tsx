@@ -35,6 +35,14 @@ export function GuidaChat(props: Props) {
   const [contattoAperto, setContattoAperto] = useState(false);
   const [galleriaAperta, setGalleriaAperta] = useState(false);
   const [fotoVisibile, setFotoVisibile] = useState(0);
+
+  // Apre la galleria e porta in vista la foto toccata.
+  function apriGalleria(indice: number) {
+    setGalleriaAperta(true);
+    requestAnimationFrame(() =>
+      document.getElementById(`foto-${indice}`)?.scrollIntoView({ block: "start" }),
+    );
+  }
   const fondo = useRef<HTMLDivElement>(null);
 
   const { messages, sendMessage, status, error } = useChat({
@@ -103,7 +111,13 @@ export function GuidaChat(props: Props) {
               aria-label="Foto dell'immobile, scorri per vederle tutte"
             >
               {galleria.map((f, i) => (
-                <div key={f.src} className="relative h-full w-full shrink-0 snap-center">
+                <button
+                  key={f.src}
+                  type="button"
+                  onClick={() => apriGalleria(i)}
+                  aria-label={`Apri le foto in grande: ${f.didascalia}`}
+                  className="relative h-full w-full shrink-0 snap-center"
+                >
                   <Image
                     src={f.src}
                     alt={f.alt}
@@ -112,7 +126,7 @@ export function GuidaChat(props: Props) {
                     sizes="(max-width: 480px) 100vw, 456px"
                     className="object-cover"
                   />
-                </div>
+                </button>
               ))}
             </div>
           ) : (
@@ -126,7 +140,7 @@ export function GuidaChat(props: Props) {
           {galleria.length > 1 && (
             <button
               type="button"
-              onClick={() => setGalleriaAperta(true)}
+              onClick={() => apriGalleria(fotoVisibile)}
               className="absolute right-3 bottom-3 rounded-[10px] bg-stone-900/80 px-2.5 py-1.5 text-[13px] font-semibold text-white"
             >
               {galleria[fotoVisibile]?.didascalia} · {fotoVisibile + 1}/
@@ -144,7 +158,7 @@ export function GuidaChat(props: Props) {
         <button
           type="button"
           disabled={galleria.length === 0}
-          onClick={() => setGalleriaAperta(true)}
+          onClick={() => apriGalleria(0)}
           className="mx-3 flex h-16 shrink-0 items-center gap-3 rounded-2xl bg-stone-100 p-2 pr-3.5 text-left"
         >
           <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-[#E9E7E3]">
@@ -376,8 +390,8 @@ export function GuidaChat(props: Props) {
 
       {galleriaAperta && (
         <Foglio titolo="Foto" onChiudi={() => setGalleriaAperta(false)}>
-          {galleria.map((f) => (
-            <figure key={f.src} className="m-0 flex flex-col gap-1.5">
+          {galleria.map((f, i) => (
+            <figure key={f.src} id={`foto-${i}`} className="m-0 scroll-mt-14 flex flex-col gap-1.5">
               <Image
                 src={f.src}
                 alt={f.alt}
