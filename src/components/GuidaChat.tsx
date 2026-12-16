@@ -1,0 +1,314 @@
+"use client";
+
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+import { Fragment, useEffect, useRef, useState } from "react";
+
+type Props = {
+  slug: string;
+  titolo: string;
+  localita: string;
+  demo: boolean;
+  agenzia: string;
+  accento: string;
+  agente: string;
+  guida: string;
+  saluto: string;
+  prezzo: string;
+  riassunto: string;
+  dati: { k: string; v: string }[];
+  verificato: string;
+  stanze: string[];
+  domandeSuggerite: string[];
+};
+
+export function GuidaChat(props: Props) {
+  const { slug, accento } = props;
+  const [input, setInput] = useState("");
+  const [schedaAperta, setSchedaAperta] = useState(false);
+  const [contattoAperto, setContattoAperto] = useState(false);
+  const fondo = useRef<HTMLDivElement>(null);
+
+  const { messages, sendMessage, status, error } = useChat({
+    transport: new DefaultChatTransport({
+      api: "/api/chat",
+      body: { slug },
+    }),
+  });
+
+  const occupata = status === "submitted" || status === "streaming";
+  const chiesto = new Set(
+    messages
+      .filter((m) => m.role === "user")
+      .flatMap((m) => m.parts)
+      .map((p) => (p.type === "text" ? p.text : "")),
+  );
+  const suggerite = props.domandeSuggerite.filter((q) => !chiesto.has(q));
+
+  useEffect(() => {
+    fondo.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, status]);
+
+  function invia(testo: string) {
+    const t = testo.trim();
+    if (!t || occupata) return;
+    sendMessage({ text: t });
+    setInput("");
+  }
+
+  return (
+    <div
+      className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-white text-[15px] leading-[1.45] text-stone-900"
+      style={{ ["--accento" as string]: accento }}
+    >
+      <header className="flex h-14 shrink-0 items-center justify-between pr-3 pl-4">
+        <div className="flex h-[30px] items-center rounded-md border border-dashed border-stone-400 px-2.5 text-[11px] font-bold tracking-wide text-stone-600">
+          {props.agenzia.toUpperCase()}
+        </div>
+        <span
+          className="flex h-11 min-w-14 items-center justify-center rounded-full border border-stone-300 px-3 text-sm font-semibold"
+          aria-label="Lingua: italiano"
+        >
+          IT
+        </span>
+      </header>
+
+      <div
+        className={`relative mx-3 flex shrink-0 items-center justify-center rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600 transition-[height] duration-300 ${messages.length > 0 ? "h-20" : "h-[168px]"}`}
+      >
+        {messages.length === 0 && "Foto principale"}
+        <span className="absolute bottom-3 left-3 rounded-[10px] bg-stone-900/80 px-2.5 py-1.5 text-[13px] font-semibold text-white">
+          {props.titolo} · {props.localita}
+        </span>
+        {props.demo && (
+          <span className="absolute top-3 right-3 rounded-[10px] bg-white/90 px-2 py-1 text-[11px] font-bold tracking-wide text-stone-700">
+            IMMOBILE DI PROVA
+          </span>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setSchedaAperta(true)}
+        className="mx-3 mt-2.5 flex h-[52px] shrink-0 items-center gap-2.5 rounded-[14px] border border-stone-200 bg-white px-3.5 text-left"
+      >
+        <span className="text-[17px] font-bold text-[var(--accento)]">
+          {props.prezzo}
+        </span>
+        <span className="flex-1 text-[13px] text-stone-700">
+          {props.riassunto}
+        </span>
+        <span className="flex items-center gap-0.5 text-[13px] font-semibold">
+          Scheda
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        </span>
+      </button>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3.5 pb-2">
+        <div className="flex min-h-full flex-col justify-end gap-2.5">
+          <div className="flex items-center gap-2">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--accento)] text-white">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+            </span>
+            <span className="text-xs text-stone-700">
+              <strong className="text-stone-900">{props.guida}</strong> ·
+              assistente AI di {props.agenzia}
+            </span>
+          </div>
+          <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5">
+            {props.saluto}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-stone-700">
+              Fai il giro
+            </span>
+            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
+              {props.stanze.map((nome) => (
+                <button
+                  key={nome}
+                  type="button"
+                  disabled={occupata}
+                  onClick={() => invia(`Raccontami la stanza: ${nome}`)}
+                  className="flex h-9 shrink-0 items-center rounded-full bg-stone-100 px-3 text-[13px] font-semibold disabled:opacity-60"
+                >
+                  {nome}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {messages.map((m) => {
+            // Il bottone di contatto va dopo la risposta, una volta sola per messaggio.
+            const mostraContatto = m.parts.some(
+              (p) =>
+                (p.type === "tool-apri_contatto" ||
+                  p.type === "tool-segnala_domanda") &&
+                p.state === "output-available",
+            );
+            return (
+              <Fragment key={m.id}>
+                {m.parts.map((part, i) => {
+                  if (part.type !== "text" || !part.text.trim()) return null;
+                  return (
+                    <div
+                      key={i}
+                      className={
+                        m.role === "user"
+                          ? "max-w-[82%] self-end rounded-[16px_4px_16px_16px] bg-[var(--accento)] px-3.5 py-2.5 whitespace-pre-wrap text-white"
+                          : "max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-wrap"
+                      }
+                    >
+                      {part.text}
+                    </div>
+                  );
+                })}
+                {mostraContatto && (
+                  <button
+                    type="button"
+                    onClick={() => setContattoAperto(true)}
+                    className="flex h-11 shrink-0 items-center self-start rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white"
+                  >
+                    Lascia i tuoi dati a {props.agente}
+                  </button>
+                )}
+              </Fragment>
+            );
+          })}
+
+          {status === "submitted" && (
+            <div
+              className="self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 text-stone-500"
+              aria-live="polite"
+            >
+              {props.guida} sta scrivendo…
+            </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="max-w-[90%] self-start rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900"
+            >
+              Non riesco a rispondere in questo momento. Riprova tra poco oppure
+              lascia i tuoi dati a {props.agente}.
+            </div>
+          )}
+
+          {messages.length === 0 && suggerite.length > 0 && (
+            <div className="flex flex-col items-start gap-1.5">
+              {suggerite.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => invia(q)}
+                  className="min-h-10 rounded-full border-[1.5px] border-[var(--accento)] bg-white px-3.5 py-2 text-left text-sm font-semibold text-[var(--accento)]"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
+          <div ref={fondo} />
+        </div>
+      </div>
+
+      <form
+        className="flex shrink-0 items-center gap-2 border-t border-stone-200 px-3 pt-2.5 pb-1"
+        onSubmit={(e) => {
+          e.preventDefault();
+          invia(input);
+        }}
+      >
+        <label htmlFor="domanda" className="sr-only">
+          Scrivi una domanda
+        </label>
+        <input
+          id="domanda"
+          type="text"
+          autoComplete="off"
+          value={input}
+          onChange={(e) => setInput(e.currentTarget.value)}
+          placeholder="Chiedi qualcosa sulla casa…"
+          className="h-[46px] min-w-0 flex-1 rounded-full border border-stone-300 bg-white px-4 text-base outline-none focus:border-[var(--accento)]"
+        />
+        <button
+          type="submit"
+          aria-label="Invia"
+          disabled={occupata || !input.trim()}
+          className="flex size-[46px] shrink-0 items-center justify-center rounded-full bg-[var(--accento)] text-white disabled:opacity-50"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+        </button>
+      </form>
+      <button
+        type="button"
+        onClick={() => setContattoAperto(true)}
+        className="mb-3 flex h-11 shrink-0 items-center justify-center text-[13px] font-semibold text-[var(--accento)] underline-offset-2 hover:underline"
+      >
+        Preferisci parlare con {props.agente}? Lascia i tuoi dati
+      </button>
+
+      {schedaAperta && (
+        <Foglio titolo="Scheda dell'immobile" onChiudi={() => setSchedaAperta(false)}>
+          <div className="grid grid-cols-2 gap-2">
+            {props.dati.map((d) => (
+              <div key={d.k} className="flex flex-col rounded-[10px] bg-stone-100 px-3 py-2.5">
+                <span className="text-xs text-stone-600">{d.k}</span>
+                <span className="font-bold">{d.v}</span>
+              </div>
+            ))}
+          </div>
+          <span className="text-xs text-stone-700">{props.verificato}</span>
+        </Foglio>
+      )}
+
+      {contattoAperto && (
+        <Foglio titolo={`Contatta ${props.agente}`} onChiudi={() => setContattoAperto(false)}>
+          <p className="text-stone-700">
+            Il modulo di contatto (nome, telefono o email, consenso privacy)
+            arriva nel prossimo passo. Per ora questa è una pagina di prova.
+          </p>
+        </Foglio>
+      )}
+    </div>
+  );
+}
+
+function Foglio({
+  titolo,
+  onChiudi,
+  children,
+}: {
+  titolo: string;
+  onChiudi: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-10 flex flex-col justify-end bg-stone-900/50"
+      onClick={onChiudi}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={titolo}
+        onClick={(e) => e.stopPropagation()}
+        className="mx-auto flex w-full max-w-[480px] flex-col gap-3.5 rounded-t-[20px] bg-white px-5 pt-3 pb-7"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="m-0 text-lg font-bold">{titolo}</h2>
+          <button
+            type="button"
+            onClick={onChiudi}
+            aria-label="Chiudi"
+            className="flex size-11 items-center justify-center rounded-full bg-stone-100"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

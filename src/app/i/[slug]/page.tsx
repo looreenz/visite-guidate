@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { GuidaChat } from "@/components/GuidaChat";
+import {
+  datiScheda,
+  formatData,
+  formatImporto,
+  getImmobile,
+  getSlugs,
+} from "@/lib/immobile";
+import { saluto } from "@/lib/guida";
+
+export function generateStaticParams() {
+  return getSlugs().map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/i/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const immobile = getImmobile(slug);
+  return {
+    title: immobile
+      ? `${immobile.titolo} · ${immobile.agenzia.nome}`
+      : "Immobile",
+    robots: { index: false },
+  };
+}
+
+export default async function PaginaImmobile({
+  params,
+}: PageProps<"/i/[slug]">) {
+  const { slug } = await params;
+  const immobile = getImmobile(slug);
+  if (!immobile) notFound();
+
+  const s = immobile.scheda;
+
+  return (
+    <GuidaChat
+      slug={immobile.slug}
+      titolo={immobile.titolo}
+      localita={immobile.localita}
+      demo={immobile.demo}
+      agenzia={immobile.agenzia.nome}
+      accento={immobile.agenzia.colore}
+      agente={immobile.agente.nome}
+      guida={immobile.guida.nome}
+      saluto={saluto(immobile)}
+      prezzo={formatImporto(s.prezzo)}
+      riassunto={`${s.superficie_m2} m² · ${s.locali} locali · Classe ${s.classe_energetica}`}
+      dati={datiScheda(immobile)}
+      verificato={`Dati verificati da ${immobile.agenzia.nome} il ${formatData(s.verificato_il)}`}
+      stanze={immobile.stanze.map((st) => st.nome)}
+      domandeSuggerite={immobile.domande_suggerite}
+    />
+  );
+}
