@@ -20,10 +20,11 @@ export function configSessione() {
  * cookie, quindi passa dalle policy RLS e vede solo i dati della sua agenzia.
  */
 export async function supabaseUtente() {
-  const { url, chiave } = configSessione();
+  // Prima i cookie: così la build non prerenderizza niente da qui (neanche l'errore di
+  // configurazione) e il client, che legge l'ora per la scadenza del token, gira a ogni richiesta.
   const archivio = await cookies();
-  // Il client legge l'ora (scadenza del token): va calcolato a ogni richiesta, non prerenderizzato.
   await io();
+  const { url, chiave } = configSessione();
   return createServerClient<Database>(url, chiave, {
     cookies: {
       getAll: () => archivio.getAll(),
