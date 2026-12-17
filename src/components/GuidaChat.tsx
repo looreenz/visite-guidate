@@ -3,14 +3,13 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import Image from "next/image";
+import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Foto } from "@/lib/immobile";
 import { ModuloContatto } from "./ModuloContatto";
 import { SchedaDesktop } from "./SchedaDesktop";
 import { LogoAgenzia } from "@/components/LogoAgenzia";
 
-// Il testo che parte quando si tocca una stanza in "Fai il giro".
-const PREFISSO_STANZA = "Raccontami la stanza: ";
 
 export type PropsGuida = {
   slug: string;
@@ -33,7 +32,9 @@ export type PropsGuida = {
   riassunto: string;
   dati: { k: string; v: string }[];
   verificato: string;
-  stanze: { nome: string; foto?: Foto }[];
+  stanze: { id: string; nome: string; foto?: Foto }[];
+  /** Sulla pagina di una stanza (arrivo dal QR della stanza): il suo testo approvato. */
+  stanza?: { id: string; nome: string; racconto: string };
   domandeSuggerite: string[];
 };
 
@@ -71,17 +72,27 @@ export function GuidaChat(props: PropsGuida) {
   const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
-      body: { slug, da: props.da },
+      body: { slug, da: props.da, stanza: props.stanza?.id },
     }),
   });
 
   // Tutte le foto: prima la principale, poi quelle delle stanze che ne hanno una.
-  const galleria = [
+  // Sulla pagina di una stanza si parte dalla foto di quella stanza.
+  const tutte = [
     ...(props.foto ? [{ ...props.foto, didascalia: "Esterno" }] : []),
     ...props.stanze.flatMap((st) =>
       st.foto ? [{ ...st.foto, didascalia: st.nome }] : [],
     ),
   ];
+  const daQui = props.stanza ? tutte.findIndex((f) => f.didascalia === props.stanza!.nome) : -1;
+  const galleria = daQui > 0 ? [...tutte.slice(daQui), ...tutte.slice(0, daQui)] : tutte;
+
+  // Link alle pagine della casa e delle stanze, tenendo l'agente scelto nel link.
+  const conDa = (percorso: string) =>
+    props.da ? `${percorso}?da=${encodeURIComponent(props.da)}` : percorso;
+  const linkStanza = (id: string) => conDa(`/i/${slug}/${id}`);
+  const indiceStanza = props.stanza ? props.stanze.findIndex((st) => st.id === props.stanza!.id) : -1;
+  const successiva = indiceStanza >= 0 ? props.stanze[indiceStanza + 1] : undefined;
 
   const occupata = status === "submitted" || status === "streaming";
   const chiesto = new Set(
@@ -119,15 +130,36 @@ export function GuidaChat(props: PropsGuida) {
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-l lg:border-stone-200 xl:w-[480px]">
-      <header className="flex h-14 shrink-0 lg:hidden items-center justify-between pr-3 pl-4">
-        <LogoAgenzia nome={props.agenzia} logo={props.logo} className="h-8" />
-        <span
-          className="flex h-11 min-w-14 items-center justify-center rounded-full border border-stone-300 px-3 text-sm font-semibold"
-          aria-label="Lingua: italiano"
-        >
-          IT
-        </span>
-      </header>
+      {props.stanza ? (
+        // Pagina di una stanza: si torna alla casa o si passa alla stanza dopo.
+        <nav aria-label="Stanze" className="flex h-14 shrink-0 items-center justify-between gap-2 px-1 lg:border-b lg:border-stone-200 lg:px-3">
+          <Link href={conDa(`/i/${slug}`)} className="flex h-11 min-w-0 items-center gap-1 px-2.5 text-sm font-semibold">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><path d="m15 18-6-6 6-6" /></svg>
+            <span className="truncate">{props.titolo}</span>
+          </Link>
+          <span className="shrink-0 text-[13px] text-stone-700">
+            Stanza {indiceStanza + 1} di {props.stanze.length}
+          </span>
+          {successiva ? (
+            <Link href={linkStanza(successiva.id)} className="flex h-11 min-w-0 items-center gap-1 px-2.5 text-sm font-semibold">
+              <span className="truncate">{successiva.nome}</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><path d="m9 18 6-6-6-6" /></svg>
+            </Link>
+          ) : (
+            <span className="w-11" />
+          )}
+        </nav>
+      ) : (
+        <header className="flex h-14 shrink-0 lg:hidden items-center justify-between pr-3 pl-4">
+          <LogoAgenzia nome={props.agenzia} logo={props.logo} className="h-8" />
+          <span
+            className="flex h-11 min-w-14 items-center justify-center rounded-full border border-stone-300 px-3 text-sm font-semibold"
+            aria-label="Lingua: italiano"
+          >
+            IT
+          </span>
+        </header>
+      )}
 
       {messages.length === 0 ? (
         <div className="relative mx-3 h-[136px] shrink-0 lg:hidden [@media(max-height:600px)]:h-[104px] overflow-hidden rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600">
@@ -248,34 +280,46 @@ export function GuidaChat(props: PropsGuida) {
               assistente AI di {props.agenzia}
             </span>
           </div>
-          <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5">
-            {props.saluto.presentati}{" "}
-            {props.presentazione ? (
-              <>
-                {/* Sul telefono la presentazione parte chiusa: "Fai il giro" e le domande restano in vista. */}
-                <span className="hidden lg:inline">{props.saluto.invito}</span>
-                <button
-                  type="button"
-                  onClick={() => setPresentazioneAperta((a) => !a)}
-                  aria-expanded={presentazioneAperta}
-                  aria-controls="presentazione"
-                  className="-mb-1 flex h-8 items-center gap-1 font-semibold text-[var(--accento)] lg:hidden"
-                >
-                  {presentazioneAperta ? "Chiudi la presentazione" : "Leggi la presentazione della casa"}
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={presentazioneAperta ? "-rotate-90" : "rotate-90"}><path d="m9 18 6-6-6-6" /></svg>
-                </button>
-              </>
-            ) : (
-              props.saluto.invito
-            )}
-          </div>
-          {props.presentazione && (
-            <div
-              id="presentazione"
-              className={`max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-line ${presentazioneAperta ? "" : "hidden lg:block"}`}
-            >
-              {props.presentazione}
+          {props.stanza ? (
+            // Il testo della stanza si mostra così com'è stato approvato: nessuna chiamata all'AI.
+            <div className="flex max-w-[92%] flex-col gap-1 self-start">
+              <div className="rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-line">
+                {props.stanza.racconto}
+              </div>
+              <span className="pl-1 text-[11px] text-stone-600">Testo approvato da {props.agenzia}</span>
             </div>
+          ) : (
+            <>
+            <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5">
+              {props.saluto.presentati}{" "}
+              {props.presentazione ? (
+                <>
+                  {/* Sul telefono la presentazione parte chiusa: "Fai il giro" e le domande restano in vista. */}
+                  <span className="hidden lg:inline">{props.saluto.invito}</span>
+                  <button
+                    type="button"
+                    onClick={() => setPresentazioneAperta((a) => !a)}
+                    aria-expanded={presentazioneAperta}
+                    aria-controls="presentazione"
+                    className="-mb-1 flex h-8 items-center gap-1 font-semibold text-[var(--accento)] lg:hidden"
+                  >
+                    {presentazioneAperta ? "Chiudi la presentazione" : "Leggi la presentazione della casa"}
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={presentazioneAperta ? "-rotate-90" : "rotate-90"}><path d="m9 18 6-6-6-6" /></svg>
+                  </button>
+                </>
+              ) : (
+                props.saluto.invito
+              )}
+            </div>
+            {props.presentazione && (
+              <div
+                id="presentazione"
+                className={`max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-line ${presentazioneAperta ? "" : "hidden lg:block"}`}
+              >
+                {props.presentazione}
+              </div>
+            )}
+            </>
           )}
 
           <div className="flex flex-col gap-1.5">
@@ -283,16 +327,15 @@ export function GuidaChat(props: PropsGuida) {
               Fai il giro
             </span>
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
-              {props.stanze.map(({ nome }) => (
-                <button
-                  key={nome}
-                  type="button"
-                  disabled={occupata}
-                  onClick={() => invia(`${PREFISSO_STANZA}${nome}`)}
-                  className="flex h-9 shrink-0 items-center rounded-full bg-stone-100 px-3 text-[13px] font-semibold disabled:opacity-60"
+              {props.stanze.map(({ id, nome }) => (
+                <Link
+                  key={id}
+                  href={linkStanza(id)}
+                  aria-current={id === props.stanza?.id ? "page" : undefined}
+                  className="flex h-9 shrink-0 items-center rounded-full bg-stone-100 px-3 text-[13px] font-semibold aria-[current=page]:bg-[var(--accento)] aria-[current=page]:text-white"
                 >
                   {nome}
-                </button>
+                </Link>
               ))}
             </div>
           </div>
@@ -305,16 +348,6 @@ export function GuidaChat(props: PropsGuida) {
                   p.type === "tool-segnala_domanda") &&
                 p.state === "output-available",
             );
-            // Se il visitatore ha chiesto una stanza che ha una foto, la mostriamo sotto la domanda.
-            const testoUtente =
-              m.role === "user"
-                ? m.parts.map((p) => (p.type === "text" ? p.text : "")).join("")
-                : "";
-            const fotoStanza = testoUtente.startsWith(PREFISSO_STANZA)
-              ? props.stanze.find(
-                  (st) => st.nome === testoUtente.slice(PREFISSO_STANZA.length),
-                )?.foto
-              : undefined;
             return (
               <Fragment key={m.id}>
                 {m.parts.map((part, i) => {
@@ -332,16 +365,6 @@ export function GuidaChat(props: PropsGuida) {
                     </div>
                   );
                 })}
-                {fotoStanza && (
-                  <Image
-                    src={fotoStanza.src}
-                    alt={fotoStanza.alt}
-                    width={1200}
-                    height={800}
-                    sizes="(max-width: 480px) 90vw, 430px"
-                    className="w-[90%] self-start rounded-2xl"
-                  />
-                )}
                 {mostraContatto && (
                   <button
                     type="button"
@@ -417,7 +440,7 @@ export function GuidaChat(props: PropsGuida) {
           autoComplete="off"
           value={input}
           onChange={(e) => setInput(e.currentTarget.value)}
-          placeholder="Chiedi qualcosa sulla casa…"
+          placeholder={props.stanza ? "Chiedi qualcosa su questa stanza…" : "Chiedi qualcosa sulla casa…"}
           className="h-[46px] min-w-0 flex-1 rounded-full border border-stone-300 bg-white px-4 text-base outline-none focus:border-[var(--accento)]"
         />
         <button

@@ -141,6 +141,17 @@ export function CondividiImmobile({
               Foglio A5
             </a>
           </div>
+          <p className="text-sm text-stone-600">
+            Cartelli per stanza: da appendere accanto alla porta di ogni stanza approvata. Il QR apre la pagina della stanza con il suo testo.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a href={`/pannello/stampa/${id}?tipo=stanze&formato=a5${q}`} target="_blank" className={stileBottone("secondario")}>
+              Cartelli stanze A5
+            </a>
+            <a href={`/pannello/stampa/${id}?tipo=stanze&formato=a4${q}`} target="_blank" className={stileBottone("secondario")}>
+              4 stanze per A4
+            </a>
+          </div>
           <div className="flex flex-wrap gap-2">
             <a href={`/pannello/immobili/${id}/qr?formato=png${q}`} download className={stileBottone("secondario")}>
               Scarica PNG
