@@ -13,7 +13,9 @@ import { elenco, testo, uno } from "@/lib/pannello/testi";
 import { BUCKET_FOTO } from "@/lib/supabase/server";
 import {
   aggiungiStanza,
+  approvaPresentazione,
   approvaStanza,
+  bozzaPresentazione,
   cambiaStato,
   copertinaFoto,
   eliminaFoto,
@@ -21,6 +23,7 @@ import {
   eliminaStanza,
   salvaFoto,
   salvaImmobile,
+  salvaPresentazione,
   salvaScheda,
   salvaStanza,
   verificaScheda,
@@ -67,7 +70,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
   const { data: p, error } = await supabase
     .from("property")
     .select(
-      `id, slug, title, locality, address, status, agent_id, suggested_questions,
+      `id, slug, title, locality, address, status, agent_id, suggested_questions, overview, overview_approved_at,
        fact_sheet (*),
        room (id, slug, position, name, story, approved_at),
        photo (id, storage_path, caption, position, is_cover, room_id)`,
@@ -93,6 +96,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
   const online = p.status === "online";
   const approvate = stanze.filter((r) => r.approved_at).length;
   const titolo = testo(p.title);
+  const presentazione = testo(p.overview);
   const base = await urlSito();
 
   return (
@@ -158,10 +162,11 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
           <Punto fatto={approvate > 0}>
             {stanze.length === 0 ? "Nessuna stanza" : `${approvate} di ${stanze.length} stanze approvate`}
           </Punto>
+          <Punto fatto={!!p.overview_approved_at}>Presentazione approvata</Punto>
           <Punto fatto={foto.some((f) => f.is_cover)}>Foto di copertina</Punto>
         </ul>
         <p className="mt-3 text-sm text-stone-600">
-          Per andare online basta la scheda verificata. La guida racconta solo le stanze approvate.
+          Per andare online basta la scheda verificata. La guida racconta solo le stanze approvate e apre con la presentazione solo se è approvata.
         </p>
       </section>
 
@@ -397,6 +402,62 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
             <input name="nome" required maxLength={60} placeholder="Cucina" className={stileCampo} />
           </label>
         </Modulo>
+      </section>
+
+      <section className={sezione}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <Titolo
+            titolo="Presentazione"
+            testo="Il primo messaggio della guida, al posto della descrizione dell'annuncio. Chi apre la pagina la legge subito dopo il saluto, sempre uguale. Se cambiano la scheda o le stanze va approvata di nuovo."
+          />
+          <span
+            className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold ${
+              p.overview_approved_at ? "bg-emerald-100 text-emerald-900" : "bg-stone-200 text-stone-800"
+            }`}
+          >
+            {p.overview_approved_at ? "Approvata" : presentazione ? "Da approvare" : "Da scrivere"}
+          </span>
+        </div>
+        <Modulo
+          azione={bozzaPresentazione}
+          etichetta={presentazione ? "Riscrivi la bozza con l'AI" : "Scrivi una bozza con l'AI"}
+          variante={presentazione ? "secondario" : "primario"}
+          conferma={presentazione ? "Sì, sostituisci il testo" : undefined}
+          className="flex flex-col gap-2"
+        >
+          <input type="hidden" name="id" value={p.id} />
+          <p className="text-sm text-stone-600">
+            L&apos;AI usa solo la scheda dati, le note e le stanze approvate{s ? "" : " (prima compila la scheda dati)"}. Il testo resta una bozza finché non lo approvi.
+          </p>
+        </Modulo>
+        {/* La chiave cambia con il testo: dopo una bozza dell'AI il campo mostra il testo nuovo. */}
+        <Modulo key={presentazione} azione={salvaPresentazione} etichetta="Salva" variante="secondario" className="flex flex-col gap-3">
+          <input type="hidden" name="id" value={p.id} />
+          <label className={stileEtichetta}>
+            Testo della presentazione
+            <textarea
+              name="presentazione"
+              rows={7}
+              maxLength={1500}
+              defaultValue={presentazione}
+              placeholder="Com'è fatta la casa e cosa la distingue, le stanze principali, cosa è incluso. Solo fatti, due paragrafi brevi."
+              className={stileTesto}
+            />
+          </label>
+        </Modulo>
+        {presentazione && (
+          <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-3">
+            <Modulo
+              azione={approvaPresentazione}
+              etichetta={p.overview_approved_at ? "Togli approvazione" : "Approva la presentazione"}
+              variante={p.overview_approved_at ? "secondario" : "primario"}
+              className="flex flex-col gap-2"
+            >
+              <input type="hidden" name="id" value={p.id} />
+              <input type="hidden" name="approva" value={p.overview_approved_at ? "no" : "si"} />
+            </Modulo>
+          </div>
+        )}
       </section>
 
       <section className={sezione}>

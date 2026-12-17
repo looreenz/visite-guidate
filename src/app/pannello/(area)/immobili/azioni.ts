@@ -1,5 +1,6 @@
 "use server";
 
+import { generateText } from "ai";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { agenteCorrente } from "@/lib/pannello/accesso";
@@ -8,12 +9,15 @@ import {
   FORMATO_SLUG,
   conElenco,
   conTesto,
+  elenco,
+  testo,
   numero,
   righe,
   slugDa,
   uno,
 } from "@/lib/pannello/testi";
 import { BUCKET_FOTO } from "@/lib/supabase/server";
+import { MODELLO_GUIDA, OPZIONI_GATEWAY_UE, promptPresentazione } from "@/lib/guida";
 
 type Client = Awaited<ReturnType<typeof agenteCorrente>>["supabase"];
 
@@ -265,6 +269,125 @@ export async function verificaScheda(_prima: Esito, fd: FormData): Promise<Esito
   await aggiornaPagina(supabase, id);
   refresh();
   return fatto("Scheda verificata");
+}
+
+// --- Presentazione ---------------------------------------------------------------------
+
+const MAX_PRESENTAZIONE = 1500;
+
+/**
+ * Scrive con l'AI una bozza della presentazione, dai soli dati della scheda e dalle stanze
+ * approvate, e la salva da approvare. Sostituisce il testo che c'era.
+ */
+export async function bozzaPresentazione(_prima: Esito, fd: FormData): Promise<Esito> {
+  const { supabase } = await agenteCorrente();
+  const id = campo(fd, "id");
+  const { data: p } = await supabase
+    .from("property")
+    .select("title, locality, overview, fact_sheet (*), room (name, story, position, approved_at)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!p) return errore("Immobile non trovato.");
+  const s = uno(p.fact_sheet);
+  if (!s) return errore("Prima compila e salva la scheda dati: la bozza parte da lì.");
+
+  const { system, prompt } = promptPresentazione({
+    titolo: testo(p.title),
+    localita: p.locality,
+    scheda: {
+      prezzo: { importo: Number(s.price_amount), valuta: s.price_currency },
+      spese_mensili:
+        s.monthly_fees_amount == null
+          ? undefined
+          : { importo: Number(s.monthly_fees_amount), valuta: s.monthly_fees_currency },
+      superficie_m2: Number(s.surface_m2),
+      locali: s.rooms_count,
+      piano: testo(s.floor),
+      ascensore: s.has_elevator,
+      classe_energetica: s.energy_class,
+      anno_costruzione: s.year_built ?? undefined,
+      riscaldamento: testo(s.heating),
+      disponibilita: testo(s.availability),
+      verificato_da: "",
+      verificato_il: "",
+    },
+    note: elenco(s.notes),
+    // Solo le stanze approvate: le altre la guida non le racconta.
+    stanze: [...p.room]
+      .filter((r) => r.approved_at && testo(r.story))
+      .sort((a, b) => a.position - b.position)
+      .map((r) => ({ nome: testo(r.name), racconto: testo(r.story) })),
+  });
+
+  let bozza: string;
+  try {
+    const { text } = await generateText({
+      model: MODELLO_GUIDA,
+      system,
+      prompt,
+      maxOutputTokens: 600,
+      providerOptions: OPZIONI_GATEWAY_UE,
+    });
+    bozza = text.trim().slice(0, MAX_PRESENTAZIONE);
+  } catch (e) {
+    console.error("[pannello] bozza presentazione:", e instanceof Error ? e.message : e);
+    return errore("L'AI non ha risposto, riprova tra poco.");
+  }
+  if (!bozza) return errore("L'AI non ha scritto niente, riprova.");
+
+  const { error } = await supabase
+    .from("property")
+    .update({ overview: conTesto(p.overview, bozza), overview_approved_at: null })
+    .eq("id", id);
+  if (error) return errore("Bozza non salvata, riprova.");
+  await aggiornaPagina(supabase, id);
+  refresh();
+  return fatto("Bozza pronta: rileggila, correggila se serve e approvala.");
+}
+
+export async function salvaPresentazione(_prima: Esito, fd: FormData): Promise<Esito> {
+  const { supabase } = await agenteCorrente();
+  const id = campo(fd, "id");
+  const nuovo = campo(fd, "presentazione");
+  if (nuovo.length > MAX_PRESENTAZIONE) {
+    return errore(`Testo troppo lungo (massimo ${MAX_PRESENTAZIONE} caratteri).`);
+  }
+  const { data: prima } = await supabase
+    .from("property")
+    .select("overview, overview_approved_at")
+    .eq("id", id)
+    .single();
+  if (!prima) return errore("Immobile non trovato.");
+
+  const cambiato = nuovo !== testo(prima.overview);
+  const { error } = await supabase
+    .from("property")
+    .update({
+      overview: conTesto(prima.overview, nuovo),
+      // Un testo cambiato va riletto e approvato di nuovo prima di arrivare ai compratori.
+      overview_approved_at: cambiato ? null : prima.overview_approved_at,
+    })
+    .eq("id", id);
+  if (error) return errore("Non salvata, riprova.");
+  await aggiornaPagina(supabase, id);
+  refresh();
+  return fatto(cambiato && prima.overview_approved_at ? "Salvata. Il testo è cambiato: va approvato di nuovo." : "Salvata");
+}
+
+export async function approvaPresentazione(_prima: Esito, fd: FormData): Promise<Esito> {
+  const { supabase } = await agenteCorrente();
+  const id = campo(fd, "id");
+  const approva = campo(fd, "approva") === "si";
+  const { error } = await supabase
+    .from("property")
+    .update({ overview_approved_at: approva ? new Date().toISOString() : null })
+    .eq("id", id);
+  if (error) {
+    return errore(approva ? "Prima scrivi e salva la presentazione." : "Non salvato, riprova.");
+  }
+  await aggiornaPagina(supabase, id);
+  refresh();
+  return fatto(approva ? "Approvata: la guida apre con questa presentazione." : "Approvazione tolta");
 }
 
 // --- Stanze -----------------------------------------------------------------------------

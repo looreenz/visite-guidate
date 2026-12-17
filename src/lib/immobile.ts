@@ -45,6 +45,8 @@ export type Immobile = {
     verificato_il: string;
   };
   note: string[];
+  /** Presentazione approvata dall'agenzia: il primo messaggio della guida. */
+  presentazione?: string;
   stanze: Stanza[];
   domande_suggerite: string[];
 };
@@ -104,7 +106,7 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
   const { data: p, error } = await supabaseServer()
     .from("property")
     .select(
-      `slug, title, locality, is_demo, suggested_questions,
+      `slug, title, locality, is_demo, suggested_questions, overview, overview_approved_at,
        agency (name, color, logo_path, guide_name, agent!agent_agency_id_fkey (slug, name)),
        agent (slug, name),
        fact_sheet (*),
@@ -179,6 +181,7 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
       verificato_il: scheda.verified_at,
     },
     note: elenco(scheda.notes),
+    presentazione: (p.overview_approved_at && testo(p.overview)) || undefined,
     stanze,
     domande_suggerite: elenco(p.suggested_questions),
   };

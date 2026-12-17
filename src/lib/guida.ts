@@ -46,11 +46,14 @@ export const OPZIONI_GATEWAY_UE = {
 export const MAX_MESSAGGI = 30;
 
 export function saluto(immobile: Immobile): string {
-  return `Ciao, sono ${immobile.guida.nome}, l'assistente AI di ${immobile.agenzia.nome}. Conosco questa casa stanza per stanza: chiedimi quello che vuoi sapere.`;
+  const presentati = `Ciao, sono ${immobile.guida.nome}, l'assistente AI di ${immobile.agenzia.nome}.`;
+  return immobile.presentazione
+    ? `${presentati} Ti presento la casa in breve, poi chiedimi quello che vuoi sapere.`
+    : `${presentati} Conosco questa casa stanza per stanza: chiedimi quello che vuoi sapere.`;
 }
 
-function datiVerificati(immobile: Immobile): string {
-  const s = immobile.scheda;
+/** I campi fissi della scheda, uno per riga, come li legge l'AI. */
+export function datiVerificati(s: Immobile["scheda"]): string {
   return [
     `Prezzo: ${formatImporto(s.prezzo)}`,
     // Un dato non inserito dall'agenzia non compare: la guida dirà che non lo ha.
@@ -63,7 +66,7 @@ function datiVerificati(immobile: Immobile): string {
     s.anno_costruzione && `Anno di costruzione: ${s.anno_costruzione}`,
     `Riscaldamento: ${s.riscaldamento}`,
     `Disponibilità: ${s.disponibilita}`,
-    `Verificati da ${s.verificato_da} il ${s.verificato_il}`,
+    s.verificato_da && `Verificati da ${s.verificato_da} il ${s.verificato_il}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -76,7 +79,7 @@ export function promptDiSistema(immobile: Immobile): string {
     .join("\n\n");
   const note = immobile.note.map((n) => `- ${n}`).join("\n");
 
-  return `Sei ${immobile.guida.nome}, l'assistente AI di ${immobile.agenzia.nome}. Accompagni chi visita l'immobile "${immobile.titolo}" a ${immobile.localita} e rispondi alle sue domande. Il tuo saluto, in cui dici di essere un assistente AI, è già stato mostrato.
+  return `Sei ${immobile.guida.nome}, l'assistente AI di ${immobile.agenzia.nome}. Accompagni chi visita l'immobile "${immobile.titolo}" a ${immobile.localita} e rispondi alle sue domande. Il tuo saluto, in cui dici di essere un assistente AI${immobile.presentazione ? ", e la presentazione della casa sono già stati mostrati: non ripeterli" : ", è già stato mostrato"}.
 
 # Regole
 
@@ -91,12 +94,63 @@ export function promptDiSistema(immobile: Immobile): string {
 
 <dati_immobile>
 ## DATI VERIFICATI
-${datiVerificati(immobile)}
+${datiVerificati(immobile.scheda)}
 
 ## NOTE DELL'AGENZIA
 ${note}
 
 ## STANZE (testi approvati dall'agenzia)
-${stanze}
+${stanze}${
+    immobile.presentazione
+      ? `
+
+## PRESENTAZIONE GIÀ MOSTRATA AL VISITATORE (testo approvato dall'agenzia)
+${immobile.presentazione}`
+      : ""
+  }
 </dati_immobile>`;
+}
+
+/** Il necessario per scrivere la bozza della presentazione: solo dati verificati e approvati. */
+export type DatiPresentazione = {
+  titolo: string;
+  localita: string;
+  scheda: Immobile["scheda"];
+  note: string[];
+  stanze: { nome: string; racconto: string }[];
+};
+
+/**
+ * Istruzioni per la bozza della presentazione, scritta nel pannello e poi approvata
+ * dall'agenzia. Sostituisce la descrizione degli annunci: la guida la mostra come primo
+ * messaggio, sempre uguale, senza chiamare l'AI a ogni visita.
+ */
+export function promptPresentazione(d: DatiPresentazione): { system: string; prompt: string } {
+  const stanze = d.stanze.map((st) => `### ${st.nome}\n${st.racconto}`).join("\n\n");
+  const note = d.note.map((n) => `- ${n}`).join("\n");
+  return {
+    system: `Scrivi la presentazione di un immobile in vendita, in italiano. È il primo messaggio che legge chi apre la pagina dell'immobile, dopo il saluto della guida: sostituisce la descrizione degli annunci tradizionali.
+
+# Regole
+
+1. Usa SOLO le informazioni tra <dati_immobile> e </dati_immobile>. Non aggiungere niente su zona, vista, quartiere, servizi vicini o mercato se non è scritto nei dati. Non cambiare il senso dei testi: «coperta per metà» non diventa «coperta», e non inventare stanze o dettagli.
+2. Prezzo, spese, superficie, locali, piano, classe energetica, anno e disponibilità si copiano esattamente come sono scritti: niente arrotondamenti, conversioni o calcoli.
+3. Solo fatti: niente giudizi o promesse («zona tranquilla», «ottimo investimento», «da non perdere», «prezzo trattabile») e niente superlativi.
+4. Racconta la casa come un percorso: com'è fatta e cosa la distingue, poi le stanze principali, poi cosa è incluso (cosa resta, posto auto, impianti). Non serve citare ogni dato: la scheda completa il visitatore la vede accanto.
+5. Due paragrafi brevi, al massimo 110 parole in tutto. Tono cordiale e semplice, in terza persona («la casa», «il soggiorno»).
+6. Niente saluti, niente titolo, niente elenchi puntati o markdown, niente inviti a contattare l'agenzia.
+7. Rispondi solo con il testo della presentazione.`,
+    prompt: `<dati_immobile>
+Immobile: ${d.titolo}, ${d.localita}
+
+## DATI VERIFICATI
+${datiVerificati(d.scheda)}
+
+## NOTE DELL'AGENZIA
+${note || "(nessuna)"}
+
+## STANZE (testi approvati dall'agenzia)
+${stanze || "(nessuna)"}
+</dati_immobile>`,
+  };
 }

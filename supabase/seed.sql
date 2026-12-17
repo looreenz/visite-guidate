@@ -17,7 +17,7 @@ insert into public.agent (id, agency_id, slug, name, email, role)
 values ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', 'giulia', 'Giulia', null, 'agent')
 on conflict (id) do nothing;
 
-insert into public.property (id, agency_id, agent_id, slug, title, locality, status, is_demo, suggested_questions)
+insert into public.property (id, agency_id, agent_id, slug, title, locality, status, is_demo, suggested_questions, overview, overview_approved_at)
 values (
   '00000000-0000-4000-8000-000000000003',
   '00000000-0000-4000-8000-000000000001',
@@ -27,7 +27,12 @@ values (
   'Altea',
   'online',
   true,
-  '{"it": ["Quanto si paga al mese oltre al mutuo?", "I mobili restano?", "C''è l''aria condizionata?"]}'
+  '{"it": ["Quanto si paga al mese oltre al mutuo?", "I mobili restano?", "C''è l''aria condizionata?"]}',
+  -- Presentazione: il primo messaggio della guida, scritto solo dai dati qui sotto.
+  jsonb_build_object('it',
+    'Casa di 148 m² e 5 locali al piano terra, costruita nel 2004, con riscaldamento autonomo a pavimento a pompa di calore e classe energetica C. Il soggiorno di circa 38 m² è la stanza più luminosa: le finestre guardano a sud e una porta a vetri si apre sulla terrazza di circa 25 m², coperta per metà da una pergola e affacciata sul giardino condominiale.' || chr(10) || chr(10) ||
+    'La cucina abitabile è separata, con isola centrale, e resta arredata con gli elettrodomestici. La camera principale ha bagno privato e cabina armadio; il secondo bagno, con doccia a filo pavimento, è stato rifatto nel 2021. Nel prezzo è incluso un posto auto coperto, la fibra ottica è già collegata e la casa è disponibile subito.'),
+  '2026-12-17'
 )
 on conflict (id) do nothing;
 
