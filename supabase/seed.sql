@@ -91,5 +91,11 @@ values
    '{"it": "L''ingresso con l''armadio a muro"}', 1, false),
   ('00000000-0000-4000-8000-000000000203', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001',
    '00000000-0000-4000-8000-000000000103', '/immobili/casa-demo/cucina.jpg',
-   '{"it": "La cucina con l''isola centrale"}', 2, false)
+   '{"it": "La cucina con l''isola centrale"}', 3, false),
+  ('00000000-0000-4000-8000-000000000204', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001',
+   '00000000-0000-4000-8000-000000000102', '/immobili/casa-demo/soggiorno.jpg',
+   '{"it": "Il soggiorno con la porta a vetri sulla terrazza"}', 2, false),
+  ('00000000-0000-4000-8000-000000000205', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001',
+   '00000000-0000-4000-8000-000000000105', '/immobili/casa-demo/camera-principale.jpg',
+   '{"it": "La camera principale con la cabina armadio e il bagno privato"}', 5, false)
 on conflict (id) do nothing;
