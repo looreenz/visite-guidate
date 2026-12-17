@@ -44,6 +44,7 @@ export default async function PaginaImmobile({
       foto={immobile.foto}
       demo={immobile.demo}
       agenzia={immobile.agenzia.nome}
+      logo={immobile.agenzia.logo}
       accento={immobile.agenzia.colore}
       agente={immobile.agente}
       agenti={immobile.agenti}

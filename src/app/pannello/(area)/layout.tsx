@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LogoAgenzia } from "@/components/LogoAgenzia";
 import { VoceMenu } from "@/components/pannello/VoceMenu";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { esci } from "../accesso/azioni";
@@ -23,11 +24,25 @@ const icona = {
 
 async function Agenzia() {
   const { agente } = await agenteCorrente();
+  // Con il logo basta il logo; senza, un'icona generica accanto al nome.
   return (
-    <span className="flex min-w-0 flex-col">
-      <span className="truncate font-semibold text-stone-900">{agente.agenzia}</span>
-      <span className="truncate text-xs text-stone-600">{agente.nome}</span>
-    </span>
+    <>
+      {!agente.logo && (
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#0F5F5C] text-white">
+          <svg {...icona}>
+            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+          </svg>
+        </span>
+      )}
+      <span className="flex min-w-0 flex-col">
+        {agente.logo ? (
+          <LogoAgenzia nome={agente.agenzia} logo={agente.logo} className="mb-1 h-9 max-w-full self-start" />
+        ) : (
+          <span className="truncate font-semibold text-stone-900">{agente.agenzia}</span>
+        )}
+        <span className="truncate text-xs text-stone-600">{agente.nome}</span>
+      </span>
+    </>
   );
 }
 
@@ -39,11 +54,6 @@ export default function LayoutPannello({ children }: LayoutProps<"/pannello">) {
         className="flex flex-wrap items-center gap-1 border-b border-stone-200 px-3 py-3 md:sticky md:top-0 md:h-dvh md:w-60 md:flex-col md:flex-nowrap md:items-stretch md:border-r md:border-b-0 md:px-4 md:py-6"
       >
         <div className="flex min-h-11 w-full items-center gap-2.5 px-2 md:mb-4">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#0F5F5C] text-white">
-            <svg {...icona}>
-              <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
-            </svg>
-          </span>
           <Suspense fallback={<span className="text-sm text-stone-500">…</span>}>
             <Agenzia />
           </Suspense>

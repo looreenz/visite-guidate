@@ -58,9 +58,14 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
           style={{ width: mm(f.larghezza), height: mm(f.altezza), padding: mm(f.margine), breakAfter: "avoid" }}
         >
           <header className="flex w-full flex-col items-center" style={{ gap: mm(f.testo * 0.5) }}>
-            <span className="font-semibold tracking-wide text-[#0F5F5C] uppercase" style={{ fontSize: mm(f.testo * 0.8) }}>
-              {dati.agenzia}
-            </span>
+            {dati.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={dati.logo} alt={dati.agenzia} style={{ height: mm(f.testo * 2.2) }} />
+            ) : (
+              <span className="font-semibold tracking-wide text-[#0F5F5C] uppercase" style={{ fontSize: mm(f.testo * 0.8) }}>
+                {dati.agenzia}
+              </span>
+            )}
             <h1 className="leading-tight font-bold" style={{ fontSize: mm(f.titolo) }}>
               Visita guidata
             </h1>

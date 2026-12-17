@@ -1,10 +1,11 @@
 -- Casa demo: immobile inventato, usato come dati di prova. Non va mai pubblicato come annuncio vero.
 -- Gli id sono fissi così il file si può rieseguire senza creare doppioni.
+-- Agenzia "Altalume Immobiliare": nome inventato per le demo (controllato sul web: nessuna agenzia vera lo usa). Logo in public/agenzie/.
 -- Dopo averlo eseguito, mettere la propria email nella colonna email della tabella agent
 -- (riga "Marco"): è lì che arrivano i contatti lasciati sulla pagina.
 
-insert into public.agency (id, slug, name, color, guide_name)
-values ('00000000-0000-4000-8000-000000000001', 'immobiliare-demo', 'Immobiliare Demo', '#0F5F5C', 'Lia')
+insert into public.agency (id, slug, name, logo_path, color, guide_name)
+values ('00000000-0000-4000-8000-000000000001', 'altalume', 'Altalume Immobiliare', '/agenzie/altalume.svg', '#0F5F5C', 'Lia')
 on conflict (id) do nothing;
 
 insert into public.agent (id, agency_id, slug, name, email, role)

@@ -54,6 +54,7 @@ export async function datiCondivisione(id: string, da: string | null) {
 
   return {
     agenzia: agente.agenzia,
+    logo: agente.logo,
     titolo: testo(p.title),
     localita: p.locality,
     slug: p.slug,

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { Foto } from "@/lib/immobile";
 import type { PropsGuida } from "./GuidaChat";
+import { LogoAgenzia } from "@/components/LogoAgenzia";
 
 type FotoGalleria = Foto & { didascalia: string };
 
@@ -38,9 +39,7 @@ export function SchedaDesktop(props: Props) {
     >
       <div className="mx-auto flex max-w-[860px] flex-col gap-7 px-10 pt-6 pb-12">
         <header className="flex h-11 items-center justify-between">
-          <div className="flex h-[30px] items-center rounded-md border border-dashed border-stone-400 px-2.5 text-[11px] font-bold tracking-wide text-stone-600">
-            {props.agenzia.toUpperCase()}
-          </div>
+          <LogoAgenzia nome={props.agenzia} logo={props.logo} className="h-9" />
           <span
             className="flex h-11 min-w-14 items-center justify-center rounded-full border border-stone-300 px-3 text-sm font-semibold"
             aria-label="Lingua: italiano"
