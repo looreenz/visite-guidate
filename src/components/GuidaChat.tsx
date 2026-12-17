@@ -101,7 +101,7 @@ export function GuidaChat(props: PropsGuida) {
 
   return (
     <div
-      className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-white text-[15px] leading-[1.45] text-stone-900 lg:max-w-[1360px] lg:flex-row"
+      className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-white text-[15px] leading-[1.45] text-stone-900 lg:max-w-none lg:flex-row"
       style={{ ["--accento" as string]: accento }}
     >
       {/* Su computer: a sinistra foto e scheda sempre in vista, a destra la chat. */}
@@ -112,7 +112,7 @@ export function GuidaChat(props: PropsGuida) {
         onApriContatto={() => setContattoAperto(true)}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-x lg:border-stone-200">
+      <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-l lg:border-stone-200 xl:w-[480px]">
       <header className="flex h-14 shrink-0 lg:hidden items-center justify-between pr-3 pl-4">
         <div className="flex h-[30px] items-center rounded-md border border-dashed border-stone-400 px-2.5 text-[11px] font-bold tracking-wide text-stone-600">
           {props.agenzia.toUpperCase()}
