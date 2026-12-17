@@ -27,6 +27,8 @@ export type PropsGuida = {
   da?: string;
   guida: string;
   saluto: string;
+  /** Presentazione della casa approvata dall'agenzia, mostrata dopo il saluto. */
+  presentazione?: string;
   prezzo: string;
   riassunto: string;
   dati: { k: string; v: string }[];
@@ -248,6 +250,11 @@ export function GuidaChat(props: PropsGuida) {
           <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5">
             {props.saluto}
           </div>
+          {props.presentazione && (
+            <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-line">
+              {props.presentazione}
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold text-stone-700">

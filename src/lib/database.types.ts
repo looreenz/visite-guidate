@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"property": {
                   Row: {
-                    "address": string | null,"agency_id": string,"agent_id": string,"created_at": string,"id": string,"is_demo": boolean,"locality": string,"slug": string | null,"status": string,"suggested_questions": NonNullable<Json>,"title": NonNullable<Json>,"updated_at": string
+                    "address": string | null,"agency_id": string,"agent_id": string,"created_at": string,"id": string,"is_demo": boolean,"locality": string,"overview": NonNullable<Json>,"overview_approved_at": string | null,"slug": string | null,"status": string,"suggested_questions": NonNullable<Json>,"title": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"agency_id": string,"agent_id": string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"locality": string,"slug"?: string | null,"status"?: string,"suggested_questions"?: NonNullable<Json>,"title": NonNullable<Json>,"updated_at"?: string
+                    "address"?: string | null,"agency_id": string,"agent_id": string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"locality": string,"overview"?: NonNullable<Json>,"overview_approved_at"?: string | null,"slug"?: string | null,"status"?: string,"suggested_questions"?: NonNullable<Json>,"title": NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string | null,"agency_id"?: string,"agent_id"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"locality"?: string,"slug"?: string | null,"status"?: string,"suggested_questions"?: NonNullable<Json>,"title"?: NonNullable<Json>,"updated_at"?: string
+                    "address"?: string | null,"agency_id"?: string,"agent_id"?: string,"created_at"?: string,"id"?: string,"is_demo"?: boolean,"locality"?: string,"overview"?: NonNullable<Json>,"overview_approved_at"?: string | null,"slug"?: string | null,"status"?: string,"suggested_questions"?: NonNullable<Json>,"title"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     {

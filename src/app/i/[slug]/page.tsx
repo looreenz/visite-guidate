@@ -50,6 +50,7 @@ export default async function PaginaImmobile({
       agenti={immobile.agenti}
       guida={immobile.guida.nome}
       saluto={saluto(immobile)}
+      presentazione={immobile.presentazione}
       prezzo={formatImporto(s.prezzo)}
       riassunto={`${s.superficie_m2} m² · ${s.locali} locali · Classe ${s.classe_energetica}`}
       dati={datiScheda(immobile)}
