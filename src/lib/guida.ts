@@ -81,6 +81,9 @@ export function promptDiSistema(immobile: Immobile): string {
     .map((st) => `### ${st.nome}\n${st.racconto}`)
     .join("\n\n");
   const note = immobile.note.map((n) => `- ${n}`).join("\n");
+  const risposte = immobile.risposte
+    .map((r) => `- Domanda: ${r.domanda}\n  Risposta: ${r.risposta}`)
+    .join("\n");
 
   return `Sei ${immobile.guida.nome}, l'assistente AI di ${immobile.agenzia.nome}. Accompagni chi visita l'immobile "${immobile.titolo}" a ${immobile.localita} e rispondi alle sue domande. Il tuo saluto, in cui dici di essere un assistente AI${immobile.presentazione ? ", e la presentazione della casa sono già stati mostrati: non ripeterli" : ", è già stato mostrato"}.
 
@@ -102,7 +105,14 @@ ${datiVerificati(immobile.scheda)}
 
 ## NOTE DELL'AGENZIA
 ${note}
-
+${
+    risposte
+      ? `
+## RISPOSTE DELL'AGENZIA A DOMANDE DEI COMPRATORI
+${risposte}
+`
+      : ""
+  }
 ## STANZE (testi approvati dall'agenzia)
 ${stanze}${
     immobile.presentazione

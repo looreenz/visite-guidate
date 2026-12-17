@@ -155,6 +155,26 @@ isOneToOne: false
       referencedColumns: ["id","agency_id"]
     }
                   ]
+                },"question": {
+                  Row: {
+                    "agency_id": string,"answer": string | null,"answered_at": string | null,"answered_by": string | null,"created_at": string,"id": string,"last_asked_at": string,"property_id": string,"status": string,"text": string,"text_key": string,"times_asked": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agency_id": string,"answer"?: string | null,"answered_at"?: string | null,"answered_by"?: string | null,"created_at"?: string,"id"?: string,"last_asked_at"?: string,"property_id": string,"status"?: string,"text": string,"text_key": string,"times_asked"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "agency_id"?: string,"answer"?: string | null,"answered_at"?: string | null,"answered_by"?: string | null,"created_at"?: string,"id"?: string,"last_asked_at"?: string,"property_id"?: string,"status"?: string,"text"?: string,"text_key"?: string,"times_asked"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "question_property_id_agency_id_fkey"
+      columns: ["property_id","agency_id"]
+isOneToOne: false
+      referencedRelation: "property"
+      referencedColumns: ["id","agency_id"]
+    }
+                  ]
                 },"room": {
                   Row: {
                     "agency_id": string,"ai_draft": Json | null,"approved_at": string | null,"created_at": string,"id": string,"name": NonNullable<Json>,"position": number,"property_id": string,"slug": string,"story": NonNullable<Json>,"updated_at": string
@@ -186,6 +206,9 @@ isOneToOne: false
                            },
 "mia_agenzia":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"registra_domanda":
+{ Args: { "p_property_id": string,"p_text": string }; Returns: undefined
                            },
 "sono_titolare":
 { Args: Record<PropertyKey, never>; Returns: boolean

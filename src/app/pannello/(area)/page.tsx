@@ -15,7 +15,7 @@ async function Elenco() {
   const { supabase } = await agenteCorrente();
   const { data, error } = await supabase
     .from("property")
-    .select("id, title, locality, status, updated_at, room (approved_at), lead (count)")
+    .select("id, title, locality, status, updated_at, room (approved_at), lead (count), question (status)")
     .order("updated_at", { ascending: false });
   if (error) throw error;
 
@@ -27,48 +27,68 @@ async function Elenco() {
     );
   }
 
+  const conDomande = data
+    .map((p) => ({ p, n: p.question.filter((q) => q.status === "aperta").length }))
+    .filter((x) => x.n > 0);
+  const totaleDomande = conDomande.reduce((t, x) => t + x.n, 0);
+
   return (
-    <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="border-b border-stone-200 text-xs font-semibold tracking-wide text-stone-600 uppercase">
-          <tr>
-            <th className="px-5 py-3">Immobile</th>
-            <th className="px-5 py-3">Stato</th>
-            <th className="px-5 py-3">Stanze approvate</th>
-            <th className="px-5 py-3">Contatti</th>
-            <th className="px-5 py-3">Aggiornato</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-stone-100">
-          {data.map((p) => (
-            <tr key={p.id} className="hover:bg-stone-50">
-              <td className="px-5 py-3">
-                <Link href={`/pannello/immobili/${p.id}`} className="flex flex-col">
-                  <span className="font-semibold text-stone-900 underline-offset-2 hover:underline">{testo(p.title)}</span>
-                  <span className="text-stone-600">{p.locality}</span>
-                </Link>
-              </td>
-              <td className="px-5 py-3">
-                <Stato stato={p.status} />
-              </td>
-              <td className="px-5 py-3 text-stone-700">
-                {p.room.filter((r) => r.approved_at).length} di {p.room.length}
-              </td>
-              <td className="px-5 py-3 text-stone-700">
-                {p.lead[0]?.count ? (
-                  <Link href={`/pannello/contatti?immobile=${p.id}`} className="font-semibold text-[#0F5F5C] underline-offset-2 hover:underline">
-                    {p.lead[0].count}
-                  </Link>
-                ) : (
-                  0
-                )}
-              </td>
-              <td className="px-5 py-3 text-stone-700">{quando(p.updated_at)}</td>
+    <>
+      {totaleDomande > 0 && (
+        <Link
+          href={conDomande.length === 1 ? `/pannello/immobili/${conDomande[0].p.id}#domande` : "/pannello/contatti"}
+          className="flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3.5 text-orange-900 hover:bg-orange-100"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /></svg>
+          <span className="flex-1">
+            <strong>{totaleDomande === 1 ? "1 domanda senza risposta" : `${totaleDomande} domande senza risposta`}</strong>
+            {conDomande.length === 1 ? <> su {testo(conDomande[0].p.title)}</> : null}. Rispondi una volta e la guida la userà.
+          </span>
+          <span className="font-semibold">Vedi</span>
+        </Link>
+      )}
+      <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead className="border-b border-stone-200 text-xs font-semibold tracking-wide text-stone-600 uppercase">
+            <tr>
+              <th className="px-5 py-3">Immobile</th>
+              <th className="px-5 py-3">Stato</th>
+              <th className="px-5 py-3">Stanze approvate</th>
+              <th className="px-5 py-3">Contatti</th>
+              <th className="px-5 py-3">Aggiornato</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="divide-y divide-stone-100">
+            {data.map((p) => (
+              <tr key={p.id} className="hover:bg-stone-50">
+                <td className="px-5 py-3">
+                  <Link href={`/pannello/immobili/${p.id}`} className="flex flex-col">
+                    <span className="font-semibold text-stone-900 underline-offset-2 hover:underline">{testo(p.title)}</span>
+                    <span className="text-stone-600">{p.locality}</span>
+                  </Link>
+                </td>
+                <td className="px-5 py-3">
+                  <Stato stato={p.status} />
+                </td>
+                <td className="px-5 py-3 text-stone-700">
+                  {p.room.filter((r) => r.approved_at).length} di {p.room.length}
+                </td>
+                <td className="px-5 py-3 text-stone-700">
+                  {p.lead[0]?.count ? (
+                    <Link href={`/pannello/contatti?immobile=${p.id}`} className="font-semibold text-[#0F5F5C] underline-offset-2 hover:underline">
+                      {p.lead[0].count}
+                    </Link>
+                  ) : (
+                    0
+                  )}
+                </td>
+                <td className="px-5 py-3 text-stone-700">{quando(p.updated_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

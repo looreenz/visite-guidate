@@ -19,6 +19,7 @@ export type Stanza = {
 };
 
 export type Immobile = {
+  id: string;
   slug: string;
   demo: boolean;
   titolo: string;
@@ -45,6 +46,8 @@ export type Immobile = {
     verificato_il: string;
   };
   note: string[];
+  /** Domande dei compratori a cui l'agenzia ha risposto nel pannello. */
+  risposte: { domanda: string; risposta: string }[];
   /** Presentazione approvata dall'agenzia: il primo messaggio della guida. */
   presentazione?: string;
   stanze: Stanza[];
@@ -106,12 +109,13 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
   const { data: p, error } = await supabaseServer()
     .from("property")
     .select(
-      `slug, title, locality, is_demo, suggested_questions, overview, overview_approved_at,
+      `id, slug, title, locality, is_demo, suggested_questions, overview, overview_approved_at,
        agency (name, color, logo_path, guide_name, agent!agent_agency_id_fkey (slug, name)),
        agent (slug, name),
        fact_sheet (*),
        room (id, slug, position, name, story, approved_at),
-       photo (storage_path, caption, position, is_cover, room_id)`,
+       photo (storage_path, caption, position, is_cover, room_id),
+       question (text, answer, status, answered_at)`,
     )
     .eq("slug", slug)
     .eq("status", "online")
@@ -149,6 +153,7 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
     });
 
   return {
+    id: p.id,
     slug: p.slug!,
     demo: p.is_demo,
     titolo: testo(p.title),
@@ -181,6 +186,10 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
       verificato_il: scheda.verified_at,
     },
     note: elenco(scheda.notes),
+    risposte: p.question
+      .filter((q) => q.status === "risposta" && q.answer)
+      .sort((a, b) => (a.answered_at ?? "").localeCompare(b.answered_at ?? ""))
+      .map((q) => ({ domanda: q.text, risposta: q.answer! })),
     presentazione: (p.overview_approved_at && testo(p.overview)) || undefined,
     stanze,
     domande_suggerite: elenco(p.suggested_questions),

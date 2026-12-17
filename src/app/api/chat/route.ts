@@ -15,6 +15,7 @@ import {
   OPZIONI_GATEWAY_UE,
   promptDiSistema,
 } from "@/lib/guida";
+import { supabaseServer } from "@/lib/supabase/server";
 import { impronta, traQuanto, verifica, type NomeLimite } from "@/lib/limiti";
 
 export const maxDuration = 30;
@@ -78,9 +79,13 @@ export async function POST(req: Request) {
           domanda: z.string().describe("La domanda del visitatore"),
         }),
         execute: async ({ domanda }) => {
-          // Per ora solo nel log: la tabella delle domande senza risposta arriva con Supabase.
-          console.log(`[domanda senza risposta] ${immobile.slug}: ${domanda}`);
-          return { registrata: true };
+          // L'agenzia la vede nel pannello; se ci risponde, la guida userà la risposta.
+          const { error } = await supabaseServer().rpc("registra_domanda", {
+            p_property_id: immobile.id,
+            p_text: domanda,
+          });
+          if (error) console.error(`[domanda senza risposta] ${immobile.slug}:`, error.message);
+          return { registrata: !error };
         },
       }),
       apri_contatto: tool({
