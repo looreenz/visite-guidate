@@ -15,6 +15,7 @@ import {
   OPZIONI_GATEWAY_UE,
   promptDiSistema,
 } from "@/lib/guida";
+import { impronta, traQuanto, verifica, type NomeLimite } from "@/lib/limiti";
 
 export const maxDuration = 30;
 
@@ -31,8 +32,32 @@ export async function POST(req: Request) {
   }
   if (messages.length > MAX_MESSAGGI) {
     return Response.json(
-      { errore: "Conversazione troppo lunga", contatto: true },
+      {
+        errore: "Conversazione troppo lunga",
+        messaggio:
+          "Abbiamo parlato tanto! Per le altre domande lascia i tuoi dati: ti risponde direttamente l'agente.",
+        contatto: true,
+      },
       { status: 429 },
+    );
+  }
+
+  const ip = impronta(req.headers);
+  const limite = await verifica([
+    ["chatIpMinuto", ip],
+    ["chatIpOra", ip],
+    ["chatImmobileOra", trovato.slug],
+    ["chatGiorno", "sito"],
+  ]);
+  if (!limite.ok) {
+    console.warn(`[limiti] chat bloccata da ${limite.nome} su ${trovato.slug}`);
+    return Response.json(
+      {
+        errore: "Troppe richieste",
+        messaggio: messaggioLimite(limite.nome, limite.riprovaTraSecondi),
+        contatto: true,
+      },
+      { status: 429, headers: { "Retry-After": String(limite.riprovaTraSecondi) } },
     );
   }
   // La guida nomina l'agente che ha condiviso il link (?da=), se è dell'agenzia.
@@ -72,4 +97,16 @@ export async function POST(req: Request) {
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({ stream: result.stream }),
   });
+}
+
+/** Cosa legge il visitatore quando supera un limite della chat. */
+function messaggioLimite(nome: NomeLimite, secondi: number): string {
+  if (nome === "chatIpMinuto") {
+    return `Stai scrivendo più veloce di me! Riprova ${traQuanto(secondi)}.`;
+  }
+  if (nome === "chatIpOra") {
+    return `Hai fatto tante domande in poco tempo: riprendiamo ${traQuanto(secondi)}. Intanto puoi lasciare i tuoi dati all'agente.`;
+  }
+  // Limite dell'immobile o di tutto il sito: non dipende dal visitatore.
+  return "In questo momento la guida è molto richiesta e non riesce a rispondere. Lascia i tuoi dati: l'agente ti ricontatta.";
 }

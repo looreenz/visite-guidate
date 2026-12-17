@@ -51,6 +51,7 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 | Pagina immobile | `src/app/i/[slug]/page.tsx` |
 | Interfaccia chat-first | `src/components/GuidaChat.tsx` |
 | Pannello agenzia (pagine e azioni) | `src/app/pannello/` |
+| Limiti anti-abuso (Upstash) | `src/lib/limiti.ts` |
 | Sessione del pannello e accesso | `src/lib/supabase/sessione.ts`, `src/lib/pannello/accesso.ts`, `src/proxy.ts` |
 
 ## La guida
@@ -64,6 +65,20 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 - Strumenti: `segnala_domanda` (per ora scrive solo nel log del server) e `apri_contatto` (mostra il bottone per lasciare i dati).
 - Massimo 4 frasi per risposta, 400 token in uscita, 30 messaggi per conversazione.
 
+## Limiti anti-abuso
+
+Contati su Upstash Redis (database in UE collegato dal Marketplace di Vercel, variabili `KV_REST_API_URL` e `KV_REST_API_TOKEN`). In Redis va solo un'impronta (hash) dell'IP o dell'email, mai il dato in chiaro.
+
+| Dove | Limite |
+| --- | --- |
+| Chat, per visitatore (IP) | 6 messaggi al minuto, 40 all'ora |
+| Chat, per immobile | 300 messaggi all'ora (`LIMITE_CHAT_IMMOBILE_ORA`) |
+| Chat, tutto il sito | 1000 messaggi al giorno (`LIMITE_CHAT_GIORNO`), protegge il credito AI Gateway |
+| Modulo di contatto | 5 invii all'ora per visitatore, 40 al giorno per immobile |
+| Login del pannello | 10 richieste ogni 15 minuti per visitatore, 3 per indirizzo email |
+
+Quando un limite scatta il visitatore legge un messaggio in italiano e, nella chat, trova il bottone per lasciare i dati all'agente. Senza le variabili di Upstash (in locale) i limiti sono spenti; se Redis non risponde entro 1,5 secondi la richiesta passa.
+
 ## Non ancora fatto
 
-Elenco contatti nel pannello, testi delle stanze scritti dall'AI, pagina stanza e QR, riassunto AI del contatto, domande senza risposta salvate, limiti anti-abuso con Upstash, informativa privacy, script delle 30 domande di test, più lingue.
+Elenco contatti nel pannello, testi delle stanze scritti dall'AI, pagina stanza e QR, riassunto AI del contatto, domande senza risposta salvate, informativa privacy, script delle 30 domande di test, più lingue.
