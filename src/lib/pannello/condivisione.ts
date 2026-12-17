@@ -25,8 +25,8 @@ export async function urlSito(): Promise<string> {
  * Link pubblico dell'immobile. Per l'agente che segue l'immobile il link resta corto (senza
  * ?da=): i contatti vanno già a lui o lei, e un link corto fa un QR più facile da leggere.
  */
-export function linkPubblico(base: string, slug: string, da?: string | null): string {
-  return `${base}/i/${slug}${da ? `?da=${encodeURIComponent(da)}` : ""}`;
+export function linkPubblico(base: string, slug: string, da?: string | null, stanza?: string): string {
+  return `${base}/i/${slug}${stanza ? `/${stanza}` : ""}${da ? `?da=${encodeURIComponent(da)}` : ""}`;
 }
 
 export type AgenteLink = { id: string; nome: string; slug: string | null };
@@ -39,7 +39,11 @@ export type AgenteLink = { id: string; nome: string; slug: string | null };
 export async function datiCondivisione(id: string, da: string | null) {
   const { supabase, agente } = await agenteCorrente();
   const [{ data: p, error }, { data: agenti, error: errAgenti }] = await Promise.all([
-    supabase.from("property").select("id, slug, title, locality, status, agent_id").eq("id", id).maybeSingle(),
+    supabase
+      .from("property")
+      .select("id, slug, title, locality, status, agent_id, room (slug, name, position, approved_at)")
+      .eq("id", id)
+      .maybeSingle(),
     supabase.from("agent").select("id, name, slug").order("name"),
   ]);
   if (error) throw error;
@@ -50,7 +54,13 @@ export async function datiCondivisione(id: string, da: string | null) {
   const delImmobile = elenco.find((a) => a.id === p.agent_id);
   const scelto = (da && elenco.find((a) => a.slug === da)) || delImmobile;
   const parametro = scelto && scelto.id !== p.agent_id ? scelto.slug : null;
-  const link = linkPubblico(await urlSito(), p.slug, parametro);
+  const base = await urlSito();
+  const link = linkPubblico(base, p.slug, parametro);
+  // Solo le stanze approvate hanno una pagina pubblica, quindi un cartello.
+  const stanze = [...p.room]
+    .filter((r) => r.approved_at)
+    .sort((a, b) => a.position - b.position)
+    .map((r) => ({ nome: testo(r.name), link: linkPubblico(base, p.slug!, parametro, r.slug) }));
 
   return {
     agenzia: agente.agenzia,
@@ -61,6 +71,7 @@ export async function datiCondivisione(id: string, da: string | null) {
     online: p.status === "online",
     agente: scelto?.nome ?? agente.nome,
     link,
+    stanze,
   };
 }
 

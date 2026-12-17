@@ -1,4 +1,4 @@
-import { formatImporto, type Immobile } from "./immobile";
+import { formatImporto, type Immobile, type Stanza } from "./immobile";
 
 /**
  * Modalità demo, anche online: modello incluso nel piano gratuito di Vercel e
@@ -75,7 +75,7 @@ export function datiVerificati(s: Immobile["scheda"]): string {
     .join("\n");
 }
 
-export function promptDiSistema(immobile: Immobile): string {
+export function promptDiSistema(immobile: Immobile, stanza?: Stanza): string {
   const agente = immobile.agente.nome;
   const stanze = immobile.stanze
     .map((st) => `### ${st.nome}\n${st.racconto}`)
@@ -85,7 +85,11 @@ export function promptDiSistema(immobile: Immobile): string {
     .map((r) => `- Domanda: ${r.domanda}\n  Risposta: ${r.risposta}`)
     .join("\n");
 
-  return `Sei ${immobile.guida.nome}, l'assistente AI di ${immobile.agenzia.nome}. Accompagni chi visita l'immobile "${immobile.titolo}" a ${immobile.localita} e rispondi alle sue domande. Il tuo saluto, in cui dici di essere un assistente AI${immobile.presentazione ? ", e la presentazione della casa sono già stati mostrati: non ripeterli" : ", è già stato mostrato"}.
+  return `Sei ${immobile.guida.nome}, l'assistente AI di ${immobile.agenzia.nome}. Accompagni chi visita l'immobile "${immobile.titolo}" a ${immobile.localita} e rispondi alle sue domande. ${
+    stanza
+      ? `Il visitatore è nella stanza "${stanza.nome}" (ha inquadrato il QR della stanza) e ha già letto il suo testo approvato: non ripeterlo. Se dice "qui" o "questa stanza" intende ${stanza.nome}. Su questa pagina sa già che sei un assistente AI.`
+      : `Il tuo saluto, in cui dici di essere un assistente AI${immobile.presentazione ? ", e la presentazione della casa sono già stati mostrati: non ripeterli" : ", è già stato mostrato"}.`
+  }
 
 # Regole
 

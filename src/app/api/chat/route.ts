@@ -25,7 +25,8 @@ export async function POST(req: Request) {
     messages,
     slug,
     da,
-  }: { messages: UIMessage[]; slug: string; da?: string } = await req.json();
+    stanza,
+  }: { messages: UIMessage[]; slug: string; da?: string; stanza?: string } = await req.json();
 
   const trovato = await getImmobile(slug);
   if (!trovato) {
@@ -66,7 +67,10 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: MODELLO_GUIDA,
-    system: promptDiSistema(immobile),
+    system: promptDiSistema(
+      immobile,
+      typeof stanza === "string" ? immobile.stanze.find((st) => st.id === stanza) : undefined,
+    ),
     messages: await convertToModelMessages(messages),
     maxOutputTokens: 400,
     providerOptions: OPZIONI_GATEWAY_UE,

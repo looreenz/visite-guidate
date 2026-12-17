@@ -5,6 +5,7 @@ import { inviaContatto } from "@/app/i/[slug]/azioni";
 import {
   OPZIONI_MUTUO,
   OPZIONI_TEMPI,
+  CONSERVAZIONE_MESI,
   testoConsenso,
   type EsitoContatto,
 } from "@/lib/contatto";
@@ -155,7 +156,12 @@ export function ModuloContatto({
           aria-invalid={!!errori.consenso}
           className="mt-0.5 size-5 shrink-0 accent-[var(--accento)]"
         />
-        <span>{testoConsenso(agenzia)}</span>
+        <span>
+          {testoConsenso(agenzia)}{" "}
+          <a href={`/i/${slug}/privacy`} target="_blank" className="font-semibold text-[var(--accento)] underline">
+            Informativa privacy
+          </a>
+        </span>
       </label>
       {errori.consenso && <Errore>{errori.consenso}</Errore>}
 
@@ -172,6 +178,9 @@ export function ModuloContatto({
       >
         {inInvio ? "Invio…" : `Invia a ${agente}`}
       </button>
+      <p className="text-center text-xs text-stone-600">
+        I dati sono conservati al massimo {CONSERVAZIONE_MESI} mesi e usati solo per questo contatto.
+      </p>
     </form>
   );
 }

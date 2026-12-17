@@ -13,6 +13,9 @@ export const OPZIONI_TEMPI = [
 ] as const;
 
 /** Il testo del consenso viene salvato con il contatto, esattamente come mostrato. */
+/** Dopo questi mesi i contatti vengono cancellati (job pianificato nel database). */
+export const CONSERVAZIONE_MESI = 12;
+
 export function testoConsenso(agenzia: string): string {
   return `Accetto che ${agenzia} usi questi dati solo per ricontattarmi su questo immobile. Posso chiederne la cancellazione in qualsiasi momento.`;
 }
