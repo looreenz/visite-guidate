@@ -488,20 +488,24 @@ function Foglio({
         aria-modal="true"
         aria-label={titolo}
         onClick={(e) => e.stopPropagation()}
-        className={`mx-auto flex max-h-[90dvh] w-full max-w-[480px] flex-col gap-3.5 overflow-y-auto rounded-t-[20px] bg-white px-5 pt-3 pb-7 lg:rounded-[20px] lg:px-7 ${largo ? "lg:max-w-[920px]" : "lg:max-w-[520px]"}`}
+        // Gli angoli arrotondati stanno sul contenitore esterno, che taglia anche la barra di
+        // scorrimento; scorre solo il riquadro interno.
+        className={`mx-auto flex max-h-[90dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[20px] bg-white lg:rounded-[20px] ${largo ? "lg:max-w-[920px]" : "lg:max-w-[520px]"}`}
       >
-        <div className="sticky -top-3 z-10 -mt-3 flex items-center justify-between bg-white pt-3 pb-1">
-          <h2 className="m-0 text-lg font-bold">{titolo}</h2>
-          <button
-            type="button"
-            onClick={onChiudi}
-            aria-label="Chiudi"
-            className="flex size-11 items-center justify-center rounded-full bg-stone-100"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-          </button>
+        <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-5 pt-3 pb-7 lg:px-7">
+          <div className="sticky -top-3 z-10 -mt-3 flex items-center justify-between bg-white pt-3 pb-1">
+            <h2 className="m-0 text-lg font-bold">{titolo}</h2>
+            <button
+              type="button"
+              onClick={onChiudi}
+              aria-label="Chiudi"
+              className="flex size-11 items-center justify-center rounded-full bg-stone-100"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
       </div>
     </div>
   );
