@@ -19,6 +19,8 @@ type Props = {
   agenzia: string;
   accento: string;
   agente: string;
+  /** Slug dell'agente scelto con ?da= nel link: va alla guida e al modulo di contatto. */
+  da?: string;
   guida: string;
   saluto: string;
   prezzo: string;
@@ -49,7 +51,7 @@ export function GuidaChat(props: Props) {
   const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
-      body: { slug },
+      body: { slug, da: props.da },
     }),
   });
 
@@ -413,6 +415,7 @@ export function GuidaChat(props: Props) {
         <Foglio titolo={`Contatta ${props.agente}`} onChiudi={() => setContattoAperto(false)}>
           <ModuloContatto
             slug={slug}
+            da={props.da}
             agente={props.agente}
             agenzia={props.agenzia}
             onChiudi={() => setContattoAperto(false)}

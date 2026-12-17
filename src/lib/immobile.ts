@@ -7,6 +7,8 @@ export type Importo = { importo: number; valuta: string };
 /** Foto pronta da mostrare: un file statico (casa demo) o un URL firmato a scadenza. */
 export type Foto = { src: string; alt: string };
 
+export type Agente = { slug: string | null; nome: string };
+
 export type Stanza = {
   id: string;
   nome: string;
@@ -22,7 +24,10 @@ export type Immobile = {
   localita: string;
   foto?: Foto;
   agenzia: { nome: string; colore: string };
-  agente: { nome: string };
+  /** Chi riceve i contatti: l'agente dell'immobile, o quello scelto con ?da= nel link. */
+  agente: Agente;
+  /** Agenti dell'agenzia che si possono scegliere con ?da= (solo slug e nome, mai l'email). */
+  agenti: Agente[];
   guida: { nome: string };
   scheda: {
     prezzo: Importo;
@@ -99,8 +104,8 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
     .from("property")
     .select(
       `slug, title, locality, is_demo, suggested_questions,
-       agency (name, color, guide_name),
-       agent (name),
+       agency (name, color, guide_name, agent!agent_agency_id_fkey (slug, name)),
+       agent (slug, name),
        fact_sheet (*),
        room (id, slug, position, name, story, approved_at),
        photo (storage_path, caption, position, is_cover, room_id)`,
@@ -147,7 +152,10 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
     localita: p.locality,
     foto: copertina ? daFoto(copertina) : undefined,
     agenzia: { nome: agenzia.name, colore: agenzia.color },
-    agente: { nome: agente.name },
+    agente: { slug: agente.slug, nome: agente.name },
+    agenti: agenzia.agent
+      .filter((a) => a.slug)
+      .map((a) => ({ slug: a.slug, nome: a.name })),
     guida: { nome: agenzia.guide_name },
     scheda: {
       prezzo: { importo: Number(scheda.price_amount), valuta: scheda.price_currency },
@@ -173,6 +181,19 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
     stanze,
     domande_suggerite: elenco(p.suggested_questions),
   };
+}
+
+/**
+ * L'agente scelto con ?da= nel link, se è dell'agenzia dell'immobile; altrimenti
+ * l'agente dell'immobile. Non serve login: chi fa la demo condivide il suo link.
+ */
+export function agenteDa(immobile: Immobile, da: string | null | undefined): Agente {
+  return (da && immobile.agenti.find((a) => a.slug === da)) || immobile.agente;
+}
+
+/** L'immobile con l'agente scelto dal link, per la guida e i testi della pagina. */
+export function conAgente(immobile: Immobile, da: string | null | undefined): Immobile {
+  return { ...immobile, agente: agenteDa(immobile, da) };
 }
 
 /** Slug degli immobili online, per preparare le pagine durante la build. */

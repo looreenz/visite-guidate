@@ -7,8 +7,13 @@ insert into public.agency (id, slug, name, color, guide_name)
 values ('00000000-0000-4000-8000-000000000001', 'immobiliare-demo', 'Immobiliare Demo', '#0F5F5C', 'Lia')
 on conflict (id) do nothing;
 
-insert into public.agent (id, agency_id, name, email, role)
-values ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'Marco', null, 'owner')
+insert into public.agent (id, agency_id, slug, name, email, role)
+values ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 'marco', 'Marco', null, 'owner')
+on conflict (id) do nothing;
+
+-- Secondo agente, per provare il link /i/casa-demo?da=giulia.
+insert into public.agent (id, agency_id, slug, name, email, role)
+values ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', 'giulia', 'Giulia', null, 'agent')
 on conflict (id) do nothing;
 
 insert into public.property (id, agency_id, agent_id, slug, title, locality, status, is_demo, suggested_questions)

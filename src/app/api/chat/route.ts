@@ -8,7 +8,7 @@ import {
   type UIMessage,
 } from "ai";
 import { z } from "zod";
-import { getImmobile } from "@/lib/immobile";
+import { conAgente, getImmobile } from "@/lib/immobile";
 import {
   MAX_MESSAGGI,
   MODELLO_GUIDA,
@@ -19,11 +19,14 @@ import {
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
-  const { messages, slug }: { messages: UIMessage[]; slug: string } =
-    await req.json();
+  const {
+    messages,
+    slug,
+    da,
+  }: { messages: UIMessage[]; slug: string; da?: string } = await req.json();
 
-  const immobile = await getImmobile(slug);
-  if (!immobile) {
+  const trovato = await getImmobile(slug);
+  if (!trovato) {
     return Response.json({ errore: "Immobile non trovato" }, { status: 404 });
   }
   if (messages.length > MAX_MESSAGGI) {
@@ -32,6 +35,8 @@ export async function POST(req: Request) {
       { status: 429 },
     );
   }
+  // La guida nomina l'agente che ha condiviso il link (?da=), se è dell'agenzia.
+  const immobile = conAgente(trovato, typeof da === "string" ? da : null);
 
   const result = streamText({
     model: MODELLO_GUIDA,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { GuidaChat } from "@/components/GuidaChat";
+import { GuidaPerAgente } from "@/components/GuidaPerAgente";
 import {
   datiScheda,
   formatData,
@@ -37,7 +37,7 @@ export default async function PaginaImmobile({
   const s = immobile.scheda;
 
   return (
-    <GuidaChat
+    <GuidaPerAgente
       slug={immobile.slug}
       titolo={immobile.titolo}
       localita={immobile.localita}
@@ -45,7 +45,8 @@ export default async function PaginaImmobile({
       demo={immobile.demo}
       agenzia={immobile.agenzia.nome}
       accento={immobile.agenzia.colore}
-      agente={immobile.agente.nome}
+      agente={immobile.agente}
+      agenti={immobile.agenti}
       guida={immobile.guida.nome}
       saluto={saluto(immobile)}
       prezzo={formatImporto(s.prezzo)}

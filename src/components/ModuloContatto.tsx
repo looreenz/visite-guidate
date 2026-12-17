@@ -15,11 +15,13 @@ const etichetta = "flex flex-col gap-1.5 text-sm font-semibold text-stone-800";
 
 export function ModuloContatto({
   slug,
+  da,
   agente,
   agenzia,
   onChiudi,
 }: {
   slug: string;
+  da?: string;
   agente: string;
   agenzia: string;
   onChiudi: () => void;
@@ -56,6 +58,7 @@ export function ModuloContatto({
         visita o parlare di un&apos;offerta.
       </p>
       <input type="hidden" name="slug" value={slug} />
+      {da && <input type="hidden" name="da" value={da} />}
       {/* Trappola per i bot: nascosta alle persone e ai lettori di schermo. */}
       <input
         type="text"
