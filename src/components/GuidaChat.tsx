@@ -6,11 +6,12 @@ import Image from "next/image";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Foto } from "@/lib/immobile";
 import { ModuloContatto } from "./ModuloContatto";
+import { SchedaDesktop } from "./SchedaDesktop";
 
 // Il testo che parte quando si tocca una stanza in "Fai il giro".
 const PREFISSO_STANZA = "Raccontami la stanza: ";
 
-type Props = {
+export type PropsGuida = {
   slug: string;
   titolo: string;
   localita: string;
@@ -44,7 +45,7 @@ function messaggioErrore(e: Error): string | null {
   return null;
 }
 
-export function GuidaChat(props: Props) {
+export function GuidaChat(props: PropsGuida) {
   const { slug, accento } = props;
   const [input, setInput] = useState("");
   const [schedaAperta, setSchedaAperta] = useState(false);
@@ -100,10 +101,19 @@ export function GuidaChat(props: Props) {
 
   return (
     <div
-      className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-white text-[15px] leading-[1.45] text-stone-900"
+      className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-white text-[15px] leading-[1.45] text-stone-900 lg:max-w-[1360px] lg:flex-row"
       style={{ ["--accento" as string]: accento }}
     >
-      <header className="flex h-14 shrink-0 items-center justify-between pr-3 pl-4">
+      {/* Su computer: a sinistra foto e scheda sempre in vista, a destra la chat. */}
+      <SchedaDesktop
+        {...props}
+        galleria={galleria}
+        onApriGalleria={apriGalleria}
+        onApriContatto={() => setContattoAperto(true)}
+      />
+
+      <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-x lg:border-stone-200">
+      <header className="flex h-14 shrink-0 lg:hidden items-center justify-between pr-3 pl-4">
         <div className="flex h-[30px] items-center rounded-md border border-dashed border-stone-400 px-2.5 text-[11px] font-bold tracking-wide text-stone-600">
           {props.agenzia.toUpperCase()}
         </div>
@@ -116,7 +126,7 @@ export function GuidaChat(props: Props) {
       </header>
 
       {messages.length === 0 ? (
-        <div className="relative mx-3 h-[136px] shrink-0 [@media(max-height:600px)]:h-[104px] overflow-hidden rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600">
+        <div className="relative mx-3 h-[136px] shrink-0 lg:hidden [@media(max-height:600px)]:h-[104px] overflow-hidden rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600">
           {galleria.length > 0 ? (
             <div
               className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
@@ -175,7 +185,7 @@ export function GuidaChat(props: Props) {
           type="button"
           disabled={galleria.length === 0}
           onClick={() => apriGalleria(0)}
-          className="mx-3 flex h-16 shrink-0 items-center gap-3 rounded-2xl bg-stone-100 p-2 pr-3.5 text-left"
+          className="mx-3 flex h-16 shrink-0 items-center gap-3 rounded-2xl bg-stone-100 p-2 pr-3.5 text-left lg:hidden"
         >
           <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-[#E9E7E3]">
             {galleria[0] && (
@@ -209,7 +219,7 @@ export function GuidaChat(props: Props) {
       <button
         type="button"
         onClick={() => setSchedaAperta(true)}
-        className="mx-3 mt-2.5 flex h-[52px] shrink-0 items-center gap-2.5 rounded-[14px] border border-stone-200 bg-white px-3.5 text-left"
+        className="mx-3 mt-2.5 flex h-[52px] shrink-0 items-center lg:hidden gap-2.5 rounded-[14px] border border-stone-200 bg-white px-3.5 text-left"
       >
         <span className="text-[17px] font-bold text-[var(--accento)]">
           {props.prezzo}
@@ -223,7 +233,7 @@ export function GuidaChat(props: Props) {
         </span>
       </button>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3.5 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3.5 pb-2 lg:px-5 lg:pt-5">
         <div className="flex min-h-full flex-col justify-end gap-2.5">
           <div className="flex items-center gap-2">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--accento)] text-white">
@@ -242,7 +252,7 @@ export function GuidaChat(props: Props) {
             <span className="text-xs font-semibold text-stone-700">
               Fai il giro
             </span>
-            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
+            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
               {props.stanze.map(({ nome }) => (
                 <button
                   key={nome}
@@ -347,13 +357,13 @@ export function GuidaChat(props: Props) {
 
       {messages.length === 0 && suggerite.length > 0 && (
         // Domande suggerite in una riga scorrevole sopra il campo, così non spingono via il benvenuto.
-        <div className="flex shrink-0 gap-1.5 overflow-x-auto border-t border-stone-200 px-3 pt-2.5 [scrollbar-width:none]">
+        <div className="flex shrink-0 gap-1.5 overflow-x-auto border-t border-stone-200 px-3 pt-2.5 [scrollbar-width:none] lg:flex-wrap lg:overflow-visible">
           {suggerite.map((q) => (
             <button
               key={q}
               type="button"
               onClick={() => invia(q)}
-              className="h-10 shrink-0 rounded-full border-[1.5px] border-[var(--accento)] bg-white px-3.5 text-sm font-semibold whitespace-nowrap text-[var(--accento)]"
+              className="h-10 shrink-0 rounded-full border-[1.5px] border-[var(--accento)] bg-white px-3.5 text-sm font-semibold whitespace-nowrap text-[var(--accento)] hover:bg-stone-50"
             >
               {q}
             </button>
@@ -396,6 +406,7 @@ export function GuidaChat(props: Props) {
       >
         Preferisci parlare con {props.agente}? Lascia i tuoi dati
       </button>
+      </div>
 
       {schedaAperta && (
         <Foglio titolo="Scheda dell'immobile" onChiudi={() => setSchedaAperta(false)}>
@@ -412,7 +423,7 @@ export function GuidaChat(props: Props) {
       )}
 
       {galleriaAperta && (
-        <Foglio titolo="Foto" onChiudi={() => setGalleriaAperta(false)}>
+        <Foglio titolo="Foto" largo onChiudi={() => setGalleriaAperta(false)}>
           {galleria.map((f, i) => (
             <figure key={f.src} id={`foto-${i}`} className="m-0 scroll-mt-14 flex flex-col gap-1.5">
               <Image
@@ -420,7 +431,7 @@ export function GuidaChat(props: Props) {
                 alt={f.alt}
                 width={1200}
                 height={800}
-                sizes="(max-width: 480px) 100vw, 440px"
+                sizes="(max-width: 480px) 100vw, (max-width: 1023px) 440px, 860px"
                 className="w-full rounded-2xl"
               />
               <figcaption className="text-[13px] font-semibold text-stone-700">
@@ -448,16 +459,28 @@ export function GuidaChat(props: Props) {
 
 function Foglio({
   titolo,
+  largo = false,
   onChiudi,
   children,
 }: {
   titolo: string;
+  /** Su computer la finestra è più larga (galleria foto). */
+  largo?: boolean;
   onChiudi: () => void;
   children: React.ReactNode;
 }) {
+  // Chiudi con Esc: su computer è il gesto che ci si aspetta.
+  useEffect(() => {
+    function tasto(e: KeyboardEvent) {
+      if (e.key === "Escape") onChiudi();
+    }
+    window.addEventListener("keydown", tasto);
+    return () => window.removeEventListener("keydown", tasto);
+  }, [onChiudi]);
+
   return (
     <div
-      className="fixed inset-0 z-10 flex flex-col justify-end bg-stone-900/50"
+      className="fixed inset-0 z-10 flex flex-col justify-end bg-stone-900/50 lg:items-center lg:justify-center lg:p-8"
       onClick={onChiudi}
     >
       <div
@@ -465,7 +488,7 @@ function Foglio({
         aria-modal="true"
         aria-label={titolo}
         onClick={(e) => e.stopPropagation()}
-        className="mx-auto flex max-h-[90dvh] w-full max-w-[480px] flex-col gap-3.5 overflow-y-auto rounded-t-[20px] bg-white px-5 pt-3 pb-7"
+        className={`mx-auto flex max-h-[90dvh] w-full max-w-[480px] flex-col gap-3.5 overflow-y-auto rounded-t-[20px] bg-white px-5 pt-3 pb-7 lg:rounded-[20px] lg:px-7 ${largo ? "lg:max-w-[920px]" : "lg:max-w-[520px]"}`}
       >
         <div className="sticky -top-3 z-10 -mt-3 flex items-center justify-between bg-white pt-3 pb-1">
           <h2 className="m-0 text-lg font-bold">{titolo}</h2>
