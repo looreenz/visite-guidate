@@ -7,6 +7,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import type { Foto } from "@/lib/immobile";
 import { ModuloContatto } from "./ModuloContatto";
 import { SchedaDesktop } from "./SchedaDesktop";
+import { LogoAgenzia } from "@/components/LogoAgenzia";
 
 // Il testo che parte quando si tocca una stanza in "Fai il giro".
 const PREFISSO_STANZA = "Raccontami la stanza: ";
@@ -18,6 +19,8 @@ export type PropsGuida = {
   foto?: Foto;
   demo: boolean;
   agenzia: string;
+  /** Logo dell'agenzia (percorso in public/), se c'è. */
+  logo?: string;
   accento: string;
   agente: string;
   /** Slug dell'agente scelto con ?da= nel link: va alla guida e al modulo di contatto. */
@@ -114,9 +117,7 @@ export function GuidaChat(props: PropsGuida) {
 
       <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-l lg:border-stone-200 xl:w-[480px]">
       <header className="flex h-14 shrink-0 lg:hidden items-center justify-between pr-3 pl-4">
-        <div className="flex h-[30px] items-center rounded-md border border-dashed border-stone-400 px-2.5 text-[11px] font-bold tracking-wide text-stone-600">
-          {props.agenzia.toUpperCase()}
-        </div>
+        <LogoAgenzia nome={props.agenzia} logo={props.logo} className="h-8" />
         <span
           className="flex h-11 min-w-14 items-center justify-center rounded-full border border-stone-300 px-3 text-sm font-semibold"
           aria-label="Lingua: italiano"

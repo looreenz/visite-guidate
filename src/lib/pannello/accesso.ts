@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { urlLogo } from "@/lib/logo";
 import { supabaseUtente } from "@/lib/supabase/sessione";
 
 export type AgenteCorrente = {
@@ -9,6 +10,8 @@ export type AgenteCorrente = {
   titolare: boolean;
   agenziaId: string;
   agenzia: string;
+  /** Logo dell'agenzia (percorso in public/), se c'è. */
+  logo?: string;
 };
 
 /**
@@ -25,7 +28,7 @@ export const agenteCorrente = cache(async () => {
 
   const { data, error } = await supabase
     .from("agent")
-    .select("id, name, role, agency_id, agency (name)")
+    .select("id, name, role, agency_id, agency (name, logo_path)")
     .eq("auth_user_id", user.id)
     .maybeSingle();
   if (error) throw error;
@@ -40,6 +43,7 @@ export const agenteCorrente = cache(async () => {
     titolare: data.role === "owner",
     agenziaId: data.agency_id,
     agenzia: data.agency.name,
+    logo: urlLogo(data.agency.logo_path),
   };
   return { supabase, agente };
 });

@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import type { Json } from "./database.types";
 import { BUCKET_FOTO, supabaseServer } from "./supabase/server";
+import { urlLogo } from "./logo";
 
 export type Importo = { importo: number; valuta: string };
 
@@ -23,7 +24,7 @@ export type Immobile = {
   titolo: string;
   localita: string;
   foto?: Foto;
-  agenzia: { nome: string; colore: string };
+  agenzia: { nome: string; colore: string; logo?: string };
   /** Chi riceve i contatti: l'agente dell'immobile, o quello scelto con ?da= nel link. */
   agente: Agente;
   /** Agenti dell'agenzia che si possono scegliere con ?da= (solo slug e nome, mai l'email). */
@@ -104,7 +105,7 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
     .from("property")
     .select(
       `slug, title, locality, is_demo, suggested_questions,
-       agency (name, color, guide_name, agent!agent_agency_id_fkey (slug, name)),
+       agency (name, color, logo_path, guide_name, agent!agent_agency_id_fkey (slug, name)),
        agent (slug, name),
        fact_sheet (*),
        room (id, slug, position, name, story, approved_at),
@@ -151,7 +152,7 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
     titolo: testo(p.title),
     localita: p.locality,
     foto: copertina ? daFoto(copertina) : undefined,
-    agenzia: { nome: agenzia.name, colore: agenzia.color },
+    agenzia: { nome: agenzia.name, colore: agenzia.color, logo: urlLogo(agenzia.logo_path) },
     agente: { slug: agente.slug, nome: agente.name },
     agenti: agenzia.agent
       .filter((a) => a.slug)
