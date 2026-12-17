@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { CAMPI_DOMANDA, SchedaDomanda } from "@/components/pannello/Domande";
 import { StatoContatto } from "@/components/pannello/StatoContatto";
 import { stileBottone } from "@/components/pannello/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
@@ -37,7 +38,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
   const filtro = typeof immobile === "string" && UUID.test(immobile) ? immobile : undefined;
   const { supabase } = await agenteCorrente();
 
-  const [immobili, contatti] = await Promise.all([
+  const [immobili, contatti, domande] = await Promise.all([
     supabase.from("property").select("id, title, locality, lead (count)").order("updated_at", { ascending: false }),
     (() => {
       const q = supabase
@@ -47,9 +48,20 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
         .limit(200);
       return filtro ? q.eq("property_id", filtro) : q;
     })(),
+    (() => {
+      const q = supabase
+        .from("question")
+        .select(`${CAMPI_DOMANDA}, property_id`)
+        .eq("status", "aperta")
+        .order("times_asked", { ascending: false })
+        .order("last_asked_at", { ascending: false })
+        .limit(50);
+      return filtro ? q.eq("property_id", filtro) : q;
+    })(),
   ]);
   if (immobili.error) throw immobili.error;
   if (contatti.error) throw contatti.error;
+  if (domande.error) throw domande.error;
 
   const nomi = new Map(immobili.data.map((p) => [p.id, `${testo(p.title)} · ${p.locality}`]));
   const conContatti = immobili.data.filter((p) => (p.lead[0]?.count ?? 0) > 0);
@@ -79,97 +91,117 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
         </nav>
       )}
 
-      {contatti.data.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
-          Nessun contatto ancora. Arrivano qui quando un compratore lascia i suoi dati dalla pagina di un immobile.
-        </div>
-      ) : (
-        <ul className="flex flex-col gap-3.5">
-          {contatti.data.map((c) => {
-            const etichette = etichetteContatto(c);
-            return (
-              <li key={c.id}>
-                <article className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex flex-col">
-                      <span className="flex items-center gap-2">
-                        <strong className="text-base text-stone-900">{c.name}</strong>
-                        {c.status === "nuovo" && (
-                          <span className="inline-flex h-5 items-center rounded-full bg-[#0F5F5C] px-2 text-[11px] font-bold text-white">
-                            NUOVO
+      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+        <div className="flex min-w-0 flex-col gap-3.5 xl:flex-[1.6]">
+          {contatti.data.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
+              Nessun contatto ancora. Arrivano qui quando un compratore lascia i suoi dati dalla pagina di un immobile.
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-3.5">
+              {contatti.data.map((c) => {
+                const etichette = etichetteContatto(c);
+                return (
+                  <li key={c.id}>
+                    <article className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex flex-col">
+                          <span className="flex items-center gap-2">
+                            <strong className="text-base text-stone-900">{c.name}</strong>
+                            {c.status === "nuovo" && (
+                              <span className="inline-flex h-5 items-center rounded-full bg-[#0F5F5C] px-2 text-[11px] font-bold text-white">
+                                NUOVO
+                              </span>
+                            )}
                           </span>
+                          <span className="text-sm text-stone-600">
+                            <Link href={`/pannello/immobili/${c.property_id}`} className="underline-offset-2 hover:underline">
+                              {nomi.get(c.property_id) ?? "Immobile"}
+                            </Link>
+                            {" · "}
+                            {quando(c.created_at)}
+                            {c.agent?.name && <> · per {c.agent.name}</>}
+                          </span>
+                        </div>
+                        <StatoContatto id={c.id} stato={c.status} />
+                      </div>
+
+                      {etichette.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {etichette.map((e) => (
+                            <span key={e} className="inline-flex h-7 items-center rounded-full bg-stone-100 px-2.5 text-xs font-medium text-stone-800">
+                              {e}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {c.summary && (
+                        <div className="flex flex-col gap-1 rounded-xl bg-stone-50 px-3.5 py-3">
+                          <span className="text-xs font-semibold text-stone-700">Riassunto della guida</span>
+                          <p className="whitespace-pre-line text-sm text-stone-900">{c.summary}</p>
+                        </div>
+                      )}
+                      {c.message && (
+                        <div className="flex flex-col gap-1 rounded-xl bg-stone-50 px-3.5 py-3">
+                          <span className="text-xs font-semibold text-stone-700">Messaggio</span>
+                          <p className="whitespace-pre-line text-sm text-stone-900">{c.message}</p>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap gap-2">
+                        {c.phone && (
+                          <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className={stileBottone()}>
+                            <svg {...icona}>
+                              <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
+                            </svg>
+                            {c.phone}
+                          </a>
                         )}
-                      </span>
-                      <span className="text-sm text-stone-600">
-                        <Link href={`/pannello/immobili/${c.property_id}`} className="underline-offset-2 hover:underline">
-                          {nomi.get(c.property_id) ?? "Immobile"}
-                        </Link>
-                        {" · "}
-                        {quando(c.created_at)}
-                        {c.agent?.name && <> · per {c.agent.name}</>}
-                      </span>
-                    </div>
-                    <StatoContatto id={c.id} stato={c.status} />
-                  </div>
+                        {c.email && (
+                          <a href={`mailto:${c.email}`} className={stileBottone(c.phone ? "secondario" : "primario")}>
+                            <svg {...icona}>
+                              <rect x="2" y="4" width="20" height="16" rx="2" />
+                              <path d="m22 7-10 6L2 7" />
+                            </svg>
+                            {c.email}
+                          </a>
+                        )}
+                      </div>
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
 
-                  {etichette.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {etichette.map((e) => (
-                        <span key={e} className="inline-flex h-7 items-center rounded-full bg-stone-100 px-2.5 text-xs font-medium text-stone-800">
-                          {e}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+        <section aria-labelledby="titolo-domande" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-5 xl:flex-1">
+          <div>
+            <h2 id="titolo-domande" className="text-lg font-bold text-stone-900">Domande senza risposta</h2>
+            <p className="text-sm text-stone-600">
+              La guida non aveva il dato. Rispondi una volta e la prossima volta risponde da sola.
+            </p>
+          </div>
+          {domande.data.length === 0 ? (
+            <p className="text-sm text-stone-600">Nessuna domanda in attesa.</p>
+          ) : (
+            domande.data.map((d) => (
+              <SchedaDomanda key={d.id} d={{ ...d, immobile: nomi.get(d.property_id) }} />
+            ))
+          )}
+        </section>
+        </div>
+      </>
+    );
+  }
 
-                  {c.summary && (
-                    <div className="flex flex-col gap-1 rounded-xl bg-stone-50 px-3.5 py-3">
-                      <span className="text-xs font-semibold text-stone-700">Riassunto della guida</span>
-                      <p className="whitespace-pre-line text-sm text-stone-900">{c.summary}</p>
-                    </div>
-                  )}
-                  {c.message && (
-                    <div className="flex flex-col gap-1 rounded-xl bg-stone-50 px-3.5 py-3">
-                      <span className="text-xs font-semibold text-stone-700">Messaggio</span>
-                      <p className="whitespace-pre-line text-sm text-stone-900">{c.message}</p>
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap gap-2">
-                    {c.phone && (
-                      <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className={stileBottone()}>
-                        <svg {...icona}>
-                          <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
-                        </svg>
-                        {c.phone}
-                      </a>
-                    )}
-                    {c.email && (
-                      <a href={`mailto:${c.email}`} className={stileBottone(c.phone ? "secondario" : "primario")}>
-                        <svg {...icona}>
-                          <rect x="2" y="4" width="20" height="16" rx="2" />
-                          <path d="m22 7-10 6L2 7" />
-                        </svg>
-                        {c.email}
-                      </a>
-                    )}
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </>
-  );
-}
-
-export default function Contatti({ searchParams }: PageProps<"/pannello/contatti">) {
-  return (
-    <>
-      <div>
-        <h1 className="text-2xl font-bold text-stone-900">Contatti</h1>
-        <p className="text-stone-600">Chi ha lasciato i dati dalla pagina di un immobile, dal più recente.</p>
+  export default function Contatti({ searchParams }: PageProps<"/pannello/contatti">) {
+    return (
+      <>
+        <div>
+          <h1 className="text-2xl font-bold text-stone-900">Contatti</h1>
+          <p className="text-stone-600">Chi ha lasciato i dati dalla pagina di un immobile, dal più recente.</p>
       </div>
       <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
         <Elenco searchParams={searchParams} />

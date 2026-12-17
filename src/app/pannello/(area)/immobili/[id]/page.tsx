@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CaricaFoto } from "@/components/pannello/CaricaFoto";
 import { CondividiImmobile } from "@/components/pannello/CondividiImmobile";
+import { CAMPI_DOMANDA, SchedaDomanda } from "@/components/pannello/Domande";
 import { Modulo } from "@/components/pannello/Modulo";
 import { stileCampo, stileEtichetta, stileTesto } from "@/components/pannello/stili";
 import { Stato } from "@/components/pannello/Stato";
@@ -73,7 +74,8 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
       `id, slug, title, locality, address, status, agent_id, suggested_questions, overview, overview_approved_at,
        fact_sheet (*),
        room (id, slug, position, name, story, approved_at),
-       photo (id, storage_path, caption, position, is_cover, room_id)`,
+       photo (id, storage_path, caption, position, is_cover, room_id),
+       question (${CAMPI_DOMANDA})`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -92,6 +94,12 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
     for (const f of data ?? []) if (f.path && f.signedUrl) url.set(f.path, f.signedUrl);
   }
   const srcFoto = (percorso: string) => (percorso.startsWith("/") ? percorso : url.get(percorso));
+
+  const domande = p.question
+    .filter((q) => q.status !== "ignorata")
+    .sort((a, b) => b.times_asked - a.times_asked || b.last_asked_at.localeCompare(a.last_asked_at));
+  const aperte = domande.filter((q) => q.status === "aperta");
+  const risposte = domande.filter((q) => q.status === "risposta");
 
   const online = p.status === "online";
   const approvate = stanze.filter((r) => r.approved_at).length;
@@ -339,6 +347,37 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
           )}
         </div>
       </section>
+
+      {domande.length > 0 && (
+        <section id="domande" className={sezione}>
+          <Titolo
+            titolo="Domande dei compratori"
+            testo="La guida non aveva questi dati. Rispondi una volta con un fatto: da lì in poi la guida risponde da sola a chi fa la stessa domanda. La scheda non va riconfermata."
+          />
+          {aperte.length > 0 && (
+            <div className="flex flex-col gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4">
+              <span className="font-semibold text-orange-900">
+                {aperte.length === 1 ? "1 domanda senza risposta" : `${aperte.length} domande senza risposta`}
+              </span>
+              {aperte.map((d) => (
+                <SchedaDomanda key={d.id} d={d} />
+              ))}
+            </div>
+          )}
+          {risposte.length > 0 && (
+            <details className="rounded-xl bg-stone-50 px-4 py-3" open={aperte.length === 0}>
+              <summary className="cursor-pointer text-sm font-semibold text-stone-800">
+                Già risposte ({risposte.length}): la guida le usa
+              </summary>
+              <div className="mt-3 flex flex-col gap-3">
+                {risposte.map((d) => (
+                  <SchedaDomanda key={d.id} d={d} />
+                ))}
+              </div>
+            </details>
+          )}
+        </section>
+      )}
 
       <section className={sezione}>
         <Titolo
