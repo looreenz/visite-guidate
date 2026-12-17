@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CaricaFoto } from "@/components/pannello/CaricaFoto";
+import { CondividiImmobile } from "@/components/pannello/CondividiImmobile";
 import { Modulo } from "@/components/pannello/Modulo";
 import { stileCampo, stileEtichetta, stileTesto } from "@/components/pannello/stili";
 import { Stato } from "@/components/pannello/Stato";
 import { agenteCorrente } from "@/lib/pannello/accesso";
+import { urlSito } from "@/lib/pannello/condivisione";
 import { elenco, testo, uno } from "@/lib/pannello/testi";
 import { BUCKET_FOTO } from "@/lib/supabase/server";
 import {
@@ -91,7 +93,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
   const online = p.status === "online";
   const approvate = stanze.filter((r) => r.approved_at).length;
   const titolo = testo(p.title);
-  const agenteImmobile = agenti?.find((a) => a.id === p.agent_id);
+  const base = await urlSito();
 
   return (
     <>
@@ -120,21 +122,6 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
               </>
             )}
           </p>
-          {online && agenteImmobile?.slug && (
-            <p className="text-sm text-stone-600">
-              Link di chi presenta (i contatti vanno a lui o lei):{" "}
-              {(agenti ?? [])
-                .filter((a) => a.slug)
-                .map((a, i) => (
-                  <span key={a.id}>
-                    {i > 0 && " · "}
-                    <a href={`/i/${p.slug}?da=${a.slug}`} target="_blank" className="underline">
-                      {a.name}
-                    </a>
-                  </span>
-                ))}
-            </p>
-          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {p.status !== "online" && (
@@ -177,6 +164,29 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
           Per andare online basta la scheda verificata. La guida racconta solo le stanze approvate.
         </p>
       </section>
+
+      {p.slug && (
+        <section className={sezione}>
+          <Titolo
+            titolo="Link e QR code"
+            testo={
+              online
+                ? "Da mettere su cartelli, vetrina e portali, e da mandare a chi chiede informazioni."
+                : "Puoi già preparare cartelli e QR code: il link funziona da quando l'immobile è online."
+            }
+          />
+          <CondividiImmobile
+            id={p.id}
+            base={base}
+            slug={p.slug}
+            titolo={titolo}
+            localita={p.locality}
+            agenzia={agente.agenzia}
+            agenti={(agenti ?? []).map((a) => ({ id: a.id, nome: a.name, slug: a.slug }))}
+            agenteImmobile={p.agent_id}
+          />
+        </section>
+      )}
 
       <section className={sezione}>
         <Titolo titolo="Dati principali" />
