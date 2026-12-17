@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { impronta, improntaEmail, traQuanto, verifica } from "@/lib/limiti";
 import { campo, errore, fatto, type Esito } from "@/lib/pannello/esito";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseUtente } from "@/lib/supabase/sessione";
@@ -28,6 +29,17 @@ export async function inviaLinkAccesso(_prima: Esito, fd: FormData): Promise<Esi
   const letta = z.email().max(254).safeParse(campo(fd, "email").toLowerCase());
   if (!letta.success) return errore("Controlla l'indirizzo email.");
   const email = letta.data;
+
+  // Prima del controllo sull'email: anche chi prova indirizzi a caso viene fermato.
+  const limite = await verifica([
+    ["accessoIp", impronta(await headers())],
+    ["accessoEmail", improntaEmail(email)],
+  ]);
+  if (!limite.ok) {
+    return errore(
+      `Troppi link richiesti in poco tempo. Riprova ${traQuanto(limite.riprovaTraSecondi)}.`,
+    );
+  }
 
   const { data: agenti, error } = await supabaseServer()
     .from("agent")

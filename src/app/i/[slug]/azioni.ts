@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { Resend } from "resend";
 import { z } from "zod";
 import {
@@ -8,6 +9,7 @@ import {
   testoConsenso,
   type EsitoContatto,
 } from "@/lib/contatto";
+import { impronta, traQuanto, verifica } from "@/lib/limiti";
 import { supabaseServer } from "@/lib/supabase/server";
 
 const facoltativo = (max: number) =>
@@ -88,6 +90,22 @@ export async function inviaContatto(
     return { stato: "errore", messaggio: "Controlla i campi segnati.", campi, valori };
   }
   const c = letto.data;
+
+  const limite = await verifica([
+    ["contattoIp", impronta(await headers())],
+    ["contattoImmobile", c.slug],
+  ]);
+  if (!limite.ok) {
+    console.warn(`[limiti] contatto bloccato da ${limite.nome} su ${c.slug}`);
+    return {
+      stato: "errore",
+      messaggio:
+        limite.nome === "contattoIp"
+          ? `Hai già inviato diverse richieste. Riprova ${traQuanto(limite.riprovaTraSecondi)}, oppure aspetta che l'agente ti ricontatti.`
+          : "In questo momento non riusciamo a ricevere altre richieste per questo immobile. Riprova più tardi.",
+      valori,
+    };
+  }
 
   const db = supabaseServer();
   const { data: immobile, error: erroreImmobile } = await db

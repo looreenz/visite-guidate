@@ -31,6 +31,19 @@ type Props = {
   domandeSuggerite: string[];
 };
 
+/** Il messaggio per il visitatore che il server manda con un errore (es. limite superato). */
+function messaggioErrore(e: Error): string | null {
+  try {
+    const corpo: unknown = JSON.parse(e.message);
+    if (corpo && typeof corpo === "object" && "messaggio" in corpo) {
+      return typeof corpo.messaggio === "string" ? corpo.messaggio : null;
+    }
+  } catch {
+    // Non è una risposta del nostro server: messaggio generico.
+  }
+  return null;
+}
+
 export function GuidaChat(props: Props) {
   const { slug, accento } = props;
   const [input, setInput] = useState("");
@@ -314,10 +327,17 @@ export function GuidaChat(props: Props) {
           {error && (
             <div
               role="alert"
-              className="max-w-[90%] self-start rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-900"
+              className="flex max-w-[90%] flex-col items-start gap-2 self-start rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-950"
             >
-              Non riesco a rispondere in questo momento. Riprova tra poco oppure
-              lascia i tuoi dati a {props.agente}.
+              {messaggioErrore(error) ??
+                `Non riesco a rispondere in questo momento. Riprova tra poco oppure lascia i tuoi dati a ${props.agente}.`}
+              <button
+                type="button"
+                onClick={() => setContattoAperto(true)}
+                className="flex h-11 shrink-0 items-center rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white"
+              >
+                Lascia i tuoi dati a {props.agente}
+              </button>
             </div>
           )}
 
