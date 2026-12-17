@@ -26,7 +26,7 @@ export type PropsGuida = {
   /** Slug dell'agente scelto con ?da= nel link: va alla guida e al modulo di contatto. */
   da?: string;
   guida: string;
-  saluto: string;
+  saluto: { presentati: string; invito: string };
   /** Presentazione della casa approvata dall'agenzia, mostrata dopo il saluto. */
   presentazione?: string;
   prezzo: string;
@@ -57,6 +57,7 @@ export function GuidaChat(props: PropsGuida) {
   const [contattoAperto, setContattoAperto] = useState(false);
   const [galleriaAperta, setGalleriaAperta] = useState(false);
   const [fotoVisibile, setFotoVisibile] = useState(0);
+  const [presentazioneAperta, setPresentazioneAperta] = useState(false);
 
   // Apre la galleria e porta in vista la foto toccata.
   function apriGalleria(indice: number) {
@@ -248,10 +249,31 @@ export function GuidaChat(props: PropsGuida) {
             </span>
           </div>
           <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5">
-            {props.saluto}
+            {props.saluto.presentati}{" "}
+            {props.presentazione ? (
+              <>
+                {/* Sul telefono la presentazione parte chiusa: "Fai il giro" e le domande restano in vista. */}
+                <span className="hidden lg:inline">{props.saluto.invito}</span>
+                <button
+                  type="button"
+                  onClick={() => setPresentazioneAperta((a) => !a)}
+                  aria-expanded={presentazioneAperta}
+                  aria-controls="presentazione"
+                  className="-mb-1 flex h-8 items-center gap-1 font-semibold text-[var(--accento)] lg:hidden"
+                >
+                  {presentazioneAperta ? "Chiudi la presentazione" : "Leggi la presentazione della casa"}
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={presentazioneAperta ? "-rotate-90" : "rotate-90"}><path d="m9 18 6-6-6-6" /></svg>
+                </button>
+              </>
+            ) : (
+              props.saluto.invito
+            )}
           </div>
           {props.presentazione && (
-            <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-line">
+            <div
+              id="presentazione"
+              className={`max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-line ${presentazioneAperta ? "" : "hidden lg:block"}`}
+            >
               {props.presentazione}
             </div>
           )}

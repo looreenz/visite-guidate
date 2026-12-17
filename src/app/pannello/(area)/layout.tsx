@@ -22,6 +22,24 @@ const icona = {
   "aria-hidden": true,
 };
 
+/** Numero dei contatti ancora da richiamare, accanto alla voce del menu. */
+async function NuoviContatti() {
+  const { supabase } = await agenteCorrente();
+  const { count } = await supabase
+    .from("lead")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "nuovo");
+  if (!count) return null;
+  return (
+    <span
+      className="ml-auto inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#0F5F5C] px-1.5 text-xs font-bold text-white"
+      aria-label={`${count} nuovi`}
+    >
+      {count}
+    </span>
+  );
+}
+
 async function Agenzia() {
   const { agente } = await agenteCorrente();
   // Con il logo basta il logo; senza, un'icona generica accanto al nome.
@@ -63,6 +81,15 @@ export default function LayoutPannello({ children }: LayoutProps<"/pannello">) {
             <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
           </svg>
           Immobili
+        </VoceMenu>
+        <VoceMenu href="/pannello/contatti">
+          <svg {...icona}>
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          Contatti
+          <Suspense fallback={null}>
+            <NuoviContatti />
+          </Suspense>
         </VoceMenu>
         <VoceMenu href="/pannello/agenti">
           <svg {...icona}>

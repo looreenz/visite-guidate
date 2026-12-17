@@ -54,7 +54,15 @@ async function Elenco() {
               <td className="px-5 py-3 text-stone-700">
                 {p.room.filter((r) => r.approved_at).length} di {p.room.length}
               </td>
-              <td className="px-5 py-3 text-stone-700">{p.lead[0]?.count ?? 0}</td>
+              <td className="px-5 py-3 text-stone-700">
+                {p.lead[0]?.count ? (
+                  <Link href={`/pannello/contatti?immobile=${p.id}`} className="font-semibold text-[#0F5F5C] underline-offset-2 hover:underline">
+                    {p.lead[0].count}
+                  </Link>
+                ) : (
+                  0
+                )}
+              </td>
               <td className="px-5 py-3 text-stone-700">{quando(p.updated_at)}</td>
             </tr>
           ))}
