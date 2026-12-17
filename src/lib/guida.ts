@@ -45,11 +45,14 @@ export const OPZIONI_GATEWAY_UE = {
 /** Oltre questo numero di messaggi la guida propone il contatto con l'agente. */
 export const MAX_MESSAGGI = 30;
 
-export function saluto(immobile: Immobile): string {
-  const presentati = `Ciao, sono ${immobile.guida.nome}, l'assistente AI di ${immobile.agenzia.nome}.`;
-  return immobile.presentazione
-    ? `${presentati} Ti presento la casa in breve, poi chiedimi quello che vuoi sapere.`
-    : `${presentati} Conosco questa casa stanza per stanza: chiedimi quello che vuoi sapere.`;
+/** Il saluto della guida: la frase in cui si presenta e l'invito che la segue. */
+export function saluto(immobile: Immobile): { presentati: string; invito: string } {
+  return {
+    presentati: `Ciao, sono ${immobile.guida.nome}, l'assistente AI di ${immobile.agenzia.nome}.`,
+    invito: immobile.presentazione
+      ? "Ti presento la casa in breve, poi chiedimi quello che vuoi sapere."
+      : "Conosco questa casa stanza per stanza: chiedimi quello che vuoi sapere.",
+  };
 }
 
 /** I campi fissi della scheda, uno per riga, come li legge l'AI. */
