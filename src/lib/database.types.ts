@@ -90,6 +90,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "lead_agent_stessa_agenzia"
+      columns: ["agent_id","agency_id"]
+isOneToOne: false
+      referencedRelation: "agent"
+      referencedColumns: ["id","agency_id"]
+    },{
       foreignKeyName: "lead_property_id_agency_id_fkey"
       columns: ["property_id","agency_id"]
 isOneToOne: false
@@ -175,7 +181,16 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "testo_valido":
+            "collega_agente":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"mia_agenzia":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"sono_titolare":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"testo_valido":
 { Args: { "t": Json }; Returns: boolean
                            }
           }

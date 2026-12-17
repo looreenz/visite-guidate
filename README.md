@@ -2,7 +2,7 @@
 
 Pilota della guida AI per la visita di un immobile: chi visita scansiona un QR, apre la pagina dell'immobile e fa domande a una guida AI che risponde solo dai dati verificati dall'agenzia.
 
-Per ora c'è la pagina dell'immobile con la chat, nel layout chat-first del design della Fase A, e il modulo "Lascia i tuoi dati". Immobili e contatti stanno su Supabase (regione UE); il contatto arriva all'agente per email con Resend.
+C'è la pagina dell'immobile con la chat, nel layout chat-first del design della Fase A, il modulo "Lascia i tuoi dati" e il pannello agenzia (`/pannello`): login via email, immobili, scheda dati verificata, stanze, foto e agenti. Tutto sta su Supabase (regione UE); il contatto arriva all'agente per email con Resend.
 
 ## Avvio in locale
 
@@ -14,21 +14,30 @@ npm run dev
 
 Poi aprire http://localhost:3000 (porta direttamente a `/i/casa-demo`).
 
-Servono `SUPABASE_URL` e `SUPABASE_SECRET_KEY`: senza, la pagina non si apre. Si può usare il progetto Supabase online oppure uno locale con Docker (`npx supabase start`, poi `npx supabase db reset` per schema e casa demo; URL e chiave segreta li stampa `npx supabase status`).
+Servono `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e (per il pannello) `SUPABASE_PUBLISHABLE_KEY`: senza, la pagina non si apre. Si può usare il progetto Supabase online oppure uno locale con Docker (`npx supabase start`, poi `npx supabase db reset` per schema e casa demo; URL e chiave segreta li stampa `npx supabase status`).
 
 ## Database (Supabase)
 
 - Schema: `supabase/migrations/`. Dati della casa demo: `supabase/seed.sql`.
 - Tabelle: `agency`, `agent`, `property`, `fact_sheet` (campi fissi verificati), `room`, `photo`, `lead`. I testi per il visitatore sono per lingua (`{"it": "..."}`), gli importi sono importo + valuta.
-- RLS attiva su tutte le tabelle e nessuna policy: dal browser non si legge niente. Pagina e modulo passano dal server con la chiave segreta.
+- RLS attiva su tutte le tabelle. Il visitatore anonimo non legge niente: pagina e modulo passano dal server con la chiave segreta. Gli utenti del pannello passano dalle policy e vedono solo la propria agenzia (`mia_agenzia()`); agenti e ruoli li gestisce solo il titolare.
 - Un immobile è visibile solo se `status = 'online'` e la scheda ha `verified_at`. Delle stanze si mostrano solo quelle approvate.
-- Foto: bucket privato `foto`, servite con URL firmati di 2 ore. Le foto della casa demo restano in `public/` (percorso che inizia con `/`).
+- Foto: bucket privato `foto`, cartella `{agenzia}/{immobile}/`, servite con URL firmati di 2 ore. Il browser le riduce a 2000 px e le carica direttamente su Supabase con un URL firmato di caricamento. Le foto della casa demo restano in `public/` (percorso che inizia con `/`).
 - I contatti arrivano all'email dell'agente dell'immobile (`agent.email`), altrimenti a `agency.alert_email`.
 - Dopo una modifica allo schema: `npx supabase gen types typescript --local > src/lib/database.types.ts`.
 
 Senza chiave la pagina funziona, ma la chat risponde con un messaggio d'errore.
 
 Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention. Con la modalità demo attiva (vedi sotto) non serve altro. Quando sarà spenta, per provare la chat senza comprare credito, in `.env.local` si possono impostare `GUIDA_MODELLO_LOCALE=amazon/nova-2-lite` e `GUIDA_ZDR_LOCALE=off`. Valgono solo con `npm run dev`; il limite è di 5 richieste al minuto.
+
+## Pannello agenzia
+
+- `/pannello/accesso`: l'agente scrive la sua email e riceve un link (Supabase Auth, mailer di Supabase finché Resend non ha un dominio verificato). Accesso solo su invito: il link parte solo se l'email è in `agent.email`. Al primo accesso `collega_agente()` lega l'utente a quell'agente.
+- Il link va aperto nello stesso browser in cui è stato chiesto (flusso PKCE).
+- In Supabase, **Authentication > URL Configuration**: Site URL di produzione e, tra i Redirect URLs, `https://<dominio>/**`, `https://*-<team>.vercel.app/**` per le anteprime e `http://localhost:3000/**`.
+- Se un dato della scheda cambia dopo la verifica, la verifica decade (trigger nel database) e la pagina pubblica resta sospesa finché non viene confermata di nuovo.
+- Le stanze arrivano alla guida solo dopo l'approvazione; cambiare il testo toglie l'approvazione.
+- In locale le email di accesso si leggono in Mailpit (http://127.0.0.1:54324).
 
 ## Dove stanno le cose
 
@@ -41,6 +50,8 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 | Endpoint della chat e strumenti | `src/app/api/chat/route.ts` |
 | Pagina immobile | `src/app/i/[slug]/page.tsx` |
 | Interfaccia chat-first | `src/components/GuidaChat.tsx` |
+| Pannello agenzia (pagine e azioni) | `src/app/pannello/` |
+| Sessione del pannello e accesso | `src/lib/supabase/sessione.ts`, `src/lib/pannello/accesso.ts`, `src/proxy.ts` |
 
 ## La guida
 
@@ -55,4 +66,4 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 
 ## Non ancora fatto
 
-Pannello agenzia, pagina stanza e QR, riassunto AI del contatto, domande senza risposta salvate, limiti anti-abuso con Upstash, informativa privacy, script delle 30 domande di test, più lingue.
+Elenco contatti nel pannello, testi delle stanze scritti dall'AI, pagina stanza e QR, riassunto AI del contatto, domande senza risposta salvate, limiti anti-abuso con Upstash, informativa privacy, script delle 30 domande di test, più lingue.
