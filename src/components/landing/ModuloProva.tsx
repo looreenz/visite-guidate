@@ -5,9 +5,9 @@ import { inviaRichiestaProva } from "@/app/azioni";
 import type { EsitoProva } from "@/lib/prova";
 
 const campo =
-  "h-12 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base text-stone-900 outline-none focus:border-[#0F5F5C] focus:ring-2 focus:ring-[#0F5F5C]/20 aria-[invalid=true]:border-red-500";
-const etichetta = "flex flex-col gap-1.5 text-sm font-semibold text-stone-800";
-const facoltativo = <span className="font-normal text-stone-500">(facoltativo)</span>;
+  "h-12 w-full rounded-xl border-0 bg-white px-3.5 text-base text-[#0B1716] outline-none placeholder:text-stone-400 focus:ring-2 focus:ring-[#7FE3D1] aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-[#FCA5A5]";
+const etichetta = "flex flex-col gap-1.5 text-sm font-medium text-[#CFE3E1]";
+const facoltativo = <span className="font-normal text-[#CFE3E1]">(facoltativo)</span>;
 
 export function ModuloProva() {
   const [esito, invia, inInvio] = useActionState<EsitoProva, FormData>(inviaRichiestaProva, {
@@ -16,8 +16,8 @@ export function ModuloProva() {
 
   if (esito.stato === "inviato") {
     return (
-      <div role="status" className="flex flex-col gap-2 rounded-2xl bg-[#E7F0EF] p-6 text-stone-800">
-        <p className="text-lg font-bold text-[#0F5F5C]">Grazie, abbiamo ricevuto la richiesta.</p>
+      <div role="status" className="flex flex-col gap-2 rounded-2xl bg-white/10 p-6 text-white">
+        <p className="text-lg font-bold text-[#7FE3D1]">Grazie, abbiamo ricevuto la richiesta.</p>
         <p>Ti scriviamo entro un paio di giorni per preparare la guida su uno dei tuoi immobili.</p>
       </div>
     );
@@ -94,7 +94,7 @@ export function ModuloProva() {
       </label>
 
       {esito.stato === "errore" && (
-        <p role="alert" className="text-sm font-semibold text-red-700">
+        <p role="alert" className="text-sm font-semibold text-[#FECACA]">
           {esito.messaggio}
         </p>
       )}
@@ -102,11 +102,11 @@ export function ModuloProva() {
       <button
         type="submit"
         disabled={inInvio}
-        className="flex h-12 items-center justify-center rounded-full bg-[#0F5F5C] px-6 font-semibold text-white hover:bg-[#0A403E] disabled:opacity-60 sm:self-start"
+        className="flex h-[52px] items-center justify-center rounded-xl bg-[#7FE3D1] px-6 font-bold text-[#0B1716] hover:bg-[#A6EEE1] disabled:opacity-60"
       >
         {inInvio ? "Invio…" : "Voglio provarlo"}
       </button>
-      <p className="text-xs text-stone-600">
+      <p className="text-xs text-[#CFE3E1]">
         Usiamo questi dati solo per ricontattarti su questa richiesta. Niente newsletter.
       </p>
     </form>
@@ -114,5 +114,5 @@ export function ModuloProva() {
 }
 
 function Errore({ children }: { children: React.ReactNode }) {
-  return <span className="text-sm font-normal text-red-700">{children}</span>;
+  return <span className="text-sm font-normal text-[#FECACA]">{children}</span>;
 }

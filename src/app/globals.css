@@ -33,3 +33,25 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--color-stone-400);
 }
+
+/* Animazioni della pagina per le agenzie (/). Con "riduci movimento" restano ferme nello stato finale. */
+@keyframes lp-entra {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+}
+@keyframes lp-scorri {
+  to { transform: translateX(-50%); }
+}
+@keyframes lp-scan {
+  0%, 100% { top: 10%; }
+  50% { top: 82%; }
+}
+@keyframes lp-alone {
+  50% { opacity: 0.55; transform: scale(1.08); }
+}
+.lp-entra { animation: lp-entra 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.lp-nastro { animation: lp-scorri 40s linear infinite; }
+.lp-scan { animation: lp-scan 2.4s ease-in-out infinite; }
+.lp-alone { animation: lp-alone 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-entra, .lp-nastro, .lp-scan, .lp-alone { animation: none; }
+}
