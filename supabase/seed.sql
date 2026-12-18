@@ -106,5 +106,8 @@ values
    '{"it": "La camera principale con la cabina armadio e il bagno privato"}', 5, false),
   ('00000000-0000-4000-8000-000000000206', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001',
    '00000000-0000-4000-8000-000000000104', '/immobili/casa-demo/terrazza.jpg',
-   '{"it": "La terrazza con la pergola, vista dal soggiorno"}', 4, false)
+   '{"it": "La terrazza con la pergola, vista dal soggiorno"}', 4, false),
+  ('00000000-0000-4000-8000-000000000207', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001',
+   '00000000-0000-4000-8000-000000000106', '/immobili/casa-demo/bagno.jpg',
+   '{"it": "Il bagno rifatto con la doccia a filo pavimento"}', 6, false)
 on conflict (id) do nothing;
