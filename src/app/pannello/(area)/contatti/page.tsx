@@ -1,26 +1,31 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CAMPI_DOMANDA, SchedaDomanda } from "@/components/pannello/Domande";
+import { FasciaInteresse, Pallino, TESTO_FASCIA } from "@/components/pannello/Interesse";
 import { StatoContatto } from "@/components/pannello/StatoContatto";
 import { stileBottone } from "@/components/pannello/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
-import { leggiBudget } from "@/lib/contatto";
-import { calcolaInteresse, FASCE, ordineFascia, type Fascia, type Interesse } from "@/lib/interesse";
-import { etichetteContatto } from "@/lib/pannello/contatti";
+import { FASCE, type Fascia } from "@/lib/interesse";
+import { etichetteContatto, linkTelefono, prezzoDa, valutaContatti } from "@/lib/pannello/contatti";
 import { testo } from "@/lib/pannello/testi";
 
 export const metadata = { title: "Contatti" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-function quando(iso: string): string {
-  return new Intl.DateTimeFormat("it-IT", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Zurich",
-  }).format(new Date(iso));
+const formatoData = new Intl.DateTimeFormat("it-IT", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Zurich",
+});
+const formatoGiorno = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "Europe/Zurich" });
+const formatoOra = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zurich" });
+
+/** Data breve per l'elenco: l'ora se è di oggi, altrimenti il giorno. */
+function quandoBreve(iso: string): string {
+  const d = new Date(iso);
+  return formatoGiorno.format(d) === formatoGiorno.format(new Date()) ? formatoOra.format(d) : formatoGiorno.format(d);
 }
 
 const icona = {
@@ -35,16 +40,24 @@ const icona = {
   "aria-hidden": true,
 };
 
+/** «Budget max: EUR 500'000» → { chi: "Budget max", cosa: "EUR 500'000" }, per i riquadri del dettaglio. */
+function dividi(etichetta: string): { chi: string; cosa: string } {
+  const i = etichetta.indexOf(": ");
+  return i > 0 ? { chi: etichetta.slice(0, i), cosa: etichetta.slice(i + 2) } : { chi: "", cosa: etichetta };
+}
+
 async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/contatti">["searchParams"] }) {
-  const { immobile, fascia } = await searchParams;
+  const { immobile, fascia, c: scelto } = await searchParams;
   const filtro = typeof immobile === "string" && UUID.test(immobile) ? immobile : undefined;
   const filtroFascia = FASCE.find((f) => f.valore === fascia)?.valore;
+  const idScelto = typeof scelto === "string" && UUID.test(scelto) ? scelto : undefined;
   const { supabase } = await agenteCorrente();
 
-  const [immobili, contatti, domande] = await Promise.all([
+  const [immobili, contatti] = await Promise.all([
     supabase
       .from("property")
-      .select("id, title, locality, lead (count), fact_sheet (price_amount, price_currency)").order("updated_at", { ascending: false }),
+      .select("id, title, locality, lead (count), fact_sheet (price_amount, price_currency)")
+      .order("updated_at", { ascending: false }),
     (() => {
       const q = supabase
         .from("lead")
@@ -55,267 +68,266 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
         .limit(200);
       return filtro ? q.eq("property_id", filtro) : q;
     })(),
-    (() => {
-      const q = supabase
-        .from("question")
-        .select(`${CAMPI_DOMANDA}, property_id`)
-        .eq("status", "aperta")
-        .order("times_asked", { ascending: false })
-        .order("last_asked_at", { ascending: false })
-        .limit(50);
-      return filtro ? q.eq("property_id", filtro) : q;
-    })(),
   ]);
   if (immobili.error) throw immobili.error;
   if (contatti.error) throw contatti.error;
-  if (domande.error) throw domande.error;
 
   const nomi = new Map(immobili.data.map((p) => [p.id, `${testo(p.title)} · ${p.locality}`]));
   const conContatti = immobili.data.filter((p) => (p.lead[0]?.count ?? 0) > 0);
-  const prezzi = new Map(
-    immobili.data.map((p) => [
-      p.id,
-      p.fact_sheet[0]
-        ? { importo: Number(p.fact_sheet[0].price_amount), valuta: p.fact_sheet[0].price_currency }
-        : null,
-    ]),
-  );
+  const prezzi = new Map(immobili.data.map((p) => [p.id, prezzoDa(p.fact_sheet)]));
 
-  // Fascia di interesse calcolata con regole fisse (src/lib/interesse.ts), sul prezzo attuale.
-  // Prima i caldi, poi tiepidi e freddi; dentro la fascia dal più recente. Nessuno è nascosto.
-  const valutati = contatti.data
-    .map((c) => ({
-      ...c,
-      interesse: calcolaInteresse(
-        // I contatti arrivati prima di questa versione hanno il budget scritto a mano.
-        { ...c, budget_max: c.budget_max ?? (c.budget ? leggiBudget(c.budget) : null) },
-        prezzi.get(c.property_id)?.importo ?? null,
-      ),
-    }))
-    .sort((a, b) => ordineFascia(a.interesse.fascia) - ordineFascia(b.interesse.fascia));
+  const valutati = valutaContatti(contatti.data, prezzi);
   const perFascia = new Map<Fascia, number>(FASCE.map((f) => [f.valore, 0]));
   for (const c of valutati) perFascia.set(c.interesse.fascia, (perFascia.get(c.interesse.fascia) ?? 0) + 1);
   const mostrati = filtroFascia ? valutati.filter((c) => c.interesse.fascia === filtroFascia) : valutati;
+  // Il contatto aperto: quello del link, altrimenti il primo dell'elenco (solo su schermo largo).
+  const aperto = mostrati.find((c) => c.id === idScelto) ?? mostrati[0];
 
-  const link = (q: { immobile?: string; fascia?: string }) => {
+  const link = (q: { immobile?: string; fascia?: string; c?: string }) => {
     const p = new URLSearchParams();
     if (q.immobile) p.set("immobile", q.immobile);
     if (q.fascia) p.set("fascia", q.fascia);
+    if (q.c) p.set("c", q.c);
     const qs = p.toString();
     return `/pannello/contatti${qs ? `?${qs}` : ""}`;
   };
 
   const filtroLink = (attivo: boolean) =>
-    `inline-flex h-9 items-center rounded-full px-3.5 text-sm font-semibold ${
+    `inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold ${
       attivo ? "bg-stone-900 text-white" : "border border-stone-300 bg-white text-stone-800 hover:bg-stone-50"
     }`;
 
-  return (
-    <>
-      {conContatti.length > 1 && (
-        <nav aria-label="Filtra per immobile" className="flex flex-wrap gap-2">
-          <Link href={link({ fascia: filtroFascia })} aria-current={!filtro ? "page" : undefined} className={filtroLink(!filtro)}>
-            Tutti gli immobili
-          </Link>
-          {conContatti.map((p) => (
-            <Link
-              key={p.id}
-              href={link({ immobile: p.id, fascia: filtroFascia })}
-              aria-current={filtro === p.id ? "page" : undefined}
-              className={filtroLink(filtro === p.id)}
-            >
-              {testo(p.title)} ({p.lead[0]?.count})
-            </Link>
-          ))}
-        </nav>
-      )}
-
-      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        <div className="flex min-w-0 flex-col gap-3.5 xl:flex-[1.6]">
-          {valutati.length > 0 && (
-            <nav aria-label="Filtra per interesse" className="flex flex-wrap items-center gap-2">
-              <Link href={link({ immobile: filtro })} aria-current={!filtroFascia ? "page" : undefined} className={filtroLink(!filtroFascia)}>
-                Tutti ({valutati.length})
-              </Link>
-              {FASCE.map((f) => (
-                <Link
-                  key={f.valore}
-                  href={link({ immobile: filtro, fascia: f.valore })}
-                  aria-current={filtroFascia === f.valore ? "page" : undefined}
-                  className={filtroLink(filtroFascia === f.valore)}
-                >
-                  <span aria-hidden className={`mr-1.5 inline-block size-2 rounded-full ${PALLINO[f.valore]}`} />
-                  {f.plurale} ({perFascia.get(f.valore)})
-                </Link>
-              ))}
-            </nav>
-          )}
-          {valutati.length > 0 && mostrati.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
-              Nessun contatto in questa fascia.
-            </div>
-          ) : contatti.data.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
-              Nessun contatto ancora. Arrivano qui quando un compratore lascia i suoi dati dalla pagina di un immobile.
-            </div>
-          ) : (
-            <ul className="flex flex-col gap-3.5">
-              {mostrati.map((c) => {
-                const etichette = etichetteContatto(c, prezzi.get(c.property_id)?.valuta ?? "");
-                return (
-                  <li key={c.id}>
-                    <article className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-5">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="flex flex-col">
-                          <span className="flex items-center gap-2">
-                            <strong className="text-base text-stone-900">{c.name}</strong>
-                            {c.status === "nuovo" && (
-                              <span className="inline-flex h-5 items-center rounded-full bg-[#0F5F5C] px-2 text-[11px] font-bold text-white">
-                                NUOVO
-                              </span>
-                            )}
-                          </span>
-                          <span className="text-sm text-stone-600">
-                            <Link href={`/pannello/immobili/${c.property_id}`} className="underline-offset-2 hover:underline">
-                              {nomi.get(c.property_id) ?? "Immobile"}
-                            </Link>
-                            {" · "}
-                            {quando(c.created_at)}
-                            {c.agent?.name && <> · per {c.agent.name}</>}
-                          </span>
-                        </div>
-                        <StatoContatto id={c.id} stato={c.status} />
-                      </div>
-
-                      <FasciaInteresse interesse={c.interesse} />
-
-                      {etichette.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {etichette.map((e) => (
-                            <span key={e} className="inline-flex h-7 items-center rounded-full bg-stone-100 px-2.5 text-xs font-medium text-stone-800">
-                              {e}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {c.summary && (
-                        <div className="flex flex-col gap-1 rounded-xl bg-stone-50 px-3.5 py-3">
-                          <span className="text-xs font-semibold text-stone-700">Riassunto della guida</span>
-                          <p className="whitespace-pre-line text-sm text-stone-900">{c.summary}</p>
-                        </div>
-                      )}
-                      {c.message && (
-                        <div className="flex flex-col gap-1 rounded-xl bg-stone-50 px-3.5 py-3">
-                          <span className="text-xs font-semibold text-stone-700">Messaggio</span>
-                          <p className="whitespace-pre-line text-sm text-stone-900">{c.message}</p>
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap gap-2">
-                        {c.phone && (
-                          <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className={stileBottone()}>
-                            <svg {...icona}>
-                              <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
-                            </svg>
-                            {c.phone}
-                          </a>
-                        )}
-                        {c.email && (
-                          <a href={`mailto:${c.email}`} className={stileBottone(c.phone ? "secondario" : "primario")}>
-                            <svg {...icona}>
-                              <rect x="2" y="4" width="20" height="16" rx="2" />
-                              <path d="m22 7-10 6L2 7" />
-                            </svg>
-                            {c.email}
-                          </a>
-                        )}
-                      </div>
-                    </article>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-
-        <section aria-labelledby="titolo-domande" className="flex min-w-0 flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-5 xl:flex-1">
-          <div>
-            <h2 id="titolo-domande" className="text-lg font-bold text-stone-900">Domande senza risposta</h2>
-            <p className="text-sm text-stone-600">
-              La guida non aveva il dato. Rispondi una volta e la prossima volta risponde da sola.
-            </p>
-          </div>
-          {domande.data.length === 0 ? (
-            <p className="text-sm text-stone-600">Nessuna domanda in attesa.</p>
-          ) : (
-            domande.data.map((d) => (
-              <SchedaDomanda key={d.id} d={{ ...d, immobile: nomi.get(d.property_id) }} />
-            ))
-          )}
-        </section>
-        </div>
-      </>
+  if (contatti.data.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
+        Nessun contatto ancora. Arrivano qui quando un compratore lascia i suoi dati dalla pagina di un immobile.
+      </div>
     );
   }
 
-  export default function Contatti({ searchParams }: PageProps<"/pannello/contatti">) {
-    return (
-      <>
-        <div>
-          <h1 className="text-2xl font-bold text-stone-900">Contatti</h1>
-          <p className="text-stone-600">
-            Chi ha lasciato i dati dalla pagina di un immobile. Prima i più pronti a comprare, poi tiepidi e freddi;
-            dentro ogni fascia dal più recente.
+  // Sul telefono si vede una cosa alla volta: l'elenco, oppure il contatto scelto.
+  const soloDettaglio = !!idScelto && aperto?.id === idScelto;
+
+  return (
+    <>
+      <div className={`flex-wrap items-center gap-2 ${soloDettaglio ? "hidden lg:flex" : "flex"}`}>
+        <nav aria-label="Filtra per interesse" className="flex flex-wrap items-center gap-2">
+          <Link href={link({ immobile: filtro })} aria-current={!filtroFascia ? "page" : undefined} className={filtroLink(!filtroFascia)}>
+            Tutti ({valutati.length})
+          </Link>
+          {FASCE.map((f) => (
+            <Link
+              key={f.valore}
+              href={link({ immobile: filtro, fascia: f.valore })}
+              aria-current={filtroFascia === f.valore ? "page" : undefined}
+              className={filtroLink(filtroFascia === f.valore)}
+            >
+              <Pallino fascia={f.valore} className="mr-1.5 size-2!" />
+              {f.plurale} ({perFascia.get(f.valore)})
+            </Link>
+          ))}
+        </nav>
+        {conContatti.length > 1 && (
+          <nav aria-label="Filtra per immobile" className="flex flex-wrap gap-2 lg:ml-auto">
+            <Link href={link({ fascia: filtroFascia })} aria-current={!filtro ? "page" : undefined} className={filtroLink(!filtro)}>
+              Tutti gli immobili
+            </Link>
+            {conContatti.map((p) => (
+              <Link
+                key={p.id}
+                href={link({ immobile: p.id, fascia: filtroFascia })}
+                aria-current={filtro === p.id ? "page" : undefined}
+                className={filtroLink(filtro === p.id)}
+              >
+                {testo(p.title)} ({p.lead[0]?.count})
+              </Link>
+            ))}
+          </nav>
+        )}
+      </div>
+
+      {mostrati.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
+          Nessun contatto in questa fascia.
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+          <ul
+            aria-label="Elenco contatti"
+            className={`min-w-0 flex-col divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white lg:sticky lg:top-6 lg:flex lg:w-[360px] lg:shrink-0 ${
+              soloDettaglio ? "hidden" : "flex"
+            }`}
+          >
+            {mostrati.map((c) => {
+              const attivo = c.id === aperto?.id;
+              return (
+                <li key={c.id}>
+                  <Link
+                    href={link({ immobile: filtro, fascia: filtroFascia, c: c.id })}
+                    aria-current={attivo ? "true" : undefined}
+                    className="flex items-center gap-3 px-4 py-3.5 hover:bg-stone-50 lg:aria-[current=true]:bg-[#E6F0EF] lg:aria-[current=true]:shadow-[inset_3px_0_0_#0F5F5C]"
+                  >
+                    <Pallino fascia={c.interesse.fascia} />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-semibold text-stone-900">{c.name}</span>
+                      <span className="truncate text-sm text-stone-600">
+                        <span className={`font-medium ${TESTO_FASCIA[c.interesse.fascia]}`}>{c.interesse.etichetta}</span>
+                        {" · "}
+                        {nomi.get(c.property_id) ?? "Immobile"}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="text-sm text-stone-600">{quandoBreve(c.created_at)}</span>
+                      {c.status === "nuovo" && (
+                        <span className="inline-flex h-5 items-center rounded-full bg-[#0F5F5C] px-2 text-[11px] font-bold text-white">
+                          NUOVO
+                        </span>
+                      )}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+
+          {aperto && (
+            <Dettaglio
+              key={aperto.id}
+              c={aperto}
+              immobile={nomi.get(aperto.property_id) ?? "Immobile"}
+              etichette={etichetteContatto(aperto, prezzi.get(aperto.property_id)?.valuta ?? "")}
+              indietro={link({ immobile: filtro, fascia: filtroFascia })}
+              nascosto={!soloDettaglio}
+            />
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+type Contatto = ReturnType<typeof valutaContatti<{
+  id: string;
+  property_id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  message: string | null;
+  summary: string | null;
+  status: string;
+  created_at: string;
+  agent: { name: string } | null;
+  budget: string | null;
+  budget_max: number | null;
+  mortgage: string | null;
+  timing: string | null;
+  must_sell: boolean | null;
+}>>[number];
+
+function Dettaglio({
+  c,
+  immobile,
+  etichette,
+  indietro,
+  nascosto,
+}: {
+  c: Contatto;
+  immobile: string;
+  etichette: string[];
+  indietro: string;
+  /** Sul telefono il dettaglio si vede solo quando l'agente apre un contatto. */
+  nascosto: boolean;
+}) {
+  return (
+    <section
+      aria-label={`Contatto: ${c.name}`}
+      className={`min-w-0 flex-1 flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 lg:flex ${nascosto ? "hidden" : "flex"}`}
+    >
+      <Link href={indietro} className="-mt-1 text-sm font-semibold text-[#0F5F5C] lg:hidden">
+        ← Tutti i contatti
+      </Link>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="flex items-center gap-2 text-xl font-bold text-stone-900">
+            {c.name}
+            {c.status === "nuovo" && (
+              <span className="inline-flex h-5 items-center rounded-full bg-[#0F5F5C] px-2 text-[11px] font-bold text-white">NUOVO</span>
+            )}
+          </h2>
+          <p className="text-sm text-stone-600">
+            <Link href={`/pannello/immobili/${c.property_id}`} className="underline-offset-2 hover:underline">
+              {immobile}
+            </Link>
+            {" · "}
+            {formatoData.format(new Date(c.created_at))}
+            {c.agent?.name && <> · per {c.agent.name}</>}
           </p>
+        </div>
+        <StatoContatto id={c.id} stato={c.status} />
+      </div>
+
+      <FasciaInteresse interesse={c.interesse} />
+
+      {etichette.length > 0 && (
+        <dl className="grid gap-3 sm:grid-cols-2">
+          {etichette.map((e) => {
+            const { chi, cosa } = dividi(e);
+            return (
+              <div key={e} className="flex flex-col rounded-xl border border-stone-200 px-4 py-3">
+                {chi && <dt className="text-sm text-stone-600">{chi}</dt>}
+                <dd className="font-semibold text-stone-900 first-letter:uppercase">{cosa}</dd>
+              </div>
+            );
+          })}
+        </dl>
+      )}
+
+      {c.summary && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-bold text-stone-900">Cosa ha chiesto alla guida</h3>
+          <p className="whitespace-pre-line text-stone-800">{c.summary}</p>
+        </div>
+      )}
+      {c.message && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-bold text-stone-900">Messaggio</h3>
+          <p className="whitespace-pre-line text-stone-800">{c.message}</p>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        {c.phone && (
+          <a href={linkTelefono(c.phone)} className={stileBottone()}>
+            <svg {...icona}>
+              <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
+            </svg>
+            {c.phone}
+          </a>
+        )}
+        {c.email && (
+          <a href={`mailto:${c.email}`} className={stileBottone(c.phone ? "secondario" : "primario")}>
+            <svg {...icona}>
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m22 7-10 6L2 7" />
+            </svg>
+            {c.email}
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default function Contatti({ searchParams }: PageProps<"/pannello/contatti">) {
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-3xl font-bold tracking-tight text-stone-900">Contatti</h1>
+        <p className="text-stone-600">Chi ha lasciato i dati dalla guida. Prima i più pronti a comprare, poi dal più recente.</p>
       </div>
       <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
         <Elenco searchParams={searchParams} />
       </Suspense>
     </>
-  );
-}
-
-const PALLINO: Record<Fascia, string> = {
-  caldo: "bg-red-600",
-  tiepido: "bg-amber-500",
-  freddo: "bg-sky-600",
-};
-
-const STILE_FASCIA: Record<Fascia, string> = {
-  caldo: "bg-red-50 text-red-900",
-  tiepido: "bg-amber-50 text-amber-900",
-  freddo: "bg-sky-50 text-sky-900",
-};
-
-/** La fascia con il suo motivo, sempre visibile; il dettaglio dei punti si apre a richiesta. */
-function FasciaInteresse({ interesse: i }: { interesse: Interesse }) {
-  return (
-    <details className={`group rounded-xl px-3.5 py-2.5 ${STILE_FASCIA[i.fascia]}`}>
-      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <span className="flex items-center gap-1.5 font-bold">
-          <span aria-hidden className={`size-2.5 rounded-full ${PALLINO[i.fascia]}`} />
-          {i.etichetta}
-        </span>
-        <span>{i.perche}</span>
-        <span className="ml-auto text-xs font-semibold underline underline-offset-2 group-open:hidden">Perché?</span>
-      </summary>
-      <ul className="mt-2 flex flex-col gap-1 text-sm">
-        {i.motivi.map((m) => (
-          <li key={m.testo} className="flex gap-2">
-            <span aria-hidden className="w-4 font-bold">{m.positivo ? "✓" : "–"}</span>
-            <span>
-              {m.testo}
-              <span className="sr-only">{m.positivo ? " (conta)" : " (non conta)"}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-xs opacity-80">
-        {i.punti} punti su 6, calcolati con regole fisse dalle risposte del modulo: budget in linea con il prezzo 2,
-        mutuo approvato o non serve 2, compra entro 3 mesi 1, nessuna casa da vendere prima 1. Caldo da 5, tiepido da 3.
-        Serve a decidere chi richiamare prima, non a scartare qualcuno.
-      </p>
-    </details>
   );
 }

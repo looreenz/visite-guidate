@@ -110,7 +110,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
   return (
     <>
       <div className="text-sm text-stone-600">
-        <Link href="/pannello" className="underline">Immobili</Link> / {titolo}
+        <Link href="/pannello/immobili" className="underline">Immobili</Link> / {titolo}
       </div>
 
       <header className="flex flex-wrap items-start justify-between gap-4">

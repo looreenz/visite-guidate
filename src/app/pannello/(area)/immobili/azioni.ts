@@ -179,7 +179,7 @@ export async function eliminaImmobile(_prima: Esito, fd: FormData): Promise<Esit
   if (file.length > 0) await supabase.storage.from(BUCKET_FOTO).remove(file);
   const { error } = await supabase.from("property").delete().eq("id", id);
   if (error) return errore("Non eliminato, riprova.");
-  redirect("/pannello");
+  redirect("/pannello/immobili");
 }
 
 // --- Scheda dati ------------------------------------------------------------------------
