@@ -5,6 +5,7 @@ import { DefaultChatTransport } from "ai";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
+import type { Precompilati } from "@/lib/contatto";
 import type { Foto } from "@/lib/immobile";
 import { ModuloContatto } from "./ModuloContatto";
 import { SchedaDesktop } from "./SchedaDesktop";
@@ -29,6 +30,8 @@ export type PropsGuida = {
   /** Presentazione della casa approvata dall'agenzia, mostrata dopo il saluto. */
   presentazione?: string;
   prezzo: string;
+  /** Valuta del prezzo, per la domanda sul budget nel modulo di contatto. */
+  valuta: string;
   riassunto: string;
   dati: { k: string; v: string }[];
   verificato: string;
@@ -75,6 +78,18 @@ export function GuidaChat(props: PropsGuida) {
       body: { slug, da: props.da, stanza: props.stanza?.id },
     }),
   });
+
+  // Le risposte che la guida ha sentito in chat (budget, mutuo, ...): l'ultima volta che
+  // ha aperto il contatto. Il modulo le mostra già selezionate, modificabili.
+  const precompilati = messages
+    .flatMap((m) => m.parts)
+    .reduce<Precompilati | undefined>(
+      (ultimo, p) =>
+        p.type === "tool-apri_contatto" && p.state === "output-available"
+          ? (p.input as Precompilati)
+          : ultimo,
+      undefined,
+    );
 
   // Tutte le foto: prima la principale, poi quelle delle stanze che ne hanno una.
   // Sulla pagina di una stanza si parte dalla foto di quella stanza.
@@ -502,6 +517,8 @@ export function GuidaChat(props: PropsGuida) {
             da={props.da}
             agente={props.agente}
             agenzia={props.agenzia}
+            valuta={props.valuta}
+            precompilati={precompilati}
             onChiudi={() => setContattoAperto(false)}
           />
         </Foglio>

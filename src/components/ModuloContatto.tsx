@@ -5,9 +5,11 @@ import { inviaContatto } from "@/app/i/[slug]/azioni";
 import {
   OPZIONI_MUTUO,
   OPZIONI_TEMPI,
+  OPZIONI_VENDITA,
   CONSERVAZIONE_MESI,
   testoConsenso,
   type EsitoContatto,
+  type Precompilati,
 } from "@/lib/contatto";
 
 const campo =
@@ -19,12 +21,18 @@ export function ModuloContatto({
   da,
   agente,
   agenzia,
+  valuta,
+  precompilati,
   onChiudi,
 }: {
   slug: string;
   da?: string;
   agente: string;
   agenzia: string;
+  /** Valuta del prezzo dell'immobile: il budget si chiede nella stessa. */
+  valuta: string;
+  /** Risposte che la guida ha già sentito in chat. */
+  precompilati?: Precompilati;
   onChiudi: () => void;
 }) {
   const [esito, invia, inInvio] = useActionState<EsitoContatto, FormData>(
@@ -50,7 +58,18 @@ export function ModuloContatto({
   }
 
   const errori = esito.stato === "errore" ? (esito.campi ?? {}) : {};
-  const v = esito.stato === "errore" ? (esito.valori ?? {}) : {};
+  const p = precompilati ?? {};
+  // Dopo un errore valgono i valori inviati; altrimenti quelli sentiti dalla guida.
+  const v: Record<string, string | undefined> =
+    esito.stato === "errore"
+      ? (esito.valori ?? {})
+      : {
+          budget: p.budget ? new Intl.NumberFormat("de-CH").format(p.budget) : undefined,
+          mutuo: p.mutuo,
+          tempi: p.tempi,
+          vendita: p.vendita,
+        };
+  const daGuida = esito.stato !== "errore" && Object.values(p).some((x) => x != null);
 
   return (
     <form action={invia} className="flex flex-col gap-3.5" noValidate>
@@ -128,22 +147,43 @@ export function ModuloContatto({
         />
       </label>
 
-      <details className="rounded-xl bg-stone-50 px-3.5 py-2.5">
+      <details
+        open={daGuida || undefined}
+        className="rounded-xl bg-stone-50 px-3.5 py-2.5"
+      >
         <summary className="cursor-pointer text-sm font-semibold text-stone-800">
-          Tre domande facoltative per {agente}
+          Quattro domande facoltative per {agente}
         </summary>
         <div className="mt-3 flex flex-col gap-3">
+          {daGuida && (
+            <p className="text-sm text-stone-600">
+              Abbiamo già segnato quello che hai detto in chat: controlla e cambia se serve.
+            </p>
+          )}
           <label className={etichetta}>
-            Budget indicativo
-            <input
-              name="budget"
-              defaultValue={v.budget}
-              maxLength={80}
-              className={campo}
-            />
+            Budget massimo
+            <span className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base font-normal text-stone-500">
+                {valuta}
+              </span>
+              <input
+                name="budget"
+                defaultValue={v.budget}
+                inputMode="numeric"
+                placeholder="450'000"
+                maxLength={20}
+                className={`${campo} pl-14`}
+              />
+            </span>
           </label>
-          <Scelta nome="mutuo" titolo="Ti serve un mutuo?" opzioni={OPZIONI_MUTUO} scelto={v.mutuo} />
+          <Scelta nome="mutuo" titolo="A che punto è il mutuo?" opzioni={OPZIONI_MUTUO} scelto={v.mutuo} />
           <Scelta nome="tempi" titolo="Quando vorresti comprare?" opzioni={OPZIONI_TEMPI} scelto={v.tempi} />
+          <Scelta
+            nome="vendita"
+            titolo="Devi prima vendere una casa?"
+            opzioni={OPZIONI_VENDITA}
+            scelto={v.vendita}
+          />
         </div>
       </details>
 
