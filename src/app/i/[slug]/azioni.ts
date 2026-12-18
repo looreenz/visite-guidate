@@ -6,9 +6,11 @@ import { z } from "zod";
 import {
   OPZIONI_MUTUO,
   OPZIONI_TEMPI,
+  leggiBudget,
   testoConsenso,
   type EsitoContatto,
 } from "@/lib/contatto";
+import { calcolaInteresse } from "@/lib/interesse";
 import { impronta, traQuanto, verifica } from "@/lib/limiti";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -31,9 +33,10 @@ const Contatto = z.object({
     .union([z.literal(""), z.email("Controlla l'indirizzo email")])
     .transform((v) => v || null),
   messaggio: facoltativo(1000),
-  budget: facoltativo(80),
+  budget: z.string().max(20).transform(leggiBudget).catch(null),
   mutuo: z.enum(OPZIONI_MUTUO.map((o) => o.valore)).nullable().catch(null),
   tempi: z.enum(OPZIONI_TEMPI.map((o) => o.valore)).nullable().catch(null),
+  vendita: z.enum(["si", "no"]).nullable().catch(null),
   consenso: z.literal("on", { error: "Serve il consenso per inviare i dati" }),
   // Campo nascosto: le persone non lo vedono, i bot che riempiono tutto sì.
   sito: z.string().max(0).optional(),
@@ -43,7 +46,7 @@ const ETICHETTE_MUTUO = Object.fromEntries(OPZIONI_MUTUO.map((o) => [o.valore, o
 const ETICHETTE_TEMPI = Object.fromEntries(OPZIONI_TEMPI.map((o) => [o.valore, o.etichetta]));
 
 const CAMPI_MODULO = [
-  "nome", "telefono", "email", "messaggio", "budget", "mutuo", "tempi", "consenso",
+  "nome", "telefono", "email", "messaggio", "budget", "mutuo", "tempi", "vendita", "consenso",
 ] as const;
 
 function stringa(fd: FormData, k: string): string {
@@ -69,6 +72,7 @@ export async function inviaContatto(
     budget: stringa(fd, "budget"),
     mutuo: stringa(fd, "mutuo") || null,
     tempi: stringa(fd, "tempi") || null,
+    vendita: stringa(fd, "vendita") || null,
     consenso: fd.get("consenso"),
     sito: stringa(fd, "sito"),
   });
@@ -110,7 +114,7 @@ export async function inviaContatto(
   const db = supabaseServer();
   const { data: immobile, error: erroreImmobile } = await db
     .from("property")
-    .select("id, agency_id, title, locality, agency (name, alert_email), agent (id, name, email)")
+    .select("id, agency_id, title, locality, agency (name, alert_email), agent (id, name, email), fact_sheet (price_amount, price_currency)")
     .eq("slug", c.slug)
     .eq("status", "online")
     .maybeSingle();
@@ -142,9 +146,10 @@ export async function inviaContatto(
       phone: c.telefono,
       email: c.email,
       message: c.messaggio,
-      budget: c.budget,
+      budget_max: c.budget,
       mortgage: c.mutuo,
       timing: c.tempi,
+      must_sell: c.vendita == null ? null : c.vendita === "si",
       consent_at: new Date().toISOString(),
       consent_text: testoConsenso(immobile.agency.name),
     })
@@ -162,11 +167,14 @@ export async function inviaContatto(
   const destinatario = agente?.email || immobile.agency.alert_email;
   const titolo =
     (immobile.title as Record<string, string> | null)?.it ?? "Immobile";
+  const scheda = immobile.fact_sheet[0] ?? null;
   await mandaEmail({
     leadId: lead.id,
     a: destinatario,
     agente: agente?.name ?? "",
     immobile: `${titolo} · ${immobile.locality}`,
+    valuta: scheda?.price_currency ?? "",
+    prezzo: scheda ? Number(scheda.price_amount) : null,
     contatto: c,
   });
 
@@ -178,12 +186,16 @@ async function mandaEmail({
   a,
   agente,
   immobile,
+  valuta,
+  prezzo,
   contatto: c,
 }: {
   leadId: string;
   a: string | null | undefined;
   agente: string;
   immobile: string;
+  valuta: string;
+  prezzo: number | null;
   contatto: z.infer<typeof Contatto>;
 }) {
   const chiave = process.env.RESEND_API_KEY;
@@ -194,14 +206,25 @@ async function mandaEmail({
     return;
   }
 
+  const interesse = calcolaInteresse(
+    {
+      budget_max: c.budget,
+      mortgage: c.mutuo,
+      timing: c.tempi,
+      must_sell: c.vendita == null ? null : c.vendita === "si",
+    },
+    prezzo,
+  );
   const righe: [string, string | null][] = [
+    ["Interesse", `${interesse.etichetta}: ${interesse.perche}`],
     ["Nome", c.nome],
     ["Telefono", c.telefono],
     ["Email", c.email],
     ["Messaggio", c.messaggio],
-    ["Budget", c.budget],
+    ["Budget massimo", c.budget ? `${valuta} ${new Intl.NumberFormat("de-CH").format(c.budget)}`.trim() : null],
     ["Mutuo", c.mutuo && ETICHETTE_MUTUO[c.mutuo]],
     ["Tempi", c.tempi && ETICHETTE_TEMPI[c.tempi]],
+    ["Deve prima vendere casa", c.vendita && (c.vendita === "si" ? "Sì" : "No")],
   ];
   const presenti = righe.filter((r): r is [string, string] => !!r[1]);
   const testo = [

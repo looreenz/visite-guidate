@@ -15,6 +15,7 @@ import {
   OPZIONI_GATEWAY_UE,
   promptDiSistema,
 } from "@/lib/guida";
+import { OPZIONI_MUTUO, OPZIONI_TEMPI } from "@/lib/contatto";
 import { supabaseServer } from "@/lib/supabase/server";
 import { impronta, traQuanto, verifica, type NomeLimite } from "@/lib/limiti";
 
@@ -97,6 +98,27 @@ export async function POST(req: Request) {
           "Mostra al visitatore il modulo per lasciare i suoi dati all'agente (richiamata, offerta, visita).",
         inputSchema: z.object({
           motivo: z.string().describe("Perché il visitatore vuole il contatto"),
+          // Solo quello che il visitatore ha detto lui in chat: il modulo lo mostra già
+          // selezionato e lui può cambiarlo prima di inviare.
+          budget: z
+            .number()
+            .positive()
+            .optional()
+            .describe("Budget massimo, solo se il visitatore l'ha detto in chat, in cifre"),
+          mutuo: z
+            .enum(OPZIONI_MUTUO.map((o) => o.valore))
+            .optional()
+            .describe(
+              "Solo se il visitatore l'ha detto: approvato = mutuo già approvato, in_corso = richiesta in corso, si = gli serve ma non l'ha ancora chiesto, no = non gli serve",
+            ),
+          tempi: z
+            .enum(OPZIONI_TEMPI.map((o) => o.valore))
+            .optional()
+            .describe("Solo se il visitatore l'ha detto: subito, 3_mesi = entro 3 mesi, 6_mesi_e_oltre = più avanti"),
+          vendita: z
+            .enum(["si", "no"])
+            .optional()
+            .describe("Solo se il visitatore l'ha detto: deve prima vendere una casa per comprare?"),
         }),
         execute: async () => ({ mostrato: true }),
       }),

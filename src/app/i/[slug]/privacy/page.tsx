@@ -12,7 +12,7 @@ export async function generateStaticParams() {
 export const metadata: Metadata = { title: "Informativa privacy", robots: { index: false } };
 
 /** Aggiornare quando cambia cosa si raccoglie o quali fornitori si usano. */
-const AGGIORNATA = "17 dicembre 2026";
+const AGGIORNATA = "18 dicembre 2026";
 
 export default async function Privacy({ params }: PageProps<"/i/[slug]/privacy">) {
   const { slug } = await params;
@@ -43,8 +43,16 @@ export default async function Privacy({ params }: PageProps<"/i/[slug]/privacy">
         <ul className="list-disc pl-5">
           <li>
             <strong>Modulo «Lascia i tuoi dati»</strong>: nome, telefono o email, il messaggio e, se le dai, le risposte
-            su budget, mutuo e tempi. Servono solo a farti ricontattare dall&apos;agente su questo immobile. Base: il tuo
-            consenso, che registriamo con data e testo.
+            su budget, mutuo, tempi e casa da vendere. Servono solo a farti ricontattare dall&apos;agente su questo immobile. Base: il tuo
+            consenso, che registriamo con data e testo. Se la guida ha già sentito in chat una di queste risposte, la
+            trovi già segnata nel modulo e puoi cambiarla prima di inviare.
+          </li>
+          <li>
+            <strong>Livello di interesse</strong>: con le risposte facoltative su budget, mutuo, tempi e casa da vendere
+            calcoliamo in automatico, con regole fisse e senza intelligenza artificiale, una fascia (caldo, tiepido o
+            freddo) che l&apos;agenzia vede accanto al tuo contatto con il motivo. Serve solo a decidere chi richiamare
+            prima: nessuna richiesta viene scartata in automatico e ogni decisione resta all&apos;agente. Se non rispondi
+            alle domande la fascia è più bassa, ma l&apos;agente vede comunque la tua richiesta.
           </li>
           <li>
             <strong>Domande alla guida</strong>: quello che scrivi nella chat viene inviato a un fornitore di intelligenza

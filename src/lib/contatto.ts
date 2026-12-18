@@ -1,21 +1,52 @@
 /** Testi e opzioni del modulo di contatto, condivisi tra modulo e server. */
 
+/** I valori sono quelli salvati nel database (lead.mortgage): non cambiarli. */
 export const OPZIONI_MUTUO = [
-  { valore: "no", etichetta: "No" },
-  { valore: "si", etichetta: "Sì, da chiedere" },
   { valore: "approvato", etichetta: "Già approvato" },
+  { valore: "in_corso", etichetta: "Richiesta in corso" },
+  { valore: "si", etichetta: "Non ancora chiesto" },
+  { valore: "no", etichetta: "Non serve" },
 ] as const;
 
+/** I valori sono quelli salvati nel database (lead.timing): non cambiarli. */
 export const OPZIONI_TEMPI = [
   { valore: "subito", etichetta: "Subito" },
   { valore: "3_mesi", etichetta: "Entro 3 mesi" },
-  { valore: "6_mesi_e_oltre", etichetta: "Tra 6 mesi o più" },
+  { valore: "6_mesi_e_oltre", etichetta: "Più avanti" },
 ] as const;
 
-/** Il testo del consenso viene salvato con il contatto, esattamente come mostrato. */
+export const OPZIONI_VENDITA = [
+  { valore: "si", etichetta: "Sì" },
+  { valore: "no", etichetta: "No" },
+] as const;
+
+export type ValoreMutuo = (typeof OPZIONI_MUTUO)[number]["valore"];
+export type ValoreTempi = (typeof OPZIONI_TEMPI)[number]["valore"];
+
+/**
+ * Risposte che la guida ha già sentito in chat e passa al modulo, già selezionate.
+ * Il visitatore le vede e può cambiarle prima di inviare.
+ */
+export type Precompilati = {
+  budget?: number;
+  mutuo?: ValoreMutuo;
+  tempi?: ValoreTempi;
+  vendita?: "si" | "no";
+};
+
+/** Legge un budget scritto a mano ("450'000", "450.000", "450 000") come numero intero. */
+export function leggiBudget(testo: string): number | null {
+  const cifre = testo.replace(/[^\d]/g, "");
+  if (!cifre || cifre.length > 9) return null;
+  const n = Number(cifre);
+  // Sotto mille è quasi certamente un'abbreviazione ("450k", "1,2 mio"): meglio non indovinare.
+  return n >= 1000 ? n : null;
+}
+
 /** Dopo questi mesi i contatti vengono cancellati (job pianificato nel database). */
 export const CONSERVAZIONE_MESI = 12;
 
+/** Il testo del consenso viene salvato con il contatto, esattamente come mostrato. */
 export function testoConsenso(agenzia: string): string {
   return `Accetto che ${agenzia} usi questi dati solo per ricontattarmi su questo immobile. Posso chiederne la cancellazione in qualsiasi momento.`;
 }
