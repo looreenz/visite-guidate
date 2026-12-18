@@ -49,7 +49,7 @@ export default function NuovoImmobile() {
   return (
     <>
       <div className="text-sm text-stone-600">
-        <Link href="/pannello" className="underline">Immobili</Link> / Nuovo
+        <Link href="/pannello/immobili" className="underline">Immobili</Link> / Nuovo
       </div>
       <h1 className="text-2xl font-bold text-stone-900">Nuovo immobile</h1>
       <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>

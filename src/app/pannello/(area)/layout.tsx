@@ -23,7 +23,7 @@ const icona = {
 };
 
 /** Numero dei contatti ancora da richiamare, accanto alla voce del menu. */
-async function NuoviContatti() {
+async function NuoviContatti({ piccolo }: { piccolo?: boolean }) {
   const { supabase } = await agenteCorrente();
   const { count } = await supabase
     .from("lead")
@@ -32,7 +32,11 @@ async function NuoviContatti() {
   if (!count) return null;
   return (
     <span
-      className="ml-auto inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#0F5F5C] px-1.5 text-xs font-bold text-white"
+      className={
+        piccolo
+          ? "absolute top-0 left-1/2 ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#0F5F5C] px-1 text-[11px] font-bold text-white"
+          : "ml-auto inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#0F5F5C] px-1.5 text-xs font-bold text-white"
+      }
       aria-label={`${count} nuovi`}
     >
       {count}
@@ -64,55 +68,111 @@ async function Agenzia() {
   );
 }
 
+const VOCI = [
+  {
+    href: "/pannello",
+    nome: "Oggi",
+    icona: (
+      <>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+      </>
+    ),
+  },
+  {
+    href: "/pannello/immobili",
+    nome: "Immobili",
+    icona: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  },
+  {
+    href: "/pannello/contatti",
+    nome: "Contatti",
+    icona: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+  },
+  {
+    href: "/pannello/agenti",
+    nome: "Agenti",
+    icona: (
+      <>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" />
+      </>
+    ),
+  },
+];
+
+function BottoneEsci({ className }: { className: string }) {
+  return (
+    <form action={esci}>
+      <button type="submit" className={className}>
+        <svg {...icona}>
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+        </svg>
+        Esci
+      </button>
+    </form>
+  );
+}
+
 export default function LayoutPannello({ children }: LayoutProps<"/pannello">) {
   return (
     <div className="flex min-h-dvh flex-col bg-stone-100 md:flex-row">
-      <nav
-        aria-label="Pannello"
-        className="flex flex-wrap items-center gap-1 border-b border-stone-200 px-3 py-3 md:sticky md:top-0 md:h-dvh md:w-60 md:flex-col md:flex-nowrap md:items-stretch md:border-r md:border-b-0 md:px-4 md:py-6"
-      >
-        <div className="flex min-h-11 w-full items-center gap-2.5 px-2 md:mb-4">
+      {/* Telefono: in alto agenzia ed Esci, in basso le voci del menu. */}
+      <header className="flex items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3 md:hidden">
+        <div className="flex min-w-0 items-center gap-2.5">
           <Suspense fallback={<span className="text-sm text-stone-500">…</span>}>
             <Agenzia />
           </Suspense>
         </div>
-        <VoceMenu href="/pannello">
-          <svg {...icona}>
-            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
-          </svg>
-          Immobili
-        </VoceMenu>
-        <VoceMenu href="/pannello/contatti">
-          <svg {...icona}>
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
-          Contatti
-          <Suspense fallback={null}>
-            <NuoviContatti />
-          </Suspense>
-        </VoceMenu>
-        <VoceMenu href="/pannello/agenti">
-          <svg {...icona}>
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" />
-          </svg>
-          Agenti
-        </VoceMenu>
-        <form action={esci} className="md:mt-auto">
-          <button
-            type="submit"
-            className="flex h-11 w-full items-center gap-2.5 rounded-xl px-3 text-sm font-semibold text-stone-700 hover:bg-stone-200/60"
-          >
-            <svg {...icona}>
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+        <BottoneEsci className="flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-stone-700 hover:bg-stone-100" />
+      </header>
+      <nav
+        aria-label="Pannello"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-stone-200 bg-white px-1 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
+      >
+        {VOCI.map((v) => (
+          <VoceMenu key={v.href} href={v.href} basso>
+            <svg {...icona} width={22} height={22}>
+              {v.icona}
             </svg>
-            Esci
-          </button>
-        </form>
+            {v.nome}
+            {v.href === "/pannello/contatti" && (
+              <Suspense fallback={null}>
+                <NuoviContatti piccolo />
+              </Suspense>
+            )}
+          </VoceMenu>
+        ))}
       </nav>
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-10">
-        <div className="mx-auto flex max-w-5xl flex-col gap-6">{children}</div>
+
+      {/* Computer: menu a sinistra. */}
+      <nav
+        aria-label="Pannello"
+        className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 border-r border-stone-200 bg-white px-4 py-6 md:flex"
+      >
+        <div className="mb-5 flex min-h-11 w-full items-center gap-2.5 px-2">
+          <Suspense fallback={<span className="text-sm text-stone-500">…</span>}>
+            <Agenzia />
+          </Suspense>
+        </div>
+        {VOCI.map((v) => (
+          <VoceMenu key={v.href} href={v.href}>
+            <svg {...icona}>{v.icona}</svg>
+            {v.nome}
+            {v.href === "/pannello/contatti" && (
+              <Suspense fallback={null}>
+                <NuoviContatti />
+              </Suspense>
+            )}
+          </VoceMenu>
+        ))}
+        <div className="mt-auto border-t border-stone-200 pt-3">
+          <BottoneEsci className="flex h-11 w-full items-center gap-2.5 rounded-xl px-3 text-[15px] font-medium text-stone-700 hover:bg-stone-100" />
+        </div>
+      </nav>
+      <main className="min-w-0 flex-1 px-4 pt-6 pb-28 md:px-10 md:py-10">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6">{children}</div>
       </main>
     </div>
   );
