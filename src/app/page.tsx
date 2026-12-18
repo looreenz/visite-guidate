@@ -3,6 +3,7 @@ import { Space_Grotesk } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { ModuloProva } from "@/components/landing/ModuloProva";
+import { QrCode, ScenaContatti, ScenaDati, ScenaQr } from "@/components/landing/Scene";
 
 const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-grotesk" });
 
@@ -37,16 +38,19 @@ const PASSI = [
     etichetta: "01 — QR",
     titolo: "Un QR per ogni immobile",
     testo: "Cartello per la vetrina o per la casa, link per gli annunci, un QR per ogni stanza. Tutto dal pannello.",
+    scena: <ScenaQr />,
   },
   {
     etichetta: "02 — Dati verificati",
     titolo: "Non inventa niente",
     testo: "Risponde solo con la scheda che approvi tu. Se non sa una cosa lo dice, e la domanda arriva a te.",
+    scena: <ScenaDati />,
   },
   {
     etichetta: "03 — Contatti",
     titolo: "Arrivano nel pannello",
     testo: "Nome e recapito e, se il compratore li indica, budget, mutuo e tempi. L'agente riceve subito un'email.",
+    scena: <ScenaContatti />,
   },
 ];
 
@@ -145,12 +149,7 @@ export default function Landing() {
               role="img"
               aria-label="Codice QR del cartello"
             >
-              <svg viewBox="0 0 21 21" width="96" height="96" aria-hidden="true">
-                <path
-                  fill="#0B1716"
-                  d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zM15 1v5h5V1zM16 2h3v3h-3zM0 14h7v7H0zM1 15v5h5v-5zM2 16h3v3H2zM9 0h2v2H9zM9 4h3v2H9zM8 8h3v3H8zM13 9h2v2h-2zM17 8h4v2h-4zM9 13h2v3H9zM12 12h3v2h-3zM16 13h2v2h-2zM13 16h2v5h-2zM17 17h4v2h-4zM19 13h2v2h-2zM8 18h3v3H8zM0 9h3v2H0zM4 8h2v4H4z"
-                />
-              </svg>
+              <QrCode />
               <span className="lp-scan absolute inset-x-1.5 h-0.5 bg-[#7FE3D1] shadow-[0_0_12px_#7FE3D1]" />
             </div>
           </div>
@@ -172,8 +171,9 @@ export default function Landing() {
           <h2 className={`${titolo} text-[40px] font-bold tracking-[-0.03em] sm:text-5xl`}>Come funziona</h2>
           <ol className="grid gap-5 md:grid-cols-3">
             {PASSI.map((p) => (
-              <li key={p.titolo} className="flex flex-col gap-3 rounded-[20px] border border-[#DCE5E2] bg-white p-7">
-                <span className={`${titolo} font-bold text-[#0F5F5C]`}>{p.etichetta}</span>
+              <li key={p.titolo} className="flex flex-col gap-3 rounded-[20px] border border-[#DCE5E2] bg-white p-5 sm:p-6">
+                {p.scena}
+                <span className={`${titolo} mt-2 font-bold text-[#0F5F5C]`}>{p.etichetta}</span>
                 <h3 className="text-[22px] font-semibold">{p.titolo}</h3>
                 <p className="leading-relaxed text-[#4B5E5A]">{p.testo}</p>
               </li>
