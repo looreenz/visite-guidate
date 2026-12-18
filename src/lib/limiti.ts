@@ -62,6 +62,8 @@ const LIMITI = {
   // Login del pannello: richieste di link per visitatore e per indirizzo email.
   accessoIp: limite("accesso:ip", 10, "15 m"),
   accessoEmail: limite("accesso:email", 3, "15 m"),
+  // Modulo "Voglio provarlo" della pagina per le agenzie.
+  provaIp: limite("prova:ip", 5, "1 h"),
 };
 
 export type NomeLimite = keyof typeof LIMITI;

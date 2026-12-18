@@ -33,3 +33,40 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background-color: var(--color-stone-400);
 }
+
+/* Animazioni della pagina per le agenzie (/). Con "riduci movimento" restano ferme nello stato finale. */
+@keyframes lp-entra {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+}
+@keyframes lp-scorri {
+  to { transform: translateX(-50%); }
+}
+@keyframes lp-scan {
+  0%, 100% { top: 10%; }
+  50% { top: 82%; }
+}
+@keyframes lp-alone {
+  50% { opacity: 0.55; transform: scale(1.08); }
+}
+.lp-entra { animation: lp-entra 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.lp-nastro { animation: lp-scorri 40s linear infinite; }
+.lp-scan { animation: lp-scan 2.4s ease-in-out infinite; }
+.lp-alone { animation: lp-alone 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-entra, .lp-nastro, .lp-scan, .lp-alone { animation: none; }
+}
+
+/* Scene in loop delle card «Come funziona»: ogni pezzo compare al suo turno e sparisce a fine giro.
+   Senza animazione (riduci movimento) resta visibile tutto, cioè la scena finale. */
+@keyframes lp-f1 { 0%, 8% { opacity: 0; transform: translateY(8px); } 14%, 90% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@keyframes lp-f2 { 0%, 26% { opacity: 0; transform: translateY(8px); } 32%, 90% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@keyframes lp-f3 { 0%, 44% { opacity: 0; transform: translateY(8px); } 50%, 90% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@keyframes lp-f4 { 0%, 62% { opacity: 0; transform: translateY(8px); } 68%, 90% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@keyframes lp-spunta { 0%, 20% { stroke-dashoffset: 12; } 30%, 100% { stroke-dashoffset: 0; } }
+.lp-f1 { animation: lp-f1 7s ease-out infinite; }
+.lp-f2 { animation: lp-f2 7s ease-out infinite; }
+.lp-f3 { animation: lp-f3 7s ease-out infinite; }
+.lp-f4 { animation: lp-f4 7s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-f1, .lp-f2, .lp-f3, .lp-f4 { animation: none; }
+}
