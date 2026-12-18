@@ -103,5 +103,8 @@ values
    '{"it": "Il soggiorno con la porta a vetri sulla terrazza"}', 2, false),
   ('00000000-0000-4000-8000-000000000205', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001',
    '00000000-0000-4000-8000-000000000105', '/immobili/casa-demo/camera-principale.jpg',
-   '{"it": "La camera principale con la cabina armadio e il bagno privato"}', 5, false)
+   '{"it": "La camera principale con la cabina armadio e il bagno privato"}', 5, false),
+  ('00000000-0000-4000-8000-000000000206', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000001',
+   '00000000-0000-4000-8000-000000000104', '/immobili/casa-demo/terrazza.jpg',
+   '{"it": "La terrazza con la pergola, vista dal soggiorno"}', 4, false)
 on conflict (id) do nothing;
