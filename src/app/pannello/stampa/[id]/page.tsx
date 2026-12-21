@@ -3,9 +3,16 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BottoneStampa } from "@/components/pannello/BottoneStampa";
 import { stileBottone } from "@/components/pannello/stili";
+import { testiFogli, type TestiFogli } from "@/lib/i18n/fogli";
+import { linguaO } from "@/lib/i18n/lingue";
+import type { TestiPannello } from "@/lib/i18n/pannello";
 import { datiCondivisione, qrSvg } from "@/lib/pannello/condivisione";
+import { pannelloIn } from "@/lib/pannello/lingua";
 
-export const metadata = { title: "Foglio da stampare · Pannello", robots: { index: false } };
+export async function generateMetadata() {
+  const { t } = await pannelloIn();
+  return { title: t.stampa.metaTitolo, robots: { index: false } };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -22,10 +29,18 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
   const da = typeof q.da === "string" ? q.da : null;
   const chiave = q.formato === "a5" ? "a5" : "a4";
   const f = FORMATI[chiave];
+  // I testi del foglio sono per i compratori, nella lingua scelta; i comandi sopra, in quella del pannello.
+  const { t: tp, lingua: linguaPannello } = await pannelloIn();
+  const lingua = typeof q.lingua === "string" ? linguaO(q.lingua) : linguaPannello;
+  const tf = testiFogli(lingua);
+  const t = tp.stampa;
+  const parametri = `${da ? `&da=${encodeURIComponent(da)}` : ""}&lingua=${lingua}`;
 
-  const dati = await datiCondivisione(id, da);
+  const dati = await datiCondivisione(id, da, lingua);
   if (!dati) notFound();
-  if (q.tipo === "stanze") return <CartelliStanze id={id} da={da} a4={chiave === "a4"} dati={dati} />;
+  if (q.tipo === "stanze") {
+    return <CartelliStanze id={id} parametri={parametri} a4={chiave === "a4"} dati={dati} t={t} tf={tf} lingua={lingua} />;
+  }
   const svg = await qrSvg(dati.link);
   const linkLeggibile = dati.link.replace(/^https?:\/\//, "");
   const mm = (n: number) => `${n}mm`;
@@ -36,25 +51,26 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3 print:hidden">
         <div className="flex flex-col">
-          <span className="font-semibold text-stone-900">Foglio {f.pagina} · {dati.titolo}</span>
+          <span className="font-semibold text-stone-900">{t.foglio(f.pagina, dati.titolo)}</span>
           <span className="text-sm text-stone-600">
-            Nella finestra di stampa scegli il formato {f.pagina}, scala 100% e nessun margine.
-            {!dati.online && " Attenzione: l'immobile non è online, il link non funziona ancora."}
+            {t.istruzioni(f.pagina)}
+            {!dati.online && t.nonOnline}
           </span>
         </div>
         <div className="flex gap-2">
           <Link
-            href={`/pannello/stampa/${id}?formato=${chiave === "a4" ? "a5" : "a4"}${da ? `&da=${encodeURIComponent(da)}` : ""}`}
+            href={`/pannello/stampa/${id}?formato=${chiave === "a4" ? "a5" : "a4"}${parametri}`}
             className={stileBottone("secondario")}
           >
-            Passa ad {chiave === "a4" ? "A5" : "A4"}
+            {t.passaA(chiave === "a4" ? "A5" : "A4")}
           </Link>
-          <BottoneStampa />
+          <BottoneStampa etichetta={t.stampa} />
         </div>
       </div>
 
       <div className="flex justify-center bg-stone-200 py-8 print:block print:bg-white print:p-0">
         <article
+          lang={lingua}
           className="flex flex-col items-center justify-between bg-white text-center text-stone-900 shadow-lg print:shadow-none"
           style={{ width: mm(f.larghezza), height: mm(f.altezza), padding: mm(f.margine), breakAfter: "avoid" }}
         >
@@ -68,7 +84,7 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
               </span>
             )}
             <h1 className="leading-tight font-bold" style={{ fontSize: mm(f.titolo) }}>
-              Visita guidata
+              {tf.visitaGuidata}
             </h1>
             <p className="leading-snug text-stone-700" style={{ fontSize: mm(f.testo) }}>
               {dati.titolo}
@@ -79,7 +95,7 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
 
           <div
             role="img"
-            aria-label={`QR code per ${linkLeggibile}`}
+            aria-label={tf.qrPer(linkLeggibile)}
             style={{ width: mm(f.qr), height: mm(f.qr) }}
             className="[&>svg]:h-full [&>svg]:w-full"
             dangerouslySetInnerHTML={{ __html: svg }}
@@ -87,16 +103,16 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
 
           <footer className="flex w-full flex-col items-center" style={{ gap: mm(f.testo * 0.5) }}>
             <p className="leading-snug font-semibold" style={{ fontSize: mm(f.testo * 1.15) }}>
-              Inquadra il codice con la fotocamera del telefono
+              {tf.inquadra}
             </p>
             <p className="leading-snug text-stone-700" style={{ fontSize: mm(f.testo * 0.85) }}>
-              Foto stanza per stanza e una guida che risponde alle tue domande sulla casa, a qualsiasi ora.
+              {tf.spiega}
             </p>
             <p className="font-mono break-all text-stone-600" style={{ fontSize: mm(f.testo * 0.7) }}>
               {linkLeggibile}
             </p>
             <p className="text-stone-700" style={{ fontSize: mm(f.testo * 0.8) }}>
-              Ti segue {dati.agente}
+              {tf.tiSegue(dati.agente)}
             </p>
           </footer>
         </article>
@@ -108,7 +124,7 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
 type Dati = NonNullable<Awaited<ReturnType<typeof datiCondivisione>>>;
 
 /** Cartello A5 di una stanza: misure in mm per un A5 (148 × 210), scalate per stare in 4 su un A4. */
-async function Cartello({ dati, indice, scala }: { dati: Dati; indice: number; scala: number }) {
+async function Cartello({ dati, indice, scala, tf }: { dati: Dati; indice: number; scala: number; tf: TestiFogli }) {
   const stanza = dati.stanze[indice];
   const svg = await qrSvg(stanza.link);
   const mm = (n: number) => `${n * scala}mm`;
@@ -128,13 +144,13 @@ async function Cartello({ dati, indice, scala }: { dati: Dati; indice: number; s
           </span>
         )}
         <span className="font-semibold text-stone-700" style={{ fontSize: mm(3.4) }}>
-          {dati.titolo} · Stanza {indice + 1} di {dati.stanze.length}
+          {dati.titolo} · {tf.stanzaDi(indice + 1, dati.stanze.length)}
         </span>
       </header>
       <div className="flex flex-1 flex-col items-center justify-center" style={{ gap: mm(4), padding: `0 ${mm(11)}` }}>
         <div className="flex flex-col items-center">
           <span className="font-semibold tracking-[0.06em] text-[#0F5F5C] uppercase" style={{ fontSize: mm(4) }}>
-            Sei in
+            {tf.seiIn}
           </span>
           <h1 className="leading-[1.05] font-extrabold tracking-tight" style={{ fontSize: mm(stanza.nome.length > 12 ? 11 : 15) }}>
             {stanza.nome}
@@ -142,16 +158,16 @@ async function Cartello({ dati, indice, scala }: { dati: Dati; indice: number; s
         </div>
         <div
           role="img"
-          aria-label={`QR code per ${leggibile}`}
+          aria-label={tf.qrPer(leggibile)}
           className="rounded-[5mm] border-[0.8mm] border-[#0F5F5C] [&>svg]:h-full [&>svg]:w-full"
           style={{ width: mm(70), height: mm(70), padding: mm(3) }}
           dangerouslySetInnerHTML={{ __html: svg }}
         />
         <p className="font-bold" style={{ fontSize: mm(5.6) }}>
-          Inquadra con la fotocamera
+          {tf.inquadraBreve}
         </p>
         <p className="text-stone-700" style={{ fontSize: mm(3.4) }}>
-          Foto e racconto della stanza · Fai domande · Fatti richiamare
+          {tf.cosaTrovi}
         </p>
       </div>
       <footer
@@ -159,11 +175,11 @@ async function Cartello({ dati, indice, scala }: { dati: Dati; indice: number; s
         style={{ height: mm(24), padding: `0 ${mm(11)}`, gap: mm(4) }}
       >
         <span className="flex flex-col leading-snug">
-          <span className="font-bold" style={{ fontSize: mm(3.6) }}>Assistente AI di {dati.agenzia}</span>
-          <span style={{ fontSize: mm(2.8) }}>Risponde solo con i dati verificati dall&apos;agenzia</span>
+          <span className="font-bold" style={{ fontSize: mm(3.6) }}>{tf.assistente(dati.agenzia)}</span>
+          <span style={{ fontSize: mm(2.8) }}>{tf.soloDati}</span>
         </span>
         <span className="text-right break-all" style={{ fontSize: mm(2.6), maxWidth: mm(55) }}>
-          Senza fotocamera?
+          {tf.senzaFotocamera}
           <br />
           {leggibile}
         </span>
@@ -173,7 +189,23 @@ async function Cartello({ dati, indice, scala }: { dati: Dati; indice: number; s
 }
 
 /** Un cartello per ogni stanza approvata: uno per foglio A5, o 4 per foglio A4 (da tagliare). */
-function CartelliStanze({ id, da, a4, dati }: { id: string; da: string | null; a4: boolean; dati: Dati }) {
+function CartelliStanze({
+  id,
+  parametri,
+  a4,
+  dati,
+  t,
+  tf,
+  lingua,
+}: {
+  id: string;
+  parametri: string;
+  a4: boolean;
+  dati: Dati;
+  t: TestiPannello["stampa"];
+  tf: TestiFogli;
+  lingua: string;
+}) {
   const pagina = a4 ? "A4" : "A5";
   const fogli: number[][] = [];
   const perFoglio = a4 ? 4 : 1;
@@ -182,7 +214,6 @@ function CartelliStanze({ id, da, a4, dati }: { id: string; da: string | null; a
   }
   // In 4 per A4 ogni cartello è un A6 (105 × 148,5 mm): l'A5 scalato.
   const scala = a4 ? Math.min(105 / 148, 148.5 / 210) : 1;
-  const qda = da ? `&da=${encodeURIComponent(da)}` : "";
 
   return (
     <>
@@ -190,26 +221,26 @@ function CartelliStanze({ id, da, a4, dati }: { id: string; da: string | null; a
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3 print:hidden">
         <div className="flex flex-col">
           <span className="font-semibold text-stone-900">
-            Cartelli per stanza · {dati.titolo} · {dati.stanze.length} stanze, {fogli.length} {fogli.length === 1 ? "foglio" : "fogli"} {pagina}
+            {t.cartelli(dati.titolo, dati.stanze.length, fogli.length, pagina)}
           </span>
           <span className="text-sm text-stone-600">
-            Nella finestra di stampa scegli il formato {pagina}, scala 100% e nessun margine.
-            {a4 && " Poi taglia lungo le linee tratteggiate."}
-            {!dati.online && " Attenzione: l'immobile non è online, i link non funzionano ancora."}
+            {t.istruzioni(pagina)}
+            {a4 && t.taglia}
+            {!dati.online && t.nonOnlineLink}
           </span>
         </div>
         <div className="flex gap-2">
-          <Link href={`/pannello/stampa/${id}?tipo=stanze&formato=${a4 ? "a5" : "a4"}${qda}`} className={stileBottone("secondario")}>
-            {a4 ? "Uno per A5" : "4 per A4"}
+          <Link href={`/pannello/stampa/${id}?tipo=stanze&formato=${a4 ? "a5" : "a4"}${parametri}`} className={stileBottone("secondario")}>
+            {a4 ? t.unoPerA5 : t.quattroPerA4}
           </Link>
-          <BottoneStampa />
+          <BottoneStampa etichetta={t.stampa} />
         </div>
       </div>
 
       {dati.stanze.length === 0 ? (
-        <p className="p-8 text-center text-stone-600">Nessuna stanza approvata: approva il testo delle stanze per avere i cartelli.</p>
+        <p className="p-8 text-center text-stone-600">{t.nessunaStanza}</p>
       ) : (
-        <div className="flex flex-col items-center gap-8 bg-stone-200 py-8 print:block print:bg-white print:p-0">
+        <div lang={lingua} className="flex flex-col items-center gap-8 bg-stone-200 py-8 print:block print:bg-white print:p-0">
           {fogli.map((foglio, n) => (
             <div
               key={n}
@@ -222,7 +253,7 @@ function CartelliStanze({ id, da, a4, dati }: { id: string; da: string | null; a
             >
               {foglio.map((i) => (
                 <div key={i} className={a4 ? "flex items-center justify-center overflow-hidden outline-[0.2mm] outline-stone-300 outline-dashed" : ""}>
-                  <Cartello dati={dati} indice={i} scala={scala} />
+                  <Cartello dati={dati} indice={i} scala={scala} tf={tf} />
                 </div>
               ))}
             </div>
@@ -233,9 +264,10 @@ function CartelliStanze({ id, da, a4, dati }: { id: string; da: string | null; a
   );
 }
 
-export default function PaginaStampa(props: PageProps<"/pannello/stampa/[id]">) {
+export default async function PaginaStampa(props: PageProps<"/pannello/stampa/[id]">) {
+  const { t } = await pannelloIn();
   return (
-    <Suspense fallback={<p className="p-6 text-stone-500">Caricamento…</p>}>
+    <Suspense fallback={<p className="p-6 text-stone-500">{t.comune.caricamento}</p>}>
       <Foglio {...props} />
     </Suspense>
   );

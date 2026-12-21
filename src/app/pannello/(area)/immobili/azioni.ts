@@ -5,6 +5,7 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { campo, errore, fatto, type Esito } from "@/lib/pannello/esito";
+import { pannelloIn } from "@/lib/pannello/lingua";
 import {
   FORMATO_SLUG,
   conElenco,
@@ -55,23 +56,19 @@ function senzaTraduzioni(valore: Json | null | undefined): boolean {
   return LINGUE_TRADOTTE.some((l) => valore[l] === undefined);
 }
 
-/** Da aggiungere al messaggio quando l'AI non ha tradotto: la pagina mostra l'italiano. */
-const SENZA_TRADUZIONE =
-  " La traduzione in spagnolo e inglese non è riuscita: chi visita in quelle lingue vede l'italiano. Riprova con «Traduci ora».";
-/** Lo stesso per titolo, domande e didascalie, che si traducono a ogni salvataggio se mancano. */
-const SENZA_TRADUZIONE_RISALVA =
-  " La traduzione in spagnolo e inglese non è riuscita: chi visita in quelle lingue vede l'italiano. Per riprovare salva di nuovo.";
 
 // --- Immobile ---------------------------------------------------------------------------
 
 export async function creaImmobile(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase, agente } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const titolo = campo(fd, "titolo");
   const localita = campo(fd, "localita");
   const agenteId = campo(fd, "agente") || agente.id;
-  if (!titolo) return errore("Scrivi un titolo, per esempio «Appartamento con terrazza».");
-  if (!localita) return errore("Scrivi la località.");
-  if (titolo.length > 120 || localita.length > 80) return errore("Titolo o località troppo lunghi.");
+  if (!titolo) return errore(m.scriviTitolo);
+  if (!localita) return errore(m.scriviLocalita);
+  if (titolo.length > 120 || localita.length > 80) return errore(m.troppoLunghi);
 
   // Lo slug pubblico non è visibile qui da un'altra agenzia (RLS): l'indice unico decide.
   const base = slugDa(titolo, localita) || "immobile";
@@ -96,36 +93,39 @@ export async function creaImmobile(_prima: Esito, fd: FormData): Promise<Esito> 
     }
     if (error) {
       console.error("[pannello] nuovo immobile:", error.message);
-      return errore("Non è stato possibile creare l'immobile.");
+      return errore(m.nonCreato);
     }
     id = data.id;
   }
-  if (!id) return errore("Non è stato possibile creare l'immobile.");
+  if (!id) return errore(m.nonCreato);
   redirect(`/pannello/immobili/${id}`);
 }
 
 export async function salvaImmobile(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
+  const c = tp.comune;
   const id = campo(fd, "id");
   const titolo = campo(fd, "titolo");
   const localita = campo(fd, "localita");
-  if (!titolo || !localita) return errore("Titolo e località servono.");
+  if (!titolo || !localita) return errore(m.titoloLocalita);
 
   const { data: prima, error: e1 } = await supabase
     .from("property")
     .select("slug, status, title, suggested_questions")
     .eq("id", id)
     .single();
-  if (e1) return errore("Immobile non trovato.");
+  if (e1) return errore(m.immobileNonTrovato);
 
   let slug = prima.slug;
   const nuovoSlug = campo(fd, "slug");
   if (fd.has("slug") && nuovoSlug !== prima.slug) {
     if (prima.status === "online") {
-      return errore("L'indirizzo della pagina non si cambia mentre è online: i QR stampati smetterebbero di funzionare.");
+      return errore(m.slugOnline);
     }
     if (!FORMATO_SLUG.test(nuovoSlug) || nuovoSlug.length > 60) {
-      return errore("Indirizzo della pagina: solo lettere minuscole, numeri e trattini.");
+      return errore(m.slugFormato);
     }
     slug = nuovoSlug;
   }
@@ -155,22 +155,25 @@ export async function salvaImmobile(_prima: Esito, fd: FormData): Promise<Esito>
       suggested_questions,
     })
     .eq("id", id);
-  if (error?.code === GIA_USATO) return errore("Questo indirizzo della pagina è già usato.");
+  if (error?.code === GIA_USATO) return errore(m.slugUsato);
   if (error) {
     console.error("[pannello] salva immobile:", error.message);
-    return errore("Non salvato, riprova.");
+    return errore(m.nonSalvato);
   }
   if (prima.slug) updateTag(`immobile:${prima.slug}`);
   if (slug && slug !== prima.slug) updateTag(`immobile:${slug}`);
   refresh();
-  return tradotto ? fatto() : fatto(`Salvato.${SENZA_TRADUZIONE_RISALVA}`);
+  return tradotto ? fatto(c.salvato) : fatto(`${m.salvatoPunto}${m.senzaTraduzioneRisalva}`);
 }
 
 export async function cambiaStato(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
+  const c = tp.comune;
   const id = campo(fd, "id");
   const stato = campo(fd, "stato");
-  if (stato !== "online" && stato !== "draft" && stato !== "sold") return errore("Stato non valido.");
+  if (stato !== "online" && stato !== "draft" && stato !== "sold") return errore(m.statoNonValido);
 
   if (stato === "online") {
     const { data } = await supabase
@@ -178,36 +181,38 @@ export async function cambiaStato(_prima: Esito, fd: FormData): Promise<Esito> {
       .select("slug, fact_sheet (verified_at)")
       .eq("id", id)
       .single();
-    if (!data?.slug) return errore("Manca l'indirizzo della pagina.");
+    if (!data?.slug) return errore(m.mancaSlug);
     if (!uno(data.fact_sheet)?.verified_at) {
-      return errore("Prima conferma la scheda dati: senza verifica la pagina non va online.");
+      return errore(m.primaConferma);
     }
   }
   const { error } = await supabase.from("property").update({ status: stato }).eq("id", id);
-  if (error) return errore("Non salvato, riprova.");
+  if (error) return errore(m.nonSalvato);
   await aggiornaPagina(supabase, id);
   refresh();
-  return fatto(stato === "online" ? "Pubblicato" : "Salvato");
+  return fatto(stato === "online" ? m.pubblicato : c.salvato);
 }
 
 export async function eliminaImmobile(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const id = campo(fd, "id");
   const { data } = await supabase
     .from("property")
     .select("status, photo (storage_path), lead (count)")
     .eq("id", id)
     .single();
-  if (!data) return errore("Immobile non trovato.");
-  if (data.status === "online") return errore("Prima togli l'immobile da online.");
+  if (!data) return errore(m.immobileNonTrovato);
+  if (data.status === "online") return errore(m.primaTogliOnline);
   if ((data.lead[0]?.count ?? 0) > 0) {
-    return errore("Ha già dei contatti: segnalo come venduto invece di eliminarlo.");
+    return errore(m.haContatti);
   }
 
   const file = data.photo.map((f) => f.storage_path).filter((p) => !p.startsWith("/"));
   if (file.length > 0) await supabase.storage.from(BUCKET_FOTO).remove(file);
   const { error } = await supabase.from("property").delete().eq("id", id);
-  if (error) return errore("Non eliminato, riprova.");
+  if (error) return errore(m.nonEliminato);
   redirect("/pannello/immobili");
 }
 
@@ -215,6 +220,8 @@ export async function eliminaImmobile(_prima: Esito, fd: FormData): Promise<Esit
 
 export async function salvaScheda(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase, agente } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const id = campo(fd, "id");
 
   const prezzo = numero(campo(fd, "prezzo"));
@@ -231,17 +238,17 @@ export async function salvaScheda(_prima: Esito, fd: FormData): Promise<Esito> {
   };
   const ascensore = campo(fd, "ascensore");
 
-  if (prezzo === null) return errore("Prezzo: scrivi solo il numero, per esempio 485000.");
-  if (campo(fd, "spese") && spese === null) return errore("Spese mensili: scrivi solo il numero.");
-  if (!superficie) return errore("Superficie: scrivi i m², per esempio 92.");
-  if (!locali || !Number.isInteger(locali)) return errore("Locali: un numero intero, per esempio 4.");
+  if (prezzo === null) return errore(m.prezzo);
+  if (campo(fd, "spese") && spese === null) return errore(m.spese);
+  if (!superficie) return errore(m.superficie);
+  if (!locali || !Number.isInteger(locali)) return errore(m.locali);
   if (campo(fd, "anno") && (anno === null || anno < 1000 || anno > 2100)) {
-    return errore("Anno di costruzione: quattro cifre, per esempio 1998.");
+    return errore(m.anno);
   }
   if (!testi.piano || !testi.classe || !testi.riscaldamento || !testi.disponibilita) {
-    return errore("Compila piano, classe energetica, riscaldamento e disponibilità.");
+    return errore(m.compilaTutto);
   }
-  if (ascensore !== "si" && ascensore !== "no") return errore("Indica se c'è l'ascensore.");
+  if (ascensore !== "si" && ascensore !== "no") return errore(m.ascensore);
 
   const { data: prima } = await supabase
     .from("fact_sheet")
@@ -271,7 +278,7 @@ export async function salvaScheda(_prima: Esito, fd: FormData): Promise<Esito> {
   );
   if (error) {
     console.error("[pannello] salva scheda:", error.message);
-    return errore("Non salvata: controlla i valori e riprova.");
+    return errore(m.schedaNonSalvata);
   }
   const { data: dopo } = await supabase
     .from("fact_sheet")
@@ -281,20 +288,22 @@ export async function salvaScheda(_prima: Esito, fd: FormData): Promise<Esito> {
   await aggiornaPagina(supabase, id);
   refresh();
   if (dopo && !dopo.verified_at && uno(dopo.property)?.status === "online") {
-    return fatto("Salvata. La pagina pubblica è sospesa finché non confermi di nuovo la scheda.");
+    return fatto(m.schedaSospesa);
   }
-  return fatto(dopo?.verified_at ? "Salvata, niente è cambiato." : "Salvata. Ora rileggila e conferma che è tutto corretto.");
+  return fatto(dopo?.verified_at ? m.schedaUguale : m.schedaRileggi);
 }
 
 export async function verificaScheda(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase, agente } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const id = campo(fd, "id");
   const { data: s } = await supabase
     .from("fact_sheet")
     .select("floor, heating, availability, notes")
     .eq("property_id", id)
     .maybeSingle();
-  if (!s) return errore("Prima salva la scheda dati.");
+  if (!s) return errore(m.primaSalvaScheda);
 
   // Con la verifica arrivano anche le traduzioni dei testi della scheda, se mancano (un
   // testo italiano cambiato perde le sue): quelle già fatte o corrette restano.
@@ -321,11 +330,11 @@ export async function verificaScheda(_prima: Esito, fd: FormData): Promise<Esito
     })
     .eq("property_id", id)
     .select("id");
-  if (error || !data?.length) return errore("Prima salva la scheda dati.");
+  if (error || !data?.length) return errore(m.primaSalvaScheda);
   await aggiornaPagina(supabase, id);
   refresh();
-  if (!daTradurre) return fatto("Scheda verificata");
-  return fatto(t ? "Scheda verificata e tradotta" : `Scheda verificata.${SENZA_TRADUZIONE}`);
+  if (!daTradurre) return fatto(m.verificata);
+  return fatto(t ? m.verificataTradotta : `Scheda verificata.${m.senzaTraduzione}`);
 }
 
 // --- Presentazione ---------------------------------------------------------------------
@@ -338,15 +347,17 @@ const MAX_PRESENTAZIONE = 1500;
  */
 export async function bozzaPresentazione(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const id = campo(fd, "id");
   const { data: p } = await supabase
     .from("property")
     .select("title, locality, overview, fact_sheet (*), room (name, story, position, approved_at)")
     .eq("id", id)
     .maybeSingle();
-  if (!p) return errore("Immobile non trovato.");
+  if (!p) return errore(m.immobileNonTrovato);
   const s = uno(p.fact_sheet);
-  if (!s) return errore("Prima compila e salva la scheda dati: la bozza parte da lì.");
+  if (!s) return errore(m.primaCompila);
 
   const { system, prompt } = promptPresentazione({
     titolo: testo(p.title),
@@ -388,33 +399,36 @@ export async function bozzaPresentazione(_prima: Esito, fd: FormData): Promise<E
     bozza = text.trim().slice(0, MAX_PRESENTAZIONE);
   } catch (e) {
     console.error("[pannello] bozza presentazione:", e instanceof Error ? e.message : e);
-    return errore("L'AI non ha risposto, riprova tra poco.");
+    return errore(m.aiNonRisponde);
   }
-  if (!bozza) return errore("L'AI non ha scritto niente, riprova.");
+  if (!bozza) return errore(m.aiVuota);
 
   const { error } = await supabase
     .from("property")
     .update({ overview: conTesto(p.overview, bozza), overview_approved_at: null })
     .eq("id", id);
-  if (error) return errore("Bozza non salvata, riprova.");
+  if (error) return errore(m.bozzaNonSalvata);
   await aggiornaPagina(supabase, id);
   refresh();
-  return fatto("Bozza pronta: rileggila, correggila se serve e approvala.");
+  return fatto(m.bozzaPronta);
 }
 
 export async function salvaPresentazione(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
+  const c = tp.comune;
   const id = campo(fd, "id");
   const nuovo = campo(fd, "presentazione");
   if (nuovo.length > MAX_PRESENTAZIONE) {
-    return errore(`Testo troppo lungo (massimo ${MAX_PRESENTAZIONE} caratteri).`);
+    return errore(m.troppoLungo(MAX_PRESENTAZIONE));
   }
   const { data: prima } = await supabase
     .from("property")
     .select("overview, overview_approved_at")
     .eq("id", id)
     .single();
-  if (!prima) return errore("Immobile non trovato.");
+  if (!prima) return errore(m.immobileNonTrovato);
 
   const cambiato = nuovo !== testo(prima.overview);
   const { error } = await supabase
@@ -425,14 +439,16 @@ export async function salvaPresentazione(_prima: Esito, fd: FormData): Promise<E
       overview_approved_at: cambiato ? null : prima.overview_approved_at,
     })
     .eq("id", id);
-  if (error) return errore("Non salvata, riprova.");
+  if (error) return errore(m.nonSalvata);
   await aggiornaPagina(supabase, id);
   refresh();
-  return fatto(cambiato && prima.overview_approved_at ? "Salvata. Il testo è cambiato: va approvato di nuovo." : "Salvata");
+  return fatto(cambiato && prima.overview_approved_at ? m.daRiapprovare : c.salvata);
 }
 
 export async function approvaPresentazione(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const id = campo(fd, "id");
   const approva = campo(fd, "approva") === "si";
   let aggiorna: { overview_approved_at: string | null; overview?: { [k: string]: Json } } = {
@@ -442,7 +458,7 @@ export async function approvaPresentazione(_prima: Esito, fd: FormData): Promise
   if (approva) {
     const { data: p } = await supabase.from("property").select("overview").eq("id", id).single();
     const presentazione = testo(p?.overview);
-    if (!presentazione) return errore("Prima scrivi e salva la presentazione.");
+    if (!presentazione) return errore(m.primaPresentazione);
     aggiorna = { overview_approved_at: new Date().toISOString() };
     // Le traduzioni già fatte (o corrette nel pannello) restano finché l'italiano non cambia.
     if (senzaTraduzioni(p?.overview)) {
@@ -453,15 +469,15 @@ export async function approvaPresentazione(_prima: Esito, fd: FormData): Promise
   }
   const { error } = await supabase.from("property").update(aggiorna).eq("id", id);
   if (error) {
-    return errore(approva ? "Prima scrivi e salva la presentazione." : "Non salvato, riprova.");
+    return errore(approva ? m.primaPresentazione : m.nonSalvato);
   }
   await aggiornaPagina(supabase, id);
   refresh();
-  if (!approva) return fatto("Approvazione tolta");
+  if (!approva) return fatto(m.approvazioneTolta);
   return fatto(
     tradotto
-      ? "Approvata e tradotta: la guida apre con questa presentazione."
-      : `Approvata: la guida apre con questa presentazione.${SENZA_TRADUZIONE}`,
+      ? m.presApprovataTradotta
+      : `${m.presApprovata}${m.senzaTraduzione}`,
   );
 }
 
@@ -469,9 +485,11 @@ export async function approvaPresentazione(_prima: Esito, fd: FormData): Promise
 
 export async function aggiungiStanza(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase, agente } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const id = campo(fd, "id");
   const nome = campo(fd, "nome");
-  if (!nome || nome.length > 60) return errore("Scrivi il nome della stanza, per esempio «Cucina».");
+  if (!nome || nome.length > 60) return errore(m.nomeStanza);
 
   const { data: stanze } = await supabase.from("room").select("slug, position").eq("property_id", id);
   const usati = new Set((stanze ?? []).map((s) => s.slug));
@@ -487,26 +505,29 @@ export async function aggiungiStanza(_prima: Esito, fd: FormData): Promise<Esito
     position: posizione,
     name: { it: nome },
   });
-  if (error) return errore("Stanza non aggiunta, riprova.");
+  if (error) return errore(m.stanzaNonAggiunta);
   refresh();
-  return fatto("Stanza aggiunta");
+  return fatto(m.stanzaAggiunta);
 }
 
 export async function salvaStanza(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
+  const c = tp.comune;
   const id = campo(fd, "stanza");
   const nome = campo(fd, "nome");
   const racconto = campo(fd, "racconto");
   const posizione = numero(campo(fd, "posizione"));
-  if (!nome) return errore("La stanza ha bisogno di un nome.");
-  if (racconto.length > 2000) return errore("Testo troppo lungo (massimo 2000 caratteri).");
+  if (!nome) return errore(m.stanzaSenzaNome);
+  if (racconto.length > 2000) return errore(m.troppoLungo(2000));
 
   const { data: prima } = await supabase
     .from("room")
     .select("property_id, name, story, approved_at")
     .eq("id", id)
     .single();
-  if (!prima) return errore("Stanza non trovata.");
+  if (!prima) return errore(m.stanzaNonTrovata);
 
   const cambiato =
     nome !== (prima.name as Record<string, string>)?.it ||
@@ -521,14 +542,16 @@ export async function salvaStanza(_prima: Esito, fd: FormData): Promise<Esito> {
       approved_at: cambiato ? null : prima.approved_at,
     })
     .eq("id", id);
-  if (error) return errore("Non salvata, riprova.");
+  if (error) return errore(m.nonSalvata);
   await aggiornaPagina(supabase, prima.property_id);
   refresh();
-  return fatto(cambiato && prima.approved_at ? "Salvata. Il testo è cambiato: va approvato di nuovo." : "Salvata");
+  return fatto(cambiato && prima.approved_at ? m.daRiapprovare : c.salvata);
 }
 
 export async function approvaStanza(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const id = campo(fd, "stanza");
   const approva = campo(fd, "approva") === "si";
   let aggiorna: { approved_at: string | null; name?: { [k: string]: Json }; story?: { [k: string]: Json } } = {
@@ -539,7 +562,7 @@ export async function approvaStanza(_prima: Esito, fd: FormData): Promise<Esito>
     const { data: r } = await supabase.from("room").select("name, story").eq("id", id).single();
     const nome = testo(r?.name);
     const racconto = testo(r?.story);
-    if (!racconto) return errore("Prima scrivi e salva il testo della stanza.");
+    if (!racconto) return errore(m.primaTestoStanza);
     aggiorna = { approved_at: new Date().toISOString() };
     // Le traduzioni già fatte (o corrette nel pannello) restano finché l'italiano non cambia.
     if (senzaTraduzioni(r?.name) || senzaTraduzioni(r?.story)) {
@@ -558,22 +581,24 @@ export async function approvaStanza(_prima: Esito, fd: FormData): Promise<Esito>
     .select("property_id")
     .single();
   if (error) {
-    return errore(approva ? "Prima scrivi e salva il testo della stanza." : "Non salvato, riprova.");
+    return errore(approva ? m.primaTestoStanza : m.nonSalvato);
   }
   await aggiornaPagina(supabase, data.property_id);
   refresh();
-  if (!approva) return fatto("Approvazione tolta");
-  return fatto(tradotto ? "Approvata e tradotta" : `Approvata.${SENZA_TRADUZIONE}`);
+  if (!approva) return fatto(m.approvazioneTolta);
+  return fatto(tradotto ? m.approvataTradotta : `Approvata.${m.senzaTraduzione}`);
 }
 
 export async function eliminaStanza(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const id = campo(fd, "stanza");
   const { data, error } = await supabase.from("room").delete().eq("id", id).select("property_id").single();
-  if (error) return errore("Non eliminata, riprova.");
+  if (error) return errore(m.nonEliminata);
   await aggiornaPagina(supabase, data.property_id);
   refresh();
-  return fatto("Eliminata");
+  return fatto(m.eliminata);
 }
 
 // --- Foto -------------------------------------------------------------------------------
@@ -594,16 +619,18 @@ export async function preparaFoto(
   tipo: string,
 ): Promise<{ percorso: string; url: string } | { errore: string }> {
   const { supabase, agente } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const estensione = ESTENSIONI[tipo];
-  if (!estensione) return { errore: "Formato non supportato: usa JPG, PNG o WebP." };
+  if (!estensione) return { errore: m.formatoFoto };
   const { data: immobile } = await supabase.from("property").select("id").eq("id", propertyId).maybeSingle();
-  if (!immobile) return { errore: "Immobile non trovato." };
+  if (!immobile) return { errore: m.immobileNonTrovato };
 
   const percorso = `${agente.agenziaId}/${propertyId}/${crypto.randomUUID()}.${estensione}`;
   const { data, error } = await supabase.storage.from(BUCKET_FOTO).createSignedUploadUrl(percorso);
   if (error) {
     console.error("[pannello] url caricamento:", error.message);
-    return { errore: "Caricamento non disponibile, riprova." };
+    return { errore: m.caricamentoNonDisponibile };
   }
   return { percorso, url: data.signedUrl };
 }
@@ -615,7 +642,9 @@ export async function registraFoto(
   stanzaId: string | null,
 ): Promise<{ errore?: string }> {
   const { supabase, agente } = await agenteCorrente();
-  if (!percorso.startsWith(`${agente.agenziaId}/${propertyId}/`)) return { errore: "Percorso non valido." };
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
+  if (!percorso.startsWith(`${agente.agenziaId}/${propertyId}/`)) return { errore: m.percorsoNonValido };
 
   const { data: esistenti } = await supabase
     .from("photo")
@@ -633,7 +662,7 @@ export async function registraFoto(
   if (error) {
     console.error("[pannello] registra foto:", error.message);
     await supabase.storage.from(BUCKET_FOTO).remove([percorso]);
-    return { errore: "Foto non salvata, riprova." };
+    return { errore: m.fotoNonSalvata };
   }
   await aggiornaPagina(supabase, propertyId);
   return {};
@@ -651,9 +680,12 @@ async function stanzaDellImmobile(supabase: Client, stanzaId: string, propertyId
 
 export async function salvaFoto(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
+  const c = tp.comune;
   const id = campo(fd, "foto");
   const { data: prima } = await supabase.from("photo").select("property_id, caption").eq("id", id).single();
-  if (!prima) return errore("Foto non trovata.");
+  if (!prima) return errore(m.fotoNonTrovata);
   const stanzaId = campo(fd, "stanza");
   const stanza = stanzaId ? await stanzaDellImmobile(supabase, stanzaId, prima.property_id) : null;
   const didascalia = campo(fd, "didascalia").slice(0, 200);
@@ -668,28 +700,32 @@ export async function salvaFoto(_prima: Esito, fd: FormData): Promise<Esito> {
     .from("photo")
     .update({ room_id: stanza, caption })
     .eq("id", id);
-  if (error) return errore("Non salvata, riprova.");
+  if (error) return errore(m.nonSalvata);
   await aggiornaPagina(supabase, prima.property_id);
   refresh();
-  return tradotto ? fatto() : fatto(`Salvata.${SENZA_TRADUZIONE_RISALVA}`);
+  return tradotto ? fatto(c.salvato) : fatto(`${m.salvataPunto}${m.senzaTraduzioneRisalva}`);
 }
 
 export async function copertinaFoto(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const id = campo(fd, "foto");
   const { data: foto } = await supabase.from("photo").select("property_id").eq("id", id).single();
-  if (!foto) return errore("Foto non trovata.");
+  if (!foto) return errore(m.fotoNonTrovata);
   // Una sola copertina per immobile (indice unico): prima si toglie quella vecchia.
   await supabase.from("photo").update({ is_cover: false }).eq("property_id", foto.property_id).eq("is_cover", true);
   const { error } = await supabase.from("photo").update({ is_cover: true }).eq("id", id);
-  if (error) return errore("Non salvato, riprova.");
+  if (error) return errore(m.nonSalvato);
   await aggiornaPagina(supabase, foto.property_id);
   refresh();
-  return fatto("Copertina cambiata");
+  return fatto(m.copertinaCambiata);
 }
 
 export async function eliminaFoto(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const id = campo(fd, "foto");
   const { data: foto, error } = await supabase
     .from("photo")
@@ -697,7 +733,7 @@ export async function eliminaFoto(_prima: Esito, fd: FormData): Promise<Esito> {
     .eq("id", id)
     .select("property_id, storage_path, is_cover")
     .single();
-  if (error || !foto) return errore("Non eliminata, riprova.");
+  if (error || !foto) return errore(m.nonEliminata);
   if (foto.is_cover) {
     // Senza copertina la pagina non ha la foto principale: diventa copertina la prima rimasta.
     const { data: prima } = await supabase
@@ -714,7 +750,7 @@ export async function eliminaFoto(_prima: Esito, fd: FormData): Promise<Esito> {
   }
   await aggiornaPagina(supabase, foto.property_id);
   refresh();
-  return fatto("Eliminata");
+  return fatto(m.eliminata);
 }
 
 // --- Traduzioni -------------------------------------------------------------------------
@@ -739,6 +775,8 @@ function conTraduzioniDalModulo(base: Json | null | undefined, c: string, fd: Fo
  */
 export async function salvaTraduzioni(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const tabella = campo(fd, "tabella");
   const id = campo(fd, "id");
   let propertyId: string | undefined;
@@ -746,7 +784,7 @@ export async function salvaTraduzioni(_prima: Esito, fd: FormData): Promise<Esit
 
   if (tabella === "room") {
     const { data: r } = await supabase.from("room").select("property_id, name, story").eq("id", id).maybeSingle();
-    if (!r) return errore("Stanza non trovata.");
+    if (!r) return errore(m.stanzaNonTrovata);
     propertyId = r.property_id;
     ({ error: errorDb } = await supabase
       .from("room")
@@ -754,7 +792,7 @@ export async function salvaTraduzioni(_prima: Esito, fd: FormData): Promise<Esit
       .eq("id", id));
   } else if (tabella === "property") {
     const { data: p } = await supabase.from("property").select("overview").eq("id", id).maybeSingle();
-    if (!p) return errore("Immobile non trovato.");
+    if (!p) return errore(m.immobileNonTrovato);
     propertyId = id;
     ({ error: errorDb } = await supabase
       .from("property")
@@ -766,7 +804,7 @@ export async function salvaTraduzioni(_prima: Esito, fd: FormData): Promise<Esit
       .select("floor, heating, availability, notes")
       .eq("property_id", id)
       .maybeSingle();
-    if (!f) return errore("Scheda non trovata.");
+    if (!f) return errore(m.schedaNonTrovata);
     propertyId = id;
     ({ error: errorDb } = await supabase
       .from("fact_sheet")
@@ -778,56 +816,57 @@ export async function salvaTraduzioni(_prima: Esito, fd: FormData): Promise<Esit
       })
       .eq("property_id", id));
   } else {
-    return errore("Richiesta non valida.");
+    return errore(m.richiestaNonValida);
   }
   if (errorDb) {
     console.error("[pannello] salva traduzioni:", errorDb.message);
-    return errore("Non salvate, riprova.");
+    return errore(m.nonSalvate);
   }
   await aggiornaPagina(supabase, propertyId);
   refresh();
-  return fatto("Traduzioni salvate");
+  return fatto(m.traduzioniSalvate);
 }
 
 /** Traduce di nuovo con l'AI un testo già approvato (dopo una traduzione non riuscita). */
 export async function traduciOra(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const { t: tp } = await pannelloIn();
+  const m = tp.azioni;
   const tabella = campo(fd, "tabella");
   const id = campo(fd, "id");
-  const NON_RIUSCITA = "La traduzione non è riuscita, riprova tra poco.";
   let propertyId = id;
 
   if (tabella === "room") {
     const { data: r } = await supabase.from("room").select("property_id, name, story").eq("id", id).maybeSingle();
-    if (!r) return errore("Stanza non trovata.");
+    if (!r) return errore(m.stanzaNonTrovata);
     propertyId = r.property_id;
     const nome = testo(r.name);
     const racconto = testo(r.story);
     const t = await traduci({ nome, racconto });
-    if (!t) return errore(NON_RIUSCITA);
+    if (!t) return errore(m.traduzioneNonRiuscita);
     const { error } = await supabase
       .from("room")
       .update({ name: conTraduzioni(nome, t, "nome"), story: conTraduzioni(racconto, t, "racconto") })
       .eq("id", id);
-    if (error) return errore("Non salvate, riprova.");
+    if (error) return errore(m.nonSalvate);
   } else if (tabella === "property") {
     const { data: p } = await supabase.from("property").select("overview").eq("id", id).maybeSingle();
     const presentazione = testo(p?.overview);
-    if (!presentazione) return errore("Prima scrivi la presentazione.");
+    if (!presentazione) return errore(m.primaScriviPresentazione);
     const t = await traduci({ presentazione });
-    if (!t) return errore(NON_RIUSCITA);
+    if (!t) return errore(m.traduzioneNonRiuscita);
     const { error } = await supabase
       .from("property")
       .update({ overview: conTraduzioni(presentazione, t, "presentazione") })
       .eq("id", id);
-    if (error) return errore("Non salvate, riprova.");
+    if (error) return errore(m.nonSalvate);
   } else if (tabella === "fact_sheet") {
     const { data: s } = await supabase
       .from("fact_sheet")
       .select("floor, heating, availability, notes")
       .eq("property_id", id)
       .maybeSingle();
-    if (!s) return errore("Scheda non trovata.");
+    if (!s) return errore(m.schedaNonTrovata);
     const italiano = {
       piano: testo(s.floor),
       riscaldamento: testo(s.heating),
@@ -835,7 +874,7 @@ export async function traduciOra(_prima: Esito, fd: FormData): Promise<Esito> {
       note: elenco(s.notes),
     };
     const t = await traduci(italiano);
-    if (!t) return errore(NON_RIUSCITA);
+    if (!t) return errore(m.traduzioneNonRiuscita);
     const { error } = await supabase
       .from("fact_sheet")
       .update({
@@ -845,11 +884,11 @@ export async function traduciOra(_prima: Esito, fd: FormData): Promise<Esito> {
         notes: conTraduzioni(italiano.note, t, "note"),
       })
       .eq("property_id", id);
-    if (error) return errore("Non salvate, riprova.");
+    if (error) return errore(m.nonSalvate);
   } else {
-    return errore("Richiesta non valida.");
+    return errore(m.richiestaNonValida);
   }
   await aggiornaPagina(supabase, propertyId);
   refresh();
-  return fatto("Tradotto");
+  return fatto(m.tradotto);
 }

@@ -5,11 +5,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { impronta, improntaEmail, traQuanto, verifica } from "@/lib/limiti";
 import { campo, errore, fatto, type Esito } from "@/lib/pannello/esito";
+import { pannelloIn } from "@/lib/pannello/lingua";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseUtente } from "@/lib/supabase/sessione";
-
-const MESSAGGIO_INVIATO =
-  "Se l'indirizzo è abilitato, tra poco ricevi un'email con il link per entrare. Aprilo da questo stesso browser.";
 
 /** Indirizzo del sito da cui arriva la richiesta, per il link nell'email. */
 async function origine(): Promise<string> {
@@ -26,8 +24,10 @@ async function origine(): Promise<string> {
  * è la stessa in ogni caso, così il modulo non dice quali email sono registrate.
  */
 export async function inviaLinkAccesso(_prima: Esito, fd: FormData): Promise<Esito> {
+  const { lingua, t: tutti } = await pannelloIn();
+  const t = tutti.accesso;
   const letta = z.email().max(254).safeParse(campo(fd, "email").toLowerCase());
-  if (!letta.success) return errore("Controlla l'indirizzo email.");
+  if (!letta.success) return errore(t.controllaEmail);
   const email = letta.data;
 
   // Prima del controllo sull'email: anche chi prova indirizzi a caso viene fermato.
@@ -36,9 +36,7 @@ export async function inviaLinkAccesso(_prima: Esito, fd: FormData): Promise<Esi
     ["accessoEmail", improntaEmail(email)],
   ]);
   if (!limite.ok) {
-    return errore(
-      `Troppi link richiesti in poco tempo. Riprova ${traQuanto(limite.riprovaTraSecondi)}.`,
-    );
+    return errore(t.troppi(traQuanto(limite.riprovaTraSecondi, lingua)));
   }
 
   const { data: agenti, error } = await supabaseServer()
@@ -47,7 +45,7 @@ export async function inviaLinkAccesso(_prima: Esito, fd: FormData): Promise<Esi
     .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
     .limit(1);
   if (error) throw error;
-  if (agenti.length === 0) return fatto(MESSAGGIO_INVIATO);
+  if (agenti.length === 0) return fatto(t.inviato);
 
   const supabase = await supabaseUtente();
   const { error: invio } = await supabase.auth.signInWithOtp({
@@ -60,11 +58,11 @@ export async function inviaLinkAccesso(_prima: Esito, fd: FormData): Promise<Esi
   if (invio) {
     console.error("[accesso] invio link non riuscito:", invio.status, invio.message);
     if (invio.status === 429) {
-      return errore("Troppi link richiesti in poco tempo. Riprova tra qualche minuto.");
+      return errore(t.troppiMinuti);
     }
-    return errore("Non siamo riusciti a mandare l'email. Riprova tra poco.");
+    return errore(t.nonInviata);
   }
-  return fatto(MESSAGGIO_INVIATO);
+  return fatto(t.inviato);
 }
 
 export async function esci() {

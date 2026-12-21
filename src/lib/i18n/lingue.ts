@@ -1,6 +1,6 @@
 /**
- * Lingue delle pagine pubbliche (pagina dell'immobile e pagina per le agenzie).
- * Il pannello dell'agenzia resta in italiano.
+ * Lingue del sito: pagine pubbliche (pagina dell'immobile e pagina per le agenzie) e
+ * pannello dell'agenzia.
  */
 export const LINGUE = ["it", "es", "en"] as const;
 export type Lingua = (typeof LINGUE)[number];
@@ -10,6 +10,9 @@ export const LINGUA_BASE: Lingua = "it";
 
 /** Cookie con la lingua scelta dal visitatore nel selettore. */
 export const COOKIE_LINGUA = "lingua";
+
+/** Cookie con la lingua scelta nel pannello dell'agenzia, separata da quella delle pagine pubbliche. */
+export const COOKIE_LINGUA_PANNELLO = "lingua_pannello";
 
 export const NOMI_LINGUE: Record<Lingua, string> = {
   it: "Italiano",

@@ -1,28 +1,15 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { testiFogli } from "@/lib/i18n/fogli";
+import { isLingua, LINGUE, NOMI_LINGUE, type Lingua } from "@/lib/i18n/lingue";
+import { useTesti } from "./Lingua";
 import { stileBottone, stileCampo, stileEtichetta, stileTesto } from "./stili";
 
 type Agente = { id: string; nome: string; slug: string | null };
 
-function rispostaPronta({ titolo, localita, link, agente, agenzia }: Record<string, string>): string {
-  return [
-    "Buongiorno,",
-    "",
-    `grazie per l'interesse per «${titolo}» (${localita}).`,
-    "",
-    "Può fare subito la visita guidata online, quando le è comodo: foto stanza per stanza e una guida che risponde alle sue domande sulla casa, anche la sera e nel fine settimana.",
-    link,
-    "",
-    "Se poi vuole vederla di persona, mi lasci un recapito dalla pagina o risponda a questo messaggio e la ricontatto.",
-    "",
-    "Cordiali saluti,",
-    agente,
-    agenzia,
-  ].join("\n");
-}
-
 function BottoneCopia({ testo, etichetta }: { testo: string; etichetta: string }) {
+  const t = useTesti().condividi;
   const [stato, setStato] = useState<"" | "copiato" | "errore">("");
   useEffect(() => {
     if (!stato) return;
@@ -41,12 +28,12 @@ function BottoneCopia({ testo, etichetta }: { testo: string; etichetta: string }
           )
         }
       >
-        {stato === "copiato" ? "✓ Copiato" : etichetta}
+        {stato === "copiato" ? t.copiato : etichetta}
       </button>
       <span role="status" className="sr-only">
-        {stato === "copiato" ? "Copiato negli appunti" : stato === "errore" ? "Copia non riuscita: seleziona il testo e copialo a mano" : ""}
+        {stato === "copiato" ? t.copiatoAppunti : stato === "errore" ? t.copiaErrore : ""}
       </span>
-      {stato === "errore" && <span className="text-sm text-red-700">Copia non riuscita: seleziona il testo e copialo a mano.</span>}
+      {stato === "errore" && <span className="text-sm text-red-700">{t.copiaErrore}</span>}
     </>
   );
 }
@@ -64,7 +51,13 @@ export function CondividiImmobile({
   agenzia,
   agenti,
   agenteImmobile,
+  lingua,
+  titoli,
 }: {
+  /** Lingua del pannello: quella proposta per fogli e risposta. */
+  lingua: Lingua;
+  /** Il titolo dell'immobile in ogni lingua (l'italiano se manca la traduzione). */
+  titoli: Record<Lingua, string>;
   id: string;
   base: string;
   slug: string;
@@ -74,14 +67,24 @@ export function CondividiImmobile({
   agenti: Agente[];
   agenteImmobile: string;
 }) {
+  const t = useTesti().condividi;
   const scegli = useId();
+  const scegliLingua = useId();
+  const [perCompratori, setPerCompratori] = useState<Lingua>(lingua);
   const [sceltoId, setSceltoId] = useState(agenteImmobile);
   const scelto = agenti.find((a) => a.id === sceltoId);
   const da = scelto && scelto.id !== agenteImmobile ? scelto.slug : null;
   const link = `${base}/i/${slug}${da ? `?da=${encodeURIComponent(da)}` : ""}`;
   const q = da ? `&da=${encodeURIComponent(da)}` : "";
+  const ql = `${q}&lingua=${perCompratori}`;
 
-  const predefinita = rispostaPronta({ titolo, localita, link, agente: scelto?.nome ?? "", agenzia });
+  const predefinita = testiFogli(perCompratori).risposta({
+    titolo: titoli[perCompratori] || titolo,
+    localita,
+    link,
+    agente: scelto?.nome ?? "",
+    agenzia,
+  });
   const [risposta, setRisposta] = useState(predefinita);
   const [modificata, setModificata] = useState(false);
   // Finché l'agente non la tocca, la risposta segue l'agente scelto.
@@ -93,21 +96,40 @@ export function CondividiImmobile({
     <div className="flex flex-col gap-6">
       {selezionabili.length > 1 && (
         <label className={`${stileEtichetta} sm:max-w-xs`} htmlFor={scegli}>
-          Chi presenta l&apos;immobile
+          {t.chiPresenta}
           <select id={scegli} value={sceltoId} onChange={(e) => setSceltoId(e.target.value)} className={stileCampo}>
             {selezionabili.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.nome}
-                {a.id === agenteImmobile ? " (segue l'immobile)" : ""}
+                {a.id === agenteImmobile ? t.segue : ""}
               </option>
             ))}
           </select>
-          <span className="font-normal text-stone-600">I contatti lasciati dalla pagina arrivano a chi scegli qui.</span>
+          <span className="font-normal text-stone-600">{t.chiPresentaSpiega}</span>
         </label>
       )}
 
+      <label className={`${stileEtichetta} sm:max-w-xs`} htmlFor={scegliLingua}>
+        {t.linguaCompratori}
+        <select
+          id={scegliLingua}
+          value={perCompratori}
+          onChange={(e) => {
+            if (isLingua(e.target.value)) setPerCompratori(e.target.value);
+          }}
+          className={stileCampo}
+        >
+          {LINGUE.map((l) => (
+            <option key={l} value={l} lang={l}>
+              {NOMI_LINGUE[l]}
+            </option>
+          ))}
+        </select>
+        <span className="font-normal text-stone-600">{t.linguaCompratoriSpiega}</span>
+      </label>
+
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-semibold text-stone-800">Link pubblico</span>
+        <span className="text-sm font-semibold text-stone-800">{t.linkPubblico}</span>
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={link}
@@ -116,7 +138,7 @@ export function CondividiImmobile({
           >
             {link}
           </a>
-          <BottoneCopia testo={link} etichetta="Copia link" />
+          <BottoneCopia testo={link} etichetta={t.copiaLink} />
         </div>
       </div>
 
@@ -124,49 +146,49 @@ export function CondividiImmobile({
         {/* eslint-disable-next-line @next/next/no-img-element -- immagine generata dal server, non da ottimizzare */}
         <img
           src={`/pannello/immobili/${id}/qr?formato=svg&scarica=no${q}`}
-          alt={`QR code per ${link}`}
+          alt={t.qrPer(link)}
           width={192}
           height={192}
           className="size-48 rounded-xl border border-stone-200 bg-white"
         />
         <div className="flex flex-col gap-3">
           <p className="text-sm text-stone-600">
-            Per la vetrina, il cartello «vendesi» e il foglio da lasciare in casa durante le visite. Chi lo inquadra apre la pagina con la guida.
+            {t.perVetrina}
           </p>
           <div className="flex flex-wrap gap-2">
-            <a href={`/pannello/stampa/${id}?formato=a4${q}`} target="_blank" className={stileBottone()}>
-              Foglio A4 da stampare
+            <a href={`/pannello/stampa/${id}?formato=a4${ql}`} target="_blank" className={stileBottone()}>
+              {t.foglioA4}
             </a>
-            <a href={`/pannello/stampa/${id}?formato=a5${q}`} target="_blank" className={stileBottone("secondario")}>
-              Foglio A5
+            <a href={`/pannello/stampa/${id}?formato=a5${ql}`} target="_blank" className={stileBottone("secondario")}>
+              {t.foglioA5}
             </a>
           </div>
           <p className="text-sm text-stone-600">
-            Cartelli per stanza: da appendere accanto alla porta di ogni stanza approvata. Il QR apre la pagina della stanza con il suo testo.
+            {t.cartelliSpiega}
           </p>
           <div className="flex flex-wrap gap-2">
-            <a href={`/pannello/stampa/${id}?tipo=stanze&formato=a5${q}`} target="_blank" className={stileBottone("secondario")}>
-              Cartelli stanze A5
+            <a href={`/pannello/stampa/${id}?tipo=stanze&formato=a5${ql}`} target="_blank" className={stileBottone("secondario")}>
+              {t.cartelliA5}
             </a>
-            <a href={`/pannello/stampa/${id}?tipo=stanze&formato=a4${q}`} target="_blank" className={stileBottone("secondario")}>
-              4 stanze per A4
+            <a href={`/pannello/stampa/${id}?tipo=stanze&formato=a4${ql}`} target="_blank" className={stileBottone("secondario")}>
+              {t.cartelliA4}
             </a>
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={`/pannello/immobili/${id}/qr?formato=png${q}`} download className={stileBottone("secondario")}>
-              Scarica PNG
+              {t.scaricaPng}
             </a>
             <a href={`/pannello/immobili/${id}/qr?formato=svg${q}`} download className={stileBottone("secondario")}>
-              Scarica SVG
+              {t.scaricaSvg}
             </a>
           </div>
-          <p className="text-xs text-stone-500">Il PNG va bene per stampe fino a 10 cm; per un cartello grande dai al tipografo l&apos;SVG.</p>
+          <p className="text-xs text-stone-500">{t.pngSvg}</p>
         </div>
       </div>
 
       <div className="flex flex-col gap-2">
         <label className={stileEtichetta}>
-          Risposta pronta per i contatti dai portali
+          {t.rispostaPronta}
           <textarea
             rows={15}
             value={testoRisposta}
@@ -177,14 +199,14 @@ export function CondividiImmobile({
             className={`${stileTesto} font-normal`}
           />
           <span className="font-normal text-stone-600">
-            Da incollare quando rispondi a chi scrive da Idealista, ImmoScout24, Homegate o Comparis. Puoi cambiarla prima di copiarla.
+            {t.rispostaSpiega}
           </span>
         </label>
         <div className="flex flex-wrap items-center gap-2">
-          <BottoneCopia testo={testoRisposta} etichetta="Copia risposta" />
+          <BottoneCopia testo={testoRisposta} etichetta={t.copiaRisposta} />
           {modificata && (
             <button type="button" className={stileBottone("secondario")} onClick={() => setModificata(false)}>
-              Ripristina il testo
+              {t.ripristina}
             </button>
           )}
         </div>

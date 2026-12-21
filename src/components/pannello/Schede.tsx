@@ -9,7 +9,16 @@ export type Scheda = { id: string; nome: string; /** Numero da evidenziare accan
  * i link da altre pagine (es. «#domande» da Oggi) aprono quella giusta. Le altre restano montate
  * ma nascoste: i moduli non perdono quello che si stava scrivendo.
  */
-export function Schede({ schede, pannelli }: { schede: Scheda[]; pannelli: Record<string, React.ReactNode> }) {
+export function Schede({
+  schede,
+  pannelli,
+  etichetta,
+}: {
+  schede: Scheda[];
+  pannelli: Record<string, React.ReactNode>;
+  /** Nome del gruppo di schede, per i lettori di schermo. */
+  etichetta: string;
+}) {
   const [aperta, setAperta] = useState(schede[0]?.id);
 
   useEffect(() => {
@@ -31,7 +40,7 @@ export function Schede({ schede, pannelli }: { schede: Scheda[]; pannelli: Recor
     <div className="flex min-w-0 flex-col gap-5">
       <div
         role="tablist"
-        aria-label="Sezioni dell'immobile"
+        aria-label={etichetta}
         className="-mx-4 flex gap-1 overflow-x-auto border-b border-stone-200 px-4 md:mx-0 md:px-0"
         onKeyDown={(e) => {
           // Frecce sinistra/destra tra le schede, come in un normale gruppo di schede.

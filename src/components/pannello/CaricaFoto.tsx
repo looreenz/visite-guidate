@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { preparaFoto, registraFoto } from "@/app/pannello/(area)/immobili/azioni";
+import { useTesti } from "./Lingua";
 import { stileBottone, stileCampo, stileEtichetta } from "./stili";
 
 /** Lato lungo massimo: basta per un telefono e per lo schermo di un PC, e pesa poco. */
@@ -30,6 +31,7 @@ export function CaricaFoto({
   stanze: { id: string; nome: string }[];
 }) {
   const router = useRouter();
+  const t = useTesti().foto;
   const id = useId();
   const [stato, setStato] = useState<{ testo: string; errore?: boolean } | null>(null);
   const [inCorso, setInCorso] = useState(false);
@@ -38,14 +40,14 @@ export function CaricaFoto({
     const file = (form.elements.namedItem("file") as HTMLInputElement).files;
     const stanza = (form.elements.namedItem("stanza") as HTMLSelectElement).value || null;
     if (!file?.length) {
-      setStato({ testo: "Scegli una o più foto.", errore: true });
+      setStato({ testo: t.scegli, errore: true });
       return;
     }
     setInCorso(true);
     let caricate = 0;
     const errori: string[] = [];
     for (const [i, f] of [...file].entries()) {
-      setStato({ testo: `Caricamento ${i + 1} di ${file.length}…` });
+      setStato({ testo: t.caricamento(i + 1, file.length) });
       try {
         const corpo = await riduci(f);
         const pronto = await preparaFoto(propertyId, "image/jpeg");
@@ -55,20 +57,20 @@ export function CaricaFoto({
           headers: { "content-type": "image/jpeg", "x-upsert": "false" },
           body: corpo,
         });
-        if (!r.ok) throw new Error("Caricamento non riuscito.");
+        if (!r.ok) throw new Error(t.nonRiuscito);
         const salvata = await registraFoto(propertyId, pronto.percorso, stanza);
         if (salvata.errore) throw new Error(salvata.errore);
         caricate++;
       } catch (e) {
-        errori.push(`${f.name}: ${e instanceof Error && e.message !== "conversione" ? e.message : "formato non leggibile"}`);
+        errori.push(`${f.name}: ${e instanceof Error && e.message !== "conversione" ? e.message : t.formatoIlleggibile}`);
       }
     }
     setInCorso(false);
     form.reset();
     setStato(
       errori.length
-        ? { testo: `Caricate ${caricate} di ${file.length}. ${errori.join(" · ")}`, errore: true }
-        : { testo: caricate === 1 ? "Foto caricata" : `${caricate} foto caricate` },
+        ? { testo: `${t.caricate(caricate, file.length)} ${errori.join(" · ")}`, errore: true }
+        : { testo: t.fatta(caricate) },
     );
     router.refresh();
   }
@@ -82,7 +84,7 @@ export function CaricaFoto({
       }}
     >
       <label htmlFor={`${id}-file`} className={`${stileEtichetta} flex-1`}>
-        Nuove foto
+        {t.nuove}
         <input
           id={`${id}-file`}
           name="file"
@@ -93,9 +95,9 @@ export function CaricaFoto({
         />
       </label>
       <label htmlFor={`${id}-stanza`} className={`${stileEtichetta} sm:w-56`}>
-        Stanza
+        {t.stanza}
         <select id={`${id}-stanza`} name="stanza" className={stileCampo} defaultValue="">
-          <option value="">Nessuna (foto generale)</option>
+          <option value="">{t.generale}</option>
           {stanze.map((s) => (
             <option key={s.id} value={s.id}>
               {s.nome}
@@ -104,7 +106,7 @@ export function CaricaFoto({
         </select>
       </label>
       <button type="submit" disabled={inCorso} className={stileBottone()}>
-        {inCorso ? "Caricamento…" : "Carica"}
+        {inCorso ? t.inCorso : t.carica}
       </button>
       {stato && (
         <p role={stato.errore ? "alert" : "status"} className={`text-sm sm:basis-full ${stato.errore ? "text-red-700" : "text-emerald-800"}`}>

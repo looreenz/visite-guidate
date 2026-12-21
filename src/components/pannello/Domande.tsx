@@ -1,3 +1,4 @@
+import { pannelloIn } from "@/lib/pannello/lingua";
 import { RispostaDomanda } from "./RispostaDomanda";
 
 export type Domanda = {
@@ -12,14 +13,11 @@ export type Domanda = {
   immobile?: string;
 };
 
-function quando(iso: string): string {
-  return new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "Europe/Zurich" }).format(new Date(iso));
-}
-
-const volte = (n: number) => (n === 1 ? "1 volta" : `${n} volte`);
 
 /** Una domanda dei compratori, con il campo per rispondere (o correggere la risposta) e «Togli». */
-export function SchedaDomanda({ d }: { d: Domanda }) {
+export async function SchedaDomanda({ d }: { d: Domanda }) {
+  const { t, locale } = await pannelloIn();
+  const quando = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "Europe/Zurich" }).format(new Date(d.last_asked_at));
   const risposta = d.status === "risposta";
   return (
     <div className="flex flex-col gap-2.5 rounded-xl border border-stone-200 bg-white p-4">
@@ -27,8 +25,8 @@ export function SchedaDomanda({ d }: { d: Domanda }) {
         <span className="font-semibold text-stone-900">«{d.text}»</span>
         <span className="text-xs text-stone-600">
           {d.immobile && <>{d.immobile} · </>}
-          chiesta {volte(d.times_asked)}, l&apos;ultima il {quando(d.last_asked_at)}
-          {risposta && d.answered_by && <> · risposta di {d.answered_by}</>}
+          {t.domande.chiesta(d.times_asked, quando)}
+          {risposta && d.answered_by && t.domande.rispostaDi(d.answered_by)}
         </span>
       </div>
       <RispostaDomanda id={d.id} domanda={d.text} risposta={risposta ? d.answer : null} />

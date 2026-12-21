@@ -2,13 +2,18 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LogoAgenzia } from "@/components/LogoAgenzia";
 import { VoceMenu } from "@/components/pannello/VoceMenu";
+import { SceltaLinguaPannello } from "@/components/pannello/SceltaLinguaPannello";
 import { agenteCorrente } from "@/lib/pannello/accesso";
+import { pannelloIn } from "@/lib/pannello/lingua";
 import { esci } from "../accesso/azioni";
 
-export const metadata: Metadata = {
-  title: { template: "%s · Pannello", default: "Pannello" },
-  robots: { index: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await pannelloIn();
+  return {
+    title: { template: `%s · ${t.menu.pannello}`, default: t.menu.pannello },
+    robots: { index: false },
+  };
+}
 
 const icona = {
   width: 18,
@@ -24,7 +29,7 @@ const icona = {
 
 /** Numero dei contatti ancora da richiamare, accanto alla voce del menu. */
 async function NuoviContatti({ piccolo }: { piccolo?: boolean }) {
-  const { supabase } = await agenteCorrente();
+  const [{ supabase }, { t }] = await Promise.all([agenteCorrente(), pannelloIn()]);
   const { count } = await supabase
     .from("lead")
     .select("id", { count: "exact", head: true })
@@ -37,7 +42,7 @@ async function NuoviContatti({ piccolo }: { piccolo?: boolean }) {
           ? "absolute top-0 left-1/2 ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#0F5F5C] px-1 text-[11px] font-bold text-white"
           : "ml-auto inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#0F5F5C] px-1.5 text-xs font-bold text-white"
       }
-      aria-label={`${count} nuovi`}
+      aria-label={t.menu.nuovi(count)}
     >
       {count}
     </span>
@@ -71,7 +76,7 @@ async function Agenzia() {
 const VOCI = [
   {
     href: "/pannello",
-    nome: "Oggi",
+    voce: "oggi",
     icona: (
       <>
         <circle cx="12" cy="12" r="4" />
@@ -81,17 +86,17 @@ const VOCI = [
   },
   {
     href: "/pannello/immobili",
-    nome: "Immobili",
+    voce: "immobili",
     icona: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   },
   {
     href: "/pannello/contatti",
-    nome: "Contatti",
+    voce: "contatti",
     icona: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
   },
   {
     href: "/pannello/agenti",
-    nome: "Agenti",
+    voce: "agenti",
     icona: (
       <>
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -100,22 +105,23 @@ const VOCI = [
       </>
     ),
   },
-];
+] as const;
 
-function BottoneEsci({ className }: { className: string }) {
+function BottoneEsci({ className, etichetta }: { className: string; etichetta: string }) {
   return (
     <form action={esci}>
       <button type="submit" className={className}>
         <svg {...icona}>
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
         </svg>
-        Esci
+        {etichetta}
       </button>
     </form>
   );
 }
 
-export default function LayoutPannello({ children }: LayoutProps<"/pannello">) {
+export default async function LayoutPannello({ children }: LayoutProps<"/pannello">) {
+  const { t } = await pannelloIn();
   return (
     <div className="flex min-h-dvh flex-col bg-stone-100 md:flex-row">
       {/* Telefono: in alto agenzia ed Esci, in basso le voci del menu. */}
@@ -125,10 +131,13 @@ export default function LayoutPannello({ children }: LayoutProps<"/pannello">) {
             <Agenzia />
           </Suspense>
         </div>
-        <BottoneEsci className="flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-stone-700 hover:bg-stone-100" />
+        <div className="flex shrink-0 items-center gap-1">
+          <SceltaLinguaPannello breve className="w-[5.5rem]" />
+          <BottoneEsci etichetta={t.menu.esci} className="flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-stone-700 hover:bg-stone-100" />
+        </div>
       </header>
       <nav
-        aria-label="Pannello"
+        aria-label={t.menu.pannello}
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-stone-200 bg-white px-1 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
       >
         {VOCI.map((v) => (
@@ -136,7 +145,7 @@ export default function LayoutPannello({ children }: LayoutProps<"/pannello">) {
             <svg {...icona} width={22} height={22}>
               {v.icona}
             </svg>
-            {v.nome}
+            {t.menu[v.voce]}
             {v.href === "/pannello/contatti" && (
               <Suspense fallback={null}>
                 <NuoviContatti piccolo />
@@ -148,7 +157,7 @@ export default function LayoutPannello({ children }: LayoutProps<"/pannello">) {
 
       {/* Computer: menu a sinistra. */}
       <nav
-        aria-label="Pannello"
+        aria-label={t.menu.pannello}
         className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 border-r border-stone-200 bg-white px-4 py-6 md:flex"
       >
         <div className="mb-5 flex min-h-11 w-full items-center gap-2.5 px-2">
@@ -159,7 +168,7 @@ export default function LayoutPannello({ children }: LayoutProps<"/pannello">) {
         {VOCI.map((v) => (
           <VoceMenu key={v.href} href={v.href}>
             <svg {...icona}>{v.icona}</svg>
-            {v.nome}
+            {t.menu[v.voce]}
             {v.href === "/pannello/contatti" && (
               <Suspense fallback={null}>
                 <NuoviContatti />
@@ -167,8 +176,9 @@ export default function LayoutPannello({ children }: LayoutProps<"/pannello">) {
             )}
           </VoceMenu>
         ))}
-        <div className="mt-auto border-t border-stone-200 pt-3">
-          <BottoneEsci className="flex h-11 w-full items-center gap-2.5 rounded-xl px-3 text-[15px] font-medium text-stone-700 hover:bg-stone-100" />
+        <div className="mt-auto flex flex-col gap-2 border-t border-stone-200 pt-3">
+          <SceltaLinguaPannello />
+          <BottoneEsci etichetta={t.menu.esci} className="flex h-11 w-full items-center gap-2.5 rounded-xl px-3 text-[15px] font-medium text-stone-700 hover:bg-stone-100" />
         </div>
       </nav>
       <main className="min-w-0 flex-1 px-4 pt-6 pb-28 md:px-10 md:py-10">
