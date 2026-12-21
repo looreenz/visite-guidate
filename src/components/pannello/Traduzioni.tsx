@@ -1,12 +1,10 @@
 import type { Json } from "@/lib/database.types";
 import { salvaTraduzioni, traduciOra } from "@/app/pannello/(area)/immobili/azioni";
+import { pannelloIn } from "@/lib/pannello/lingua";
 import { Modulo } from "./Modulo";
 import { stileCampo, stileEtichetta, stileTesto } from "./stili";
 
-const LINGUE = [
-  { l: "es", nome: "Spagnolo" },
-  { l: "en", nome: "Inglese" },
-] as const;
+const LINGUE = [{ l: "es" }, { l: "en" }] as const;
 
 type Campo = {
   /** Colonna del database, per esempio "story". */
@@ -28,7 +26,7 @@ function inLingua(valore: Json | null | undefined, l: string, elenco: boolean): 
  * Le traduzioni in spagnolo e inglese di un testo approvato, che l'AI scrive all'approvazione.
  * Chiuse di base: si aprono per rileggerle e correggerle. Correggerle non toglie l'approvazione.
  */
-export function Traduzioni({
+export async function Traduzioni({
   tabella,
   id,
   campi,
@@ -37,29 +35,30 @@ export function Traduzioni({
   id: string;
   campi: Campo[];
 }) {
+  const t = (await pannelloIn()).t.traduzioni;
   const mancanti = LINGUE.filter(({ l }) => campi.some((c) => !inLingua(c.valore, l, c.tipo === "elenco")));
   return (
     <details className="rounded-xl bg-stone-50 px-4 py-3">
       <summary className="cursor-pointer text-sm font-semibold text-stone-800">
-        Spagnolo e inglese{" "}
+        {t.titolo}{" "}
         <span className="font-normal text-stone-600">
           {mancanti.length === 0
-            ? "· tradotti con l'AI, puoi correggerli"
-            : "· mancano: chi visita in quelle lingue vede l'italiano"}
+            ? t.tradotti
+            : t.mancano}
         </span>
       </summary>
       {mancanti.length > 0 && (
-        <Modulo azione={traduciOra} etichetta="Traduci ora con l'AI" className="mt-3 flex flex-col gap-2">
+        <Modulo azione={traduciOra} etichetta={t.traduciOra} className="mt-3 flex flex-col gap-2">
           <input type="hidden" name="tabella" value={tabella} />
           <input type="hidden" name="id" value={id} />
         </Modulo>
       )}
-      <Modulo azione={salvaTraduzioni} etichetta="Salva le traduzioni" variante="secondario" className="mt-3 flex flex-col gap-4">
+      <Modulo azione={salvaTraduzioni} etichetta={t.salva} variante="secondario" className="mt-3 flex flex-col gap-4">
         <input type="hidden" name="tabella" value={tabella} />
         <input type="hidden" name="id" value={id} />
-        {LINGUE.map(({ l, nome }) => (
+        {LINGUE.map(({ l }) => (
           <fieldset key={l} className="flex flex-col gap-3">
-            <legend className="mb-1 text-sm font-bold text-stone-900">{nome}</legend>
+            <legend className="mb-1 text-sm font-bold text-stone-900">{t.lingue[l]}</legend>
             {campi.map((c) => (
               <label key={c.nome} className={stileEtichetta}>
                 {c.etichetta}
@@ -78,7 +77,7 @@ export function Traduzioni({
           </fieldset>
         ))}
         <p className="text-sm text-stone-600">
-          Un campo vuoto mostra l&apos;italiano. Se cambi il testo italiano, le traduzioni si rifanno alla prossima approvazione.
+          {t.spiega}
         </p>
       </Modulo>
     </details>

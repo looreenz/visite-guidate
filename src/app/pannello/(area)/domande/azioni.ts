@@ -3,6 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { campo, errore, fatto, type Esito } from "@/lib/pannello/esito";
+import { pannelloIn } from "@/lib/pannello/lingua";
 
 type Client = Awaited<ReturnType<typeof agenteCorrente>>["supabase"];
 
@@ -19,10 +20,11 @@ async function aggiornaGuida(supabase: Client, domandaId: string) {
 /** Salva (o corregge) la risposta: da qui in poi la guida la usa con chi fa la stessa domanda. */
 export async function rispondiDomanda(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase, agente } = await agenteCorrente();
+  const t = (await pannelloIn()).t.azioni;
   const id = campo(fd, "domanda");
   const risposta = campo(fd, "risposta");
-  if (!risposta) return errore("Scrivi la risposta.");
-  if (risposta.length > 1000) return errore("Risposta troppo lunga (massimo 1000 caratteri).");
+  if (!risposta) return errore(t.scriviRisposta);
+  if (risposta.length > 1000) return errore(t.rispostaLunga);
 
   const { data, error } = await supabase
     .from("question")
@@ -36,16 +38,17 @@ export async function rispondiDomanda(_prima: Esito, fd: FormData): Promise<Esit
     .select("id");
   if (error || !data?.length) {
     if (error) console.error("[pannello] risposta domanda:", error.message);
-    return errore("Non salvata, riprova.");
+    return errore(t.nonSalvata);
   }
   await aggiornaGuida(supabase, id);
   refresh();
-  return fatto("Salvata: la guida ora risponde così.");
+  return fatto(t.rispostaSalvata);
 }
 
 /** Toglie la domanda dall'elenco (e la risposta dalla guida, se c'era). */
 export async function ignoraDomanda(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase } = await agenteCorrente();
+  const t = (await pannelloIn()).t.azioni;
   const id = campo(fd, "domanda");
   const { data, error } = await supabase
     .from("question")
@@ -54,9 +57,9 @@ export async function ignoraDomanda(_prima: Esito, fd: FormData): Promise<Esito>
     .select("id");
   if (error || !data?.length) {
     if (error) console.error("[pannello] ignora domanda:", error.message);
-    return errore("Non riuscito, riprova.");
+    return errore(t.nonRiuscito);
   }
   await aggiornaGuida(supabase, id);
   refresh();
-  return fatto("Tolta.");
+  return fatto(t.tolta);
 }

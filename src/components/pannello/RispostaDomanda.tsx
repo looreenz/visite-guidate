@@ -2,10 +2,12 @@
 
 import { useActionState } from "react";
 import { ignoraDomanda, rispondiDomanda } from "@/app/pannello/(area)/domande/azioni";
+import { useTesti } from "./Lingua";
 import { stileBottone, stileTesto } from "./stili";
 
 /** Campo della risposta con «Rispondi» e «Ignora» sulla stessa riga. */
 export function RispostaDomanda({ id, domanda, risposta }: { id: string; domanda: string; risposta: string | null }) {
+  const t = useTesti();
   const [esitoRisposta, rispondi, rispondendo] = useActionState(rispondiDomanda, null);
   const [esitoIgnora, ignora, ignorando] = useActionState(ignoraDomanda, null);
   const inCorso = rispondendo || ignorando;
@@ -19,16 +21,16 @@ export function RispostaDomanda({ id, domanda, risposta }: { id: string; domanda
         rows={2}
         maxLength={1000}
         defaultValue={risposta ?? ""}
-        aria-label={`Risposta a: ${domanda}`}
-        placeholder="Es. «Sì, split in soggiorno e camere, del 2022»"
+        aria-label={t.domande.rispostaA(domanda)}
+        placeholder={t.domande.esempio}
         className={stileTesto}
       />
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={inCorso} className={stileBottone(risposta ? "secondario" : "primario")}>
-          {rispondendo ? "Un momento…" : risposta ? "Salva la risposta" : "Rispondi"}
+          {rispondendo ? t.comune.unMomento : risposta ? t.domande.salvaRisposta : t.domande.rispondi}
         </button>
         <button type="submit" formAction={ignora} disabled={inCorso} className={stileBottone("secondario")}>
-          {risposta ? "Togli la risposta" : "Ignora"}
+          {risposta ? t.domande.togliRisposta : t.domande.ignora}
         </button>
         {esito && !inCorso && (
           <p role={esito.ok ? "status" : "alert"} className={`text-sm ${esito.ok ? "text-emerald-800" : "text-red-700"}`}>

@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { TestiPannello } from "@/lib/i18n/pannello";
 import { BUCKET_FOTO } from "@/lib/supabase/server";
 import { uno } from "./testi";
 
@@ -14,14 +15,14 @@ type PerPassi = {
 };
 
 /** Quanti passi sono fatti e il prossimo da fare (frase che comincia in minuscolo). */
-export function passiImmobile(p: PerPassi): { fatti: number; prossimo?: string } {
+export function passiImmobile(p: PerPassi, t: TestiPannello): { fatti: number; prossimo?: string } {
   const s = uno(p.fact_sheet);
   const passi = [
-    { fatto: !!s, testo: "compila la scheda dati" },
-    { fatto: !!s?.verified_at, testo: "verifica la scheda dati" },
-    { fatto: p.room.some((r) => r.approved_at), testo: "approva una stanza" },
-    { fatto: !!p.overview_approved_at, testo: "approva la presentazione" },
-    { fatto: p.photo.some((f) => f.is_cover), testo: "scegli la foto di copertina" },
+    { fatto: !!s, testo: t.passi.compila },
+    { fatto: !!s?.verified_at, testo: t.passi.verifica },
+    { fatto: p.room.some((r) => r.approved_at), testo: t.passi.stanza },
+    { fatto: !!p.overview_approved_at, testo: t.passi.presentazione },
+    { fatto: p.photo.some((f) => f.is_cover), testo: t.passi.copertina },
   ];
   return { fatti: passi.filter((x) => x.fatto).length, prossimo: passi.find((x) => !x.fatto)?.testo };
 }

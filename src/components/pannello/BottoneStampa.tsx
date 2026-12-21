@@ -2,10 +2,10 @@
 
 import { stileBottone } from "./stili";
 
-export function BottoneStampa() {
+export function BottoneStampa({ etichetta }: { etichetta: string }) {
   return (
     <button type="button" onClick={() => window.print()} className={stileBottone()}>
-      Stampa
+      {etichetta}
     </button>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
 import type { Esito } from "@/lib/pannello/esito";
+import { useTesti } from "./Lingua";
 import { stileBottone, type Variante } from "./stili";
 
 /**
@@ -26,6 +27,7 @@ export function Modulo({
   className?: string;
   children?: React.ReactNode;
 }) {
+  const t = useTesti();
   const [esito, invia, inCorso] = useActionState(azione, null);
   const [chiedi, setChiedi] = useState(false);
   const modulo = useRef<HTMLFormElement>(null);
@@ -52,11 +54,11 @@ export function Modulo({
       {children}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={inCorso} className={stileBottone(variante)}>
-          {inCorso ? "Un momento…" : chiedi ? conferma : etichetta}
+          {inCorso ? t.comune.unMomento : chiedi ? conferma : etichetta}
         </button>
         {chiedi && (
           <button type="button" onClick={() => setChiedi(false)} className="text-sm text-stone-600 underline">
-            Annulla
+            {t.comune.annulla}
           </button>
         )}
         {esito && !inCorso && (

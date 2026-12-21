@@ -6,7 +6,7 @@ import { STATI_CONTATTO } from "@/lib/pannello/contatti";
 
 /** Cambia lo stato di un contatto (nuovo, contattato, chiuso). RLS limita all'agenzia dell'utente. */
 export async function cambiaStatoContatto(id: string, stato: string): Promise<boolean> {
-  if (!STATI_CONTATTO.some((s) => s.valore === stato)) return false;
+  if (!(STATI_CONTATTO as readonly string[]).includes(stato)) return false;
   const { supabase } = await agenteCorrente();
   const { data, error } = await supabase
     .from("lead")

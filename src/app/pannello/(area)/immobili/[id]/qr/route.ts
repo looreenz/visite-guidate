@@ -11,7 +11,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/pannello/imm
   const { id } = await ctx.params;
   if (!UUID.test(id)) return new Response("Non trovato", { status: 404 });
   const q = request.nextUrl.searchParams;
-  const dati = await datiCondivisione(id, q.get("da"));
+  const dati = await datiCondivisione(id, q.get("da"), "it");
   if (!dati) return new Response("Non trovato", { status: 404 });
 
   const svg = q.get("formato") === "svg";

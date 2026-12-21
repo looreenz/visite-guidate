@@ -11,6 +11,15 @@ export function testo(valore: Json | null | undefined): string {
   return "";
 }
 
+/** Il testo in una lingua, altrimenti l'italiano (per i fogli da stampare). */
+export function testoIn(valore: Json | null | undefined, lingua: string): string {
+  if (valore && typeof valore === "object" && !Array.isArray(valore)) {
+    const t = valore[lingua];
+    if (typeof t === "string" && t) return t;
+  }
+  return testo(valore);
+}
+
 export function elenco(valore: Json | null | undefined): string[] {
   if (valore && typeof valore === "object" && !Array.isArray(valore)) {
     const t = valore[LINGUA];

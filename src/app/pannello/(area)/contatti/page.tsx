@@ -4,26 +4,32 @@ import { FasciaInteresse, Pallino, TESTO_FASCIA } from "@/components/pannello/In
 import { StatoContatto } from "@/components/pannello/StatoContatto";
 import { stileBottone } from "@/components/pannello/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
-import { FASCE, type Fascia } from "@/lib/interesse";
+import type { TestiPannello } from "@/lib/i18n/pannello";
+import { FASCE, nomeFascia, type Fascia } from "@/lib/interesse";
 import { etichetteContatto, linkTelefono, prezzoDa, valutaContatti } from "@/lib/pannello/contatti";
+import { pannelloIn } from "@/lib/pannello/lingua";
 import { testo } from "@/lib/pannello/testi";
 
-export const metadata = { title: "Contatti" };
+export async function generateMetadata() {
+  const { t } = await pannelloIn();
+  return { title: t.contatti.titolo };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const formatoData = new Intl.DateTimeFormat("it-IT", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Zurich",
-});
-const formatoGiorno = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "Europe/Zurich" });
-const formatoOra = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zurich" });
+const formatoData = (locale: string) =>
+  new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Zurich",
+  });
 
 /** Data breve per l'elenco: l'ora se è di oggi, altrimenti il giorno. */
-function quandoBreve(iso: string): string {
+function quandoBreve(iso: string, locale: string): string {
+  const formatoGiorno = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "Europe/Zurich" });
+  const formatoOra = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Zurich" });
   const d = new Date(iso);
   return formatoGiorno.format(d) === formatoGiorno.format(new Date()) ? formatoOra.format(d) : formatoGiorno.format(d);
 }
@@ -51,7 +57,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
   const filtro = typeof immobile === "string" && UUID.test(immobile) ? immobile : undefined;
   const filtroFascia = FASCE.find((f) => f.valore === fascia)?.valore;
   const idScelto = typeof scelto === "string" && UUID.test(scelto) ? scelto : undefined;
-  const { supabase } = await agenteCorrente();
+  const [{ supabase }, { lingua, t, locale }] = await Promise.all([agenteCorrente(), pannelloIn()]);
 
   const [immobili, contatti] = await Promise.all([
     supabase
@@ -76,7 +82,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
   const conContatti = immobili.data.filter((p) => (p.lead[0]?.count ?? 0) > 0);
   const prezzi = new Map(immobili.data.map((p) => [p.id, prezzoDa(p.fact_sheet)]));
 
-  const valutati = valutaContatti(contatti.data, prezzi);
+  const valutati = valutaContatti(contatti.data, prezzi, lingua);
   const perFascia = new Map<Fascia, number>(FASCE.map((f) => [f.valore, 0]));
   for (const c of valutati) perFascia.set(c.interesse.fascia, (perFascia.get(c.interesse.fascia) ?? 0) + 1);
   const mostrati = filtroFascia ? valutati.filter((c) => c.interesse.fascia === filtroFascia) : valutati;
@@ -100,7 +106,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
   if (contatti.data.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
-        Nessun contatto ancora. Arrivano qui quando un compratore lascia i suoi dati dalla pagina di un immobile.
+        {t.contatti.nessuno}
       </div>
     );
   }
@@ -111,9 +117,9 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
   return (
     <>
       <div className={`flex-wrap items-center gap-2 ${soloDettaglio ? "hidden lg:flex" : "flex"}`}>
-        <nav aria-label="Filtra per interesse" className="flex flex-wrap items-center gap-2">
+        <nav aria-label={t.contatti.filtraInteresse} className="flex flex-wrap items-center gap-2">
           <Link href={link({ immobile: filtro })} aria-current={!filtroFascia ? "page" : undefined} className={filtroLink(!filtroFascia)}>
-            Tutti ({valutati.length})
+            {t.contatti.tutti(valutati.length)}
           </Link>
           {FASCE.map((f) => (
             <Link
@@ -123,14 +129,14 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
               className={filtroLink(filtroFascia === f.valore)}
             >
               <Pallino fascia={f.valore} className="mr-1.5 size-2!" />
-              {f.plurale} ({perFascia.get(f.valore)})
+              {nomeFascia(f.valore, lingua, true)} ({perFascia.get(f.valore)})
             </Link>
           ))}
         </nav>
         {conContatti.length > 1 && (
-          <nav aria-label="Filtra per immobile" className="flex flex-wrap gap-2 lg:ml-auto">
+          <nav aria-label={t.contatti.filtraImmobile} className="flex flex-wrap gap-2 lg:ml-auto">
             <Link href={link({ fascia: filtroFascia })} aria-current={!filtro ? "page" : undefined} className={filtroLink(!filtro)}>
-              Tutti gli immobili
+              {t.contatti.tuttiImmobili}
             </Link>
             {conContatti.map((p) => (
               <Link
@@ -148,12 +154,12 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
 
       {mostrati.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
-          Nessun contatto in questa fascia.
+          {t.contatti.nessunoInFascia}
         </div>
       ) : (
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           <ul
-            aria-label="Elenco contatti"
+            aria-label={t.contatti.elenco}
             className={`min-w-0 flex-col divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white lg:sticky lg:top-6 lg:flex lg:w-[380px] lg:shrink-0 ${
               soloDettaglio ? "hidden" : "flex"
             }`}
@@ -173,14 +179,14 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
                       <span className="truncate text-sm text-stone-600">
                         <span className={`font-medium ${TESTO_FASCIA[c.interesse.fascia]}`}>{c.interesse.etichetta}</span>
                         {" · "}
-                        {nomi.get(c.property_id) ?? "Immobile"}
+                        {nomi.get(c.property_id) ?? t.comune.immobile}
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
-                      <span className="text-sm text-stone-600">{quandoBreve(c.created_at)}</span>
+                      <span className="text-sm text-stone-600">{quandoBreve(c.created_at, locale)}</span>
                       {c.status === "nuovo" && (
                         <span className="inline-flex h-5 items-center rounded-full bg-[#0F5F5C] px-2 text-[11px] font-bold text-white">
-                          NUOVO
+                          {t.contatti.nuovo}
                         </span>
                       )}
                     </span>
@@ -194,8 +200,10 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
             <Dettaglio
               key={aperto.id}
               c={aperto}
-              immobile={nomi.get(aperto.property_id) ?? "Immobile"}
-              etichette={etichetteContatto(aperto, prezzi.get(aperto.property_id)?.valuta ?? "")}
+              immobile={nomi.get(aperto.property_id) ?? t.comune.immobile}
+              etichette={etichetteContatto(aperto, prezzi.get(aperto.property_id)?.valuta ?? "", lingua)}
+              t={t}
+              locale={locale}
               indietro={link({ immobile: filtro, fascia: filtroFascia })}
               nascosto={!soloDettaglio}
             />
@@ -230,7 +238,11 @@ function Dettaglio({
   etichette,
   indietro,
   nascosto,
+  t,
+  locale,
 }: {
+  t: TestiPannello;
+  locale: string;
   c: Contatto;
   immobile: string;
   etichette: string[];
@@ -240,18 +252,18 @@ function Dettaglio({
 }) {
   return (
     <section
-      aria-label={`Contatto: ${c.name}`}
+      aria-label={t.contatti.contatto(c.name)}
       className={`min-w-0 flex-1 flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 lg:flex ${nascosto ? "hidden" : "flex"}`}
     >
       <Link href={indietro} className="-mt-1 text-sm font-semibold text-[#0F5F5C] lg:hidden">
-        ← Tutti i contatti
+        {t.contatti.indietro}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="flex items-center gap-2 text-xl font-bold text-stone-900">
             {c.name}
             {c.status === "nuovo" && (
-              <span className="inline-flex h-5 items-center rounded-full bg-[#0F5F5C] px-2 text-[11px] font-bold text-white">NUOVO</span>
+              <span className="inline-flex h-5 items-center rounded-full bg-[#0F5F5C] px-2 text-[11px] font-bold text-white">{t.contatti.nuovo}</span>
             )}
           </h2>
           <p className="text-sm text-stone-600">
@@ -259,14 +271,14 @@ function Dettaglio({
               {immobile}
             </Link>
             {" · "}
-            {formatoData.format(new Date(c.created_at))}
-            {c.agent?.name && <> · per {c.agent.name}</>}
+            {formatoData(locale).format(new Date(c.created_at))}
+            {c.agent?.name && t.contatti.per(c.agent.name)}
           </p>
         </div>
         <StatoContatto id={c.id} stato={c.status} />
       </div>
 
-      <FasciaInteresse interesse={c.interesse} />
+      <FasciaInteresse interesse={c.interesse} t={t} />
 
       {etichette.length > 0 && (
         <dl className="grid gap-3 sm:grid-cols-2">
@@ -284,13 +296,13 @@ function Dettaglio({
 
       {c.summary && (
         <div className="flex flex-col gap-1">
-          <h3 className="font-bold text-stone-900">Cosa ha chiesto alla guida</h3>
+          <h3 className="font-bold text-stone-900">{t.contatti.cosaHaChiesto}</h3>
           <p className="whitespace-pre-line text-stone-800">{c.summary}</p>
         </div>
       )}
       {c.message && (
         <div className="flex flex-col gap-1">
-          <h3 className="font-bold text-stone-900">Messaggio</h3>
+          <h3 className="font-bold text-stone-900">{t.contatti.messaggio}</h3>
           <p className="whitespace-pre-line text-stone-800">{c.message}</p>
         </div>
       )}
@@ -318,14 +330,15 @@ function Dettaglio({
   );
 }
 
-export default function Contatti({ searchParams }: PageProps<"/pannello/contatti">) {
+export default async function Contatti({ searchParams }: PageProps<"/pannello/contatti">) {
+  const { t } = await pannelloIn();
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-3xl font-bold tracking-tight text-stone-900">Contatti</h1>
-        <p className="text-stone-600">Chi ha lasciato i dati dalla guida. Prima i più pronti a comprare, poi dal più recente.</p>
+        <h1 className="text-3xl font-bold tracking-tight text-stone-900">{t.contatti.titolo}</h1>
+        <p className="text-stone-600">{t.contatti.sottotitolo}</p>
       </div>
-      <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+      <Suspense fallback={<p className="text-stone-500">{t.comune.caricamento}</p>}>
         <Elenco searchParams={searchParams} />
       </Suspense>
     </>
