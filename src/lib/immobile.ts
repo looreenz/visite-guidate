@@ -2,6 +2,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Json } from "./database.types";
 import { BUCKET_FOTO, supabaseServer } from "./supabase/server";
 import { urlLogo } from "./logo";
+import { LINGUA_BASE, LOCALE, type Lingua } from "./i18n/lingue";
+import { testiPagina } from "./i18n/pagina";
 
 export type Importo = { importo: number; valuta: string };
 
@@ -20,6 +22,8 @@ export type Stanza = {
 
 export type Immobile = {
   id: string;
+  /** La lingua in cui sono i testi: quella chiesta, o l'italiano dove manca la traduzione. */
+  lingua: Lingua;
   slug: string;
   demo: boolean;
   titolo: string;
@@ -54,21 +58,25 @@ export type Immobile = {
   domande_suggerite: string[];
 };
 
-/** Per ora c'è solo l'italiano; la struttura dati tiene già i testi per lingua. */
-const LINGUA = "it";
-
-function testo(valore: Json | null | undefined): string {
+/**
+ * Un testo dell'agenzia nella lingua chiesta ({"it": "...", "en": "..."}). Se la
+ * traduzione manca si usa l'italiano, la lingua in cui l'agenzia lo ha scritto e verificato.
+ */
+function testo(valore: Json | null | undefined, lingua: Lingua): string {
   if (valore && typeof valore === "object" && !Array.isArray(valore)) {
-    const t = valore[LINGUA];
-    if (typeof t === "string") return t;
+    const t = valore[lingua];
+    if (typeof t === "string" && t.trim()) return t;
+    const base = valore[LINGUA_BASE];
+    if (typeof base === "string") return base;
   }
   return "";
 }
 
-function elenco(valore: Json | null | undefined): string[] {
+function elenco(valore: Json | null | undefined, lingua: Lingua): string[] {
   if (valore && typeof valore === "object" && !Array.isArray(valore)) {
-    const t = valore[LINGUA];
-    if (Array.isArray(t)) return t.filter((x): x is string => typeof x === "string");
+    const t = valore[lingua];
+    const scelto = Array.isArray(t) && t.length > 0 ? t : valore[LINGUA_BASE];
+    if (Array.isArray(scelto)) return scelto.filter((x): x is string => typeof x === "string");
   }
   return [];
 }
@@ -101,7 +109,10 @@ async function urlFoto(percorsi: string[]): Promise<Map<string, string>> {
  * Immobile pubblicato, letto da Supabase. Restituisce undefined se non esiste, non è
  * online o la scheda non è verificata. Le stanze sono solo quelle con testo approvato.
  */
-export async function getImmobile(slug: string): Promise<Immobile | undefined> {
+export async function getImmobile(
+  slug: string,
+  lingua: Lingua = LINGUA_BASE,
+): Promise<Immobile | undefined> {
   "use cache";
   cacheLife("minutes");
   cacheTag(`immobile:${slug}`);
@@ -134,19 +145,19 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
   const url = await urlFoto(foto.map((f) => f.storage_path));
   const daFoto = (f: (typeof foto)[number]): Foto | undefined => {
     const src = url.get(f.storage_path);
-    return src ? { src, alt: testo(f.caption) } : undefined;
+    return src ? { src, alt: testo(f.caption, lingua) } : undefined;
   };
   const copertina = foto.find((f) => f.is_cover);
 
   const stanze = p.room
-    .filter((r) => r.approved_at && testo(r.story))
+    .filter((r) => r.approved_at && testo(r.story, lingua))
     .sort((a, b) => a.position - b.position)
     .map((r): Stanza => {
       const f = foto.find((x) => x.room_id === r.id);
       return {
         id: r.slug,
-        nome: testo(r.name),
-        racconto: testo(r.story),
+        nome: testo(r.name, lingua),
+        racconto: testo(r.story, lingua),
         approvato_il: r.approved_at!.slice(0, 10),
         ...(f && daFoto(f) ? { foto: daFoto(f) } : {}),
       };
@@ -154,9 +165,10 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
 
   return {
     id: p.id,
+    lingua,
     slug: p.slug!,
     demo: p.is_demo,
-    titolo: testo(p.title),
+    titolo: testo(p.title, lingua),
     localita: p.locality,
     foto: copertina ? daFoto(copertina) : undefined,
     agenzia: { nome: agenzia.name, colore: agenzia.color, logo: urlLogo(agenzia.logo_path) },
@@ -176,23 +188,23 @@ export async function getImmobile(slug: string): Promise<Immobile | undefined> {
             },
       superficie_m2: Number(scheda.surface_m2),
       locali: scheda.rooms_count,
-      piano: testo(scheda.floor),
+      piano: testo(scheda.floor, lingua),
       ascensore: scheda.has_elevator,
       classe_energetica: scheda.energy_class,
       anno_costruzione: scheda.year_built ?? undefined,
-      riscaldamento: testo(scheda.heating),
-      disponibilita: testo(scheda.availability),
+      riscaldamento: testo(scheda.heating, lingua),
+      disponibilita: testo(scheda.availability, lingua),
       verificato_da: scheda.verified_by,
       verificato_il: scheda.verified_at,
     },
-    note: elenco(scheda.notes),
+    note: elenco(scheda.notes, lingua),
     risposte: p.question
       .filter((q) => q.status === "risposta" && q.answer)
       .sort((a, b) => (a.answered_at ?? "").localeCompare(b.answered_at ?? ""))
       .map((q) => ({ domanda: q.text, risposta: q.answer! })),
-    presentazione: (p.overview_approved_at && testo(p.overview)) || undefined,
+    presentazione: (p.overview_approved_at && testo(p.overview, lingua)) || undefined,
     stanze,
-    domande_suggerite: elenco(p.suggested_questions),
+    domande_suggerite: elenco(p.suggested_questions, lingua),
   };
 }
 
@@ -223,16 +235,16 @@ export async function getSlugs(): Promise<string[]> {
   return data.map((r) => r.slug!);
 }
 
-export function formatImporto({ importo, valuta }: Importo): string {
-  return new Intl.NumberFormat("it-IT", {
+export function formatImporto({ importo, valuta }: Importo, lingua: Lingua = LINGUA_BASE): string {
+  return new Intl.NumberFormat(LOCALE[lingua], {
     style: "currency",
     currency: valuta,
     maximumFractionDigits: 0,
   }).format(importo);
 }
 
-export function formatData(iso: string): string {
-  return new Intl.DateTimeFormat("it-IT", {
+export function formatData(iso: string, lingua: Lingua = LINGUA_BASE): string {
+  return new Intl.DateTimeFormat(LOCALE[lingua], {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -242,18 +254,20 @@ export function formatData(iso: string): string {
 /** Dati chiave mostrati nella scheda, sempre e solo dai campi fissi. */
 export function datiScheda(immobile: Immobile): { k: string; v: string }[] {
   const s = immobile.scheda;
+  const l = immobile.lingua;
+  const c = testiPagina(l).campi;
   return [
-    { k: "Prezzo", v: formatImporto(s.prezzo) },
+    { k: c.prezzo, v: formatImporto(s.prezzo, l) },
     ...(s.spese_mensili
-      ? [{ k: "Spese", v: `${formatImporto(s.spese_mensili)}/mese` }]
+      ? [{ k: c.spese, v: `${formatImporto(s.spese_mensili, l)}${c.alMese}` }]
       : []),
-    { k: "Superficie", v: `${s.superficie_m2} m²` },
-    { k: "Locali", v: String(s.locali) },
-    { k: "Piano", v: s.piano },
-    { k: "Ascensore", v: s.ascensore ? "Sì" : "No" },
-    { k: "Classe energetica", v: s.classe_energetica },
-    ...(s.anno_costruzione ? [{ k: "Anno", v: String(s.anno_costruzione) }] : []),
-    { k: "Riscaldamento", v: s.riscaldamento },
-    { k: "Disponibilità", v: s.disponibilita },
+    { k: c.superficie, v: `${s.superficie_m2} m²` },
+    { k: c.locali, v: String(s.locali) },
+    { k: c.piano, v: s.piano },
+    { k: c.ascensore, v: s.ascensore ? c.si : c.no },
+    { k: c.classe, v: s.classe_energetica },
+    ...(s.anno_costruzione ? [{ k: c.anno, v: String(s.anno_costruzione) }] : []),
+    { k: c.riscaldamento, v: s.riscaldamento },
+    { k: c.disponibilita, v: s.disponibilita },
   ];
 }

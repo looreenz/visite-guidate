@@ -13,6 +13,8 @@ import {
 import { calcolaInteresse } from "@/lib/interesse";
 import { impronta, traQuanto, verifica } from "@/lib/limiti";
 import { supabaseServer } from "@/lib/supabase/server";
+import { linguaO, NOMI_LINGUE } from "@/lib/i18n/lingue";
+import { testiPagina } from "@/lib/i18n/pagina";
 
 const facoltativo = (max: number) =>
   z
@@ -27,17 +29,18 @@ const Contatto = z.object({
   slug: z.string().min(1).max(100),
   // Slug dell'agente che ha condiviso il link (?da=). Se non è valido vale l'agente dell'immobile.
   da: z.string().max(60).regex(/^[a-z0-9-]+$/).nullable().catch(null),
-  nome: z.string().trim().min(1, "Scrivi il tuo nome").max(120),
+  // I messaggi d'errore si prendono dai testi nella lingua del visitatore.
+  nome: z.string().trim().min(1).max(120),
   telefono: facoltativo(40),
   email: z
-    .union([z.literal(""), z.email("Controlla l'indirizzo email")])
+    .union([z.literal(""), z.email()])
     .transform((v) => v || null),
   messaggio: facoltativo(1000),
   budget: z.string().max(20).transform(leggiBudget).catch(null),
   mutuo: z.enum(OPZIONI_MUTUO.map((o) => o.valore)).nullable().catch(null),
   tempi: z.enum(OPZIONI_TEMPI.map((o) => o.valore)).nullable().catch(null),
   vendita: z.enum(["si", "no"]).nullable().catch(null),
-  consenso: z.literal("on", { error: "Serve il consenso per inviare i dati" }),
+  consenso: z.literal("on"),
   // Campo nascosto: le persone non lo vedono, i bot che riempiono tutto sì.
   sito: z.string().max(0).optional(),
 });
@@ -62,6 +65,8 @@ export async function inviaContatto(
   _prima: EsitoContatto,
   fd: FormData,
 ): Promise<EsitoContatto> {
+  const lingua = linguaO(stringa(fd, "lingua"));
+  const t = testiPagina(lingua);
   const letto = Contatto.safeParse({
     slug: stringa(fd, "slug"),
     da: stringa(fd, "da") || null,
@@ -82,16 +87,18 @@ export async function inviaContatto(
   );
   const campi: Extract<EsitoContatto, { stato: "errore" }>["campi"] = {};
   if (!valori.telefono.trim() && !valori.email.trim()) {
-    campi.recapito = "Lascia almeno un telefono o un'email";
+    campi.recapito = t.erroreRecapito;
   }
   if (!letto.success) {
     for (const p of letto.error.issues) {
       const k = p.path[0];
-      if (k === "nome" || k === "email" || k === "consenso") campi[k] ??= p.message;
+      if (k === "nome") campi.nome ??= t.erroreNome;
+      if (k === "email") campi.email ??= t.erroreEmail;
+      if (k === "consenso") campi.consenso ??= t.erroreConsenso;
     }
   }
   if (!letto.success || campi.recapito) {
-    return { stato: "errore", messaggio: "Controlla i campi segnati.", campi, valori };
+    return { stato: "errore", messaggio: t.controllaCampi, campi, valori };
   }
   const c = letto.data;
 
@@ -105,8 +112,8 @@ export async function inviaContatto(
       stato: "errore",
       messaggio:
         limite.nome === "contattoIp"
-          ? `Hai già inviato diverse richieste. Riprova ${traQuanto(limite.riprovaTraSecondi)}, oppure aspetta che l'agente ti ricontatti.`
-          : "In questo momento non riusciamo a ricevere altre richieste per questo immobile. Riprova più tardi.",
+          ? t.troppeRichieste(traQuanto(limite.riprovaTraSecondi, lingua))
+          : t.immobileOccupato,
       valori,
     };
   }
@@ -120,7 +127,7 @@ export async function inviaContatto(
     .maybeSingle();
   if (erroreImmobile) throw erroreImmobile;
   if (!immobile || !immobile.agency) {
-    return { stato: "errore", messaggio: "Questo immobile non è più disponibile.", valori };
+    return { stato: "errore", messaggio: t.nonDisponibile, valori };
   }
 
   // L'agente del link, solo se è della stessa agenzia dell'immobile.
@@ -151,7 +158,7 @@ export async function inviaContatto(
       timing: c.tempi,
       must_sell: c.vendita == null ? null : c.vendita === "si",
       consent_at: new Date().toISOString(),
-      consent_text: testoConsenso(immobile.agency.name),
+      consent_text: testoConsenso(immobile.agency.name, lingua),
     })
     .select("id")
     .single();
@@ -159,7 +166,7 @@ export async function inviaContatto(
     console.error("[contatto] salvataggio non riuscito", error);
     return {
       stato: "errore",
-      messaggio: "Non siamo riusciti a inviare i dati. Riprova tra poco.",
+      messaggio: t.invioFallito,
       valori,
     };
   }
@@ -175,6 +182,8 @@ export async function inviaContatto(
     immobile: `${titolo} · ${immobile.locality}`,
     valuta: scheda?.price_currency ?? "",
     prezzo: scheda ? Number(scheda.price_amount) : null,
+    // L'email all'agente resta in italiano: la lingua serve a sapere come richiamare.
+    lingua: lingua === "it" ? null : NOMI_LINGUE[lingua],
     contatto: c,
   });
 
@@ -188,6 +197,7 @@ async function mandaEmail({
   immobile,
   valuta,
   prezzo,
+  lingua,
   contatto: c,
 }: {
   leadId: string;
@@ -196,6 +206,7 @@ async function mandaEmail({
   immobile: string;
   valuta: string;
   prezzo: number | null;
+  lingua: string | null;
   contatto: z.infer<typeof Contatto>;
 }) {
   const chiave = process.env.RESEND_API_KEY;
@@ -221,6 +232,7 @@ async function mandaEmail({
     ["Telefono", c.telefono],
     ["Email", c.email],
     ["Messaggio", c.messaggio],
+    ["Lingua della pagina", lingua],
     ["Budget massimo", c.budget ? `${valuta} ${new Intl.NumberFormat("de-CH").format(c.budget)}`.trim() : null],
     ["Mutuo", c.mutuo && ETICHETTE_MUTUO[c.mutuo]],
     ["Tempi", c.tempi && ETICHETTE_TEMPI[c.tempi]],

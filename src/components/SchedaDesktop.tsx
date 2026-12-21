@@ -2,6 +2,9 @@ import Image from "next/image";
 import type { Foto } from "@/lib/immobile";
 import type { PropsGuida } from "./GuidaChat";
 import { LogoAgenzia } from "@/components/LogoAgenzia";
+import { useLingua } from "@/components/i18n/Lingua";
+import { SceltaLingua } from "@/components/i18n/SceltaLingua";
+import { testiPagina } from "@/lib/i18n/pagina";
 
 type FotoGalleria = Foto & { didascalia: string };
 
@@ -20,6 +23,7 @@ const MINIATURE = 4;
  */
 export function SchedaDesktop(props: Props) {
   const { galleria } = props;
+  const t = testiPagina(useLingua());
   const principale = galleria[0];
   const altre = galleria.slice(1, 1 + MINIATURE);
   const nascoste = galleria.length - 1 - altre.length;
@@ -34,18 +38,13 @@ export function SchedaDesktop(props: Props) {
 
   return (
     <section
-      aria-label="L'immobile"
+      aria-label={t.lImmobile}
       className="hidden min-h-0 flex-1 overflow-y-auto lg:block"
     >
       <div className="mx-auto flex max-w-[860px] flex-col gap-7 px-10 pt-6 pb-12">
         <header className="flex h-11 items-center justify-between">
           <LogoAgenzia nome={props.agenzia} logo={props.logo} className="h-9" />
-          <span
-            className="flex h-11 min-w-14 items-center justify-center rounded-full border border-stone-300 px-3 text-sm font-semibold"
-            aria-label="Lingua: italiano"
-          >
-            IT
-          </span>
+          <SceltaLingua />
         </header>
 
         <div className="relative">
@@ -54,7 +53,7 @@ export function SchedaDesktop(props: Props) {
               <button
                 type="button"
                 onClick={() => props.onApriGalleria(0)}
-                aria-label={`Apri le foto in grande: ${principale.didascalia}`}
+                aria-label={t.apriFoto(principale.didascalia)}
                 className={`relative bg-[#E9E7E3] ${altre.length ? "col-span-2 row-span-2" : "col-span-4 row-span-2"}`}
               >
                 <Image
@@ -70,7 +69,7 @@ export function SchedaDesktop(props: Props) {
                   key={f.src}
                   type="button"
                   onClick={() => props.onApriGalleria(i + 1)}
-                  aria-label={`Apri le foto in grande: ${f.didascalia}`}
+                  aria-label={t.apriFoto(f.didascalia)}
                   className={`relative bg-[#E9E7E3] ${posto}`}
                 >
                   <Image
@@ -85,12 +84,12 @@ export function SchedaDesktop(props: Props) {
             </div>
           ) : (
             <div className="flex h-[300px] items-center justify-center rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600">
-              Foto principale
+              {t.fotoPrincipale}
             </div>
           )}
           {props.demo && (
             <span className="pointer-events-none absolute top-3 left-3 rounded-[10px] bg-white/90 px-2 py-1 text-[11px] font-bold tracking-wide text-stone-700">
-              IMMOBILE DI PROVA
+              {t.immobileDiProva}
             </span>
           )}
           {galleria.length > 1 && (
@@ -100,9 +99,7 @@ export function SchedaDesktop(props: Props) {
               className="absolute right-3 bottom-3 flex h-10 items-center gap-1.5 rounded-[10px] bg-white px-3 text-[13px] font-semibold shadow-sm hover:bg-stone-50"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
-              {nascoste > 0
-                ? `Tutte le foto (${galleria.length})`
-                : `Vedi le foto (${galleria.length})`}
+              {nascoste > 0 ? t.tutteLeFoto(galleria.length) : t.vediLeFoto(galleria.length)}
             </button>
           )}
         </div>
@@ -123,7 +120,7 @@ export function SchedaDesktop(props: Props) {
         </div>
 
         <div className="flex flex-col gap-3">
-          <h2 className="m-0 text-lg font-bold">Scheda dell&apos;immobile</h2>
+          <h2 className="m-0 text-lg font-bold">{t.schedaImmobile}</h2>
           <div className="grid grid-cols-3 gap-2 xl:grid-cols-4">
             {props.dati.map((d) => (
               <div
@@ -144,10 +141,10 @@ export function SchedaDesktop(props: Props) {
         <div className="flex items-center justify-between gap-6 rounded-2xl border border-stone-200 px-5 py-4">
           <div className="flex flex-col">
             <span className="font-semibold">
-              Vuoi visitarla o hai altre domande?
+              {t.vuoiVisitarla}
             </span>
             <span className="text-sm text-stone-700">
-              {props.agente} di {props.agenzia} ti ricontatta.
+              {t.tiRicontatta(props.agente, props.agenzia)}
             </span>
           </div>
           <button
@@ -155,7 +152,7 @@ export function SchedaDesktop(props: Props) {
             onClick={props.onApriContatto}
             className="flex h-11 shrink-0 items-center rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white hover:opacity-90"
           >
-            Lascia i tuoi dati a {props.agente}
+            {t.lasciaDatiA(props.agente)}
           </button>
         </div>
       </div>

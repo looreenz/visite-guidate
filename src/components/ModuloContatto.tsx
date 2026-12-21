@@ -1,16 +1,18 @@
 "use client";
 
 import { useActionState } from "react";
-import { inviaContatto } from "@/app/i/[slug]/azioni";
+import { inviaContatto } from "@/app/[lingua]/i/[slug]/azioni";
+import { useLingua } from "@/components/i18n/Lingua";
 import {
   OPZIONI_MUTUO,
   OPZIONI_TEMPI,
   OPZIONI_VENDITA,
   CONSERVAZIONE_MESI,
-  testoConsenso,
   type EsitoContatto,
   type Precompilati,
 } from "@/lib/contatto";
+import { LOCALE } from "@/lib/i18n/lingue";
+import { testiPagina } from "@/lib/i18n/pagina";
 
 const campo =
   "h-12 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base outline-none focus:border-[var(--accento)] focus:ring-2 focus:ring-[var(--accento)]/20 aria-[invalid=true]:border-red-500";
@@ -35,6 +37,8 @@ export function ModuloContatto({
   precompilati?: Precompilati;
   onChiudi: () => void;
 }) {
+  const lingua = useLingua();
+  const t = testiPagina(lingua);
   const [esito, invia, inInvio] = useActionState<EsitoContatto, FormData>(
     inviaContatto,
     { stato: "inizio" },
@@ -44,14 +48,14 @@ export function ModuloContatto({
     return (
       <div className="flex flex-col gap-4" role="status">
         <p className="text-stone-700">
-          Grazie, {agente} ha ricevuto i tuoi dati e ti ricontatterà presto.
+          {t.grazie(agente)}
         </p>
         <button
           type="button"
           onClick={onChiudi}
           className="flex h-12 items-center justify-center rounded-full bg-[var(--accento)] font-semibold text-white"
         >
-          Torna alla visita
+          {t.tornaAllaVisita}
         </button>
       </div>
     );
@@ -64,7 +68,7 @@ export function ModuloContatto({
     esito.stato === "errore"
       ? (esito.valori ?? {})
       : {
-          budget: p.budget ? new Intl.NumberFormat("de-CH").format(p.budget) : undefined,
+          budget: p.budget ? new Intl.NumberFormat(LOCALE[lingua]).format(p.budget) : undefined,
           mutuo: p.mutuo,
           tempi: p.tempi,
           vendita: p.vendita,
@@ -74,10 +78,10 @@ export function ModuloContatto({
   return (
     <form action={invia} className="flex flex-col gap-3.5" noValidate>
       <p className="text-sm text-stone-600">
-        {agente} ti ricontatta per rispondere alle tue domande, fissare una
-        visita o parlare di un&apos;offerta.
+        {t.introModulo(agente)}
       </p>
       <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="lingua" value={lingua} />
       {da && <input type="hidden" name="da" value={da} />}
       {/* Trappola per i bot: nascosta alle persone e ai lettori di schermo. */}
       <input
@@ -90,7 +94,7 @@ export function ModuloContatto({
       />
 
       <label className={etichetta}>
-        Nome
+        {t.nome}
         <input
           name="nome"
           defaultValue={v.nome}
@@ -105,15 +109,15 @@ export function ModuloContatto({
 
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-1.5 text-sm font-semibold text-stone-800">
-          Telefono o email (almeno uno)
+          {t.recapito}
         </legend>
         <input
           name="telefono"
           defaultValue={v.telefono}
           type="tel"
           autoComplete="tel"
-          placeholder="Telefono"
-          aria-label="Telefono"
+          placeholder={t.telefono}
+          aria-label={t.telefono}
           maxLength={40}
           aria-invalid={!!errori.recapito}
           className={campo}
@@ -123,8 +127,8 @@ export function ModuloContatto({
           defaultValue={v.email}
           type="email"
           autoComplete="email"
-          placeholder="Email"
-          aria-label="Email"
+          placeholder={t.email}
+          aria-label={t.email}
           maxLength={254}
           aria-invalid={!!(errori.recapito || errori.email)}
           className={campo}
@@ -136,7 +140,7 @@ export function ModuloContatto({
 
       <label className={etichetta}>
         <span>
-          Messaggio <span className="font-normal text-stone-500">(facoltativo)</span>
+          {t.messaggio} <span className="font-normal text-stone-500">{t.facoltativo}</span>
         </span>
         <textarea
           name="messaggio"
@@ -152,16 +156,16 @@ export function ModuloContatto({
         className="rounded-xl bg-stone-50 px-3.5 py-2.5"
       >
         <summary className="cursor-pointer text-sm font-semibold text-stone-800">
-          Quattro domande facoltative per {agente}
+          {t.quattroDomande(agente)}
         </summary>
         <div className="mt-3 flex flex-col gap-3">
           {daGuida && (
             <p className="text-sm text-stone-600">
-              Abbiamo già segnato quello che hai detto in chat: controlla e cambia se serve.
+              {t.giaSegnato}
             </p>
           )}
           <label className={etichetta}>
-            Budget massimo
+            {t.budgetMassimo}
             <span className="relative">
               <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base font-normal text-stone-500">
                 {valuta}
@@ -176,12 +180,22 @@ export function ModuloContatto({
               />
             </span>
           </label>
-          <Scelta nome="mutuo" titolo="A che punto è il mutuo?" opzioni={OPZIONI_MUTUO} scelto={v.mutuo} />
-          <Scelta nome="tempi" titolo="Quando vorresti comprare?" opzioni={OPZIONI_TEMPI} scelto={v.tempi} />
+          <Scelta
+            nome="mutuo"
+            titolo={t.domandaMutuo}
+            opzioni={OPZIONI_MUTUO.map((o) => ({ valore: o.valore, etichetta: t.mutuo[o.valore] }))}
+            scelto={v.mutuo}
+          />
+          <Scelta
+            nome="tempi"
+            titolo={t.domandaTempi}
+            opzioni={OPZIONI_TEMPI.map((o) => ({ valore: o.valore, etichetta: t.tempi[o.valore] }))}
+            scelto={v.tempi}
+          />
           <Scelta
             nome="vendita"
-            titolo="Devi prima vendere una casa?"
-            opzioni={OPZIONI_VENDITA}
+            titolo={t.domandaVendita}
+            opzioni={OPZIONI_VENDITA.map((o) => ({ valore: o.valore, etichetta: t.vendita[o.valore] }))}
             scelto={v.vendita}
           />
         </div>
@@ -197,9 +211,9 @@ export function ModuloContatto({
           className="mt-0.5 size-5 shrink-0 accent-[var(--accento)]"
         />
         <span>
-          {testoConsenso(agenzia)}{" "}
-          <a href={`/i/${slug}/privacy`} target="_blank" className="font-semibold text-[var(--accento)] underline">
-            Informativa privacy
+          {t.consenso(agenzia)}{" "}
+          <a href={`/${lingua}/i/${slug}/privacy`} target="_blank" className="font-semibold text-[var(--accento)] underline">
+            {t.informativaPrivacy}
           </a>
         </span>
       </label>
@@ -216,10 +230,10 @@ export function ModuloContatto({
         disabled={inInvio}
         className="flex h-12 items-center justify-center rounded-full bg-[var(--accento)] font-semibold text-white disabled:opacity-60"
       >
-        {inInvio ? "Invio…" : `Invia a ${agente}`}
+        {inInvio ? t.invio : t.inviaA(agente)}
       </button>
       <p className="text-center text-xs text-stone-600">
-        I dati sono conservati al massimo {CONSERVAZIONE_MESI} mesi e usati solo per questo contatto.
+        {t.conservazione(CONSERVAZIONE_MESI)}
       </p>
     </form>
   );

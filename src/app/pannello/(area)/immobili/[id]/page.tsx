@@ -10,6 +10,7 @@ import { Pallino, TESTO_FASCIA } from "@/components/pannello/Interesse";
 import { Schede } from "@/components/pannello/Schede";
 import { stileBottone, stileCampo, stileEtichetta, stileTesto } from "@/components/pannello/stili";
 import { Stato } from "@/components/pannello/Stato";
+import { Traduzioni } from "@/components/pannello/Traduzioni";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { urlSito } from "@/lib/pannello/condivisione";
 import { prezzoDa, valutaContatti } from "@/lib/pannello/contatti";
@@ -470,6 +471,18 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                         </Modulo>
                       )}
                     </div>
+                    {s?.verified_at && (
+                      <Traduzioni
+                        tabella="fact_sheet"
+                        id={p.id}
+                        campi={[
+                          { nome: "floor", etichetta: "Piano", valore: s.floor, tipo: "riga" },
+                          { nome: "heating", etichetta: "Riscaldamento", valore: s.heating, tipo: "riga" },
+                          { nome: "availability", etichetta: "Disponibilità", valore: s.availability, tipo: "riga" },
+                          { nome: "notes", etichetta: "Cosa sa la guida (una nota per riga)", valore: s.notes, tipo: "elenco" },
+                        ]}
+                      />
+                    )}
                   </section>
                   {!online && (
                     <section className={sezione}>
@@ -536,6 +549,16 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                             <input type="hidden" name="stanza" value={r.id} />
                           </Modulo>
                         </div>
+                        {r.approved_at && (
+                          <Traduzioni
+                            tabella="room"
+                            id={r.id}
+                            campi={[
+                              { nome: "name", etichetta: "Nome", valore: r.name, tipo: "riga" },
+                              { nome: "story", etichetta: "Testo della stanza", valore: r.story },
+                            ]}
+                          />
+                        )}
                       </div>
                     ))}
                     <Modulo azione={aggiungiStanza} etichetta="+ Aggiungi stanza" variante="secondario" svuota className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -653,6 +676,13 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                         <input type="hidden" name="approva" value={p.overview_approved_at ? "no" : "si"} />
                       </Modulo>
                     </div>
+                  )}
+                  {p.overview_approved_at && (
+                    <Traduzioni
+                      tabella="property"
+                      id={p.id}
+                      campi={[{ nome: "overview", etichetta: "Testo della presentazione", valore: p.overview, tipo: "testo" }]}
+                    />
                   )}
                 </section>
               ),

@@ -17,6 +17,8 @@ import {
   uno,
 } from "@/lib/pannello/testi";
 import { BUCKET_FOTO } from "@/lib/supabase/server";
+import type { Json } from "@/lib/database.types";
+import { LINGUE_TRADOTTE, conTraduzioni, traduci } from "@/lib/pannello/traduzioni";
 import { MODELLO_GUIDA, OPZIONI_GATEWAY_UE, promptPresentazione } from "@/lib/guida";
 
 type Client = Awaited<ReturnType<typeof agenteCorrente>>["supabase"];
@@ -46,6 +48,19 @@ async function slugLibero(supabase: Client, base: string, tabella: "property"): 
   }
   return `${base}-${crypto.randomUUID().slice(0, 6)}`;
 }
+
+/** Vero se al valore per lingua manca la traduzione in spagnolo o in inglese. */
+function senzaTraduzioni(valore: Json | null | undefined): boolean {
+  if (!valore || typeof valore !== "object" || Array.isArray(valore)) return true;
+  return LINGUE_TRADOTTE.some((l) => valore[l] === undefined);
+}
+
+/** Da aggiungere al messaggio quando l'AI non ha tradotto: la pagina mostra l'italiano. */
+const SENZA_TRADUZIONE =
+  " La traduzione in spagnolo e inglese non è riuscita: chi visita in quelle lingue vede l'italiano. Riprova con «Traduci ora».";
+/** Lo stesso per titolo, domande e didascalie, che si traducono a ogni salvataggio se mancano. */
+const SENZA_TRADUZIONE_RISALVA =
+  " La traduzione in spagnolo e inglese non è riuscita: chi visita in quelle lingue vede l'italiano. Per riprovare salva di nuovo.";
 
 // --- Immobile ---------------------------------------------------------------------------
 
@@ -115,15 +130,29 @@ export async function salvaImmobile(_prima: Esito, fd: FormData): Promise<Esito>
     slug = nuovoSlug;
   }
 
+  // Titolo e domande suggerite li vede il compratore: si traducono quando cambiano.
+  const domande = righe(campo(fd, "domande")).slice(0, 5);
+  let title = conTesto(prima.title, titolo);
+  let suggested_questions = conElenco(prima.suggested_questions, domande);
+  let tradotto = true;
+  if (senzaTraduzioni(title) || (domande.length > 0 && senzaTraduzioni(suggested_questions))) {
+    const t = await traduci({ titolo, domande });
+    tradotto = !!t;
+    if (t) {
+      title = conTraduzioni(titolo, t, "titolo");
+      suggested_questions = conTraduzioni(domande, t, "domande");
+    }
+  }
+
   const { error } = await supabase
     .from("property")
     .update({
-      title: conTesto(prima.title, titolo),
+      title,
       locality: localita,
       address: campo(fd, "indirizzo") || null,
       agent_id: campo(fd, "agente"),
       slug,
-      suggested_questions: conElenco(prima.suggested_questions, righe(campo(fd, "domande")).slice(0, 5)),
+      suggested_questions,
     })
     .eq("id", id);
   if (error?.code === GIA_USATO) return errore("Questo indirizzo della pagina è già usato.");
@@ -134,7 +163,7 @@ export async function salvaImmobile(_prima: Esito, fd: FormData): Promise<Esito>
   if (prima.slug) updateTag(`immobile:${prima.slug}`);
   if (slug && slug !== prima.slug) updateTag(`immobile:${slug}`);
   refresh();
-  return fatto();
+  return tradotto ? fatto() : fatto(`Salvato.${SENZA_TRADUZIONE_RISALVA}`);
 }
 
 export async function cambiaStato(_prima: Esito, fd: FormData): Promise<Esito> {
@@ -260,15 +289,43 @@ export async function salvaScheda(_prima: Esito, fd: FormData): Promise<Esito> {
 export async function verificaScheda(_prima: Esito, fd: FormData): Promise<Esito> {
   const { supabase, agente } = await agenteCorrente();
   const id = campo(fd, "id");
+  const { data: s } = await supabase
+    .from("fact_sheet")
+    .select("floor, heating, availability, notes")
+    .eq("property_id", id)
+    .maybeSingle();
+  if (!s) return errore("Prima salva la scheda dati.");
+
+  // Con la verifica arrivano anche le traduzioni dei testi della scheda, se mancano (un
+  // testo italiano cambiato perde le sue): quelle già fatte o corrette restano.
+  const italiano = {
+    piano: testo(s.floor),
+    riscaldamento: testo(s.heating),
+    disponibilita: testo(s.availability),
+    note: elenco(s.notes),
+  };
+  const daTradurre = [s.floor, s.heating, s.availability].some(senzaTraduzioni) ||
+    (italiano.note.length > 0 && senzaTraduzioni(s.notes));
+  const t = daTradurre ? await traduci(italiano) : null;
   const { data, error } = await supabase
     .from("fact_sheet")
-    .update({ verified_by: agente.nome, verified_at: oggi() })
+    .update({
+      verified_by: agente.nome,
+      verified_at: oggi(),
+      ...(t && {
+        floor: conTraduzioni(italiano.piano, t, "piano"),
+        heating: conTraduzioni(italiano.riscaldamento, t, "riscaldamento"),
+        availability: conTraduzioni(italiano.disponibilita, t, "disponibilita"),
+        notes: conTraduzioni(italiano.note, t, "note"),
+      }),
+    })
     .eq("property_id", id)
     .select("id");
   if (error || !data?.length) return errore("Prima salva la scheda dati.");
   await aggiornaPagina(supabase, id);
   refresh();
-  return fatto("Scheda verificata");
+  if (!daTradurre) return fatto("Scheda verificata");
+  return fatto(t ? "Scheda verificata e tradotta" : `Scheda verificata.${SENZA_TRADUZIONE}`);
 }
 
 // --- Presentazione ---------------------------------------------------------------------
@@ -378,16 +435,34 @@ export async function approvaPresentazione(_prima: Esito, fd: FormData): Promise
   const { supabase } = await agenteCorrente();
   const id = campo(fd, "id");
   const approva = campo(fd, "approva") === "si";
-  const { error } = await supabase
-    .from("property")
-    .update({ overview_approved_at: approva ? new Date().toISOString() : null })
-    .eq("id", id);
+  let aggiorna: { overview_approved_at: string | null; overview?: { [k: string]: Json } } = {
+    overview_approved_at: null,
+  };
+  let tradotto = true;
+  if (approva) {
+    const { data: p } = await supabase.from("property").select("overview").eq("id", id).single();
+    const presentazione = testo(p?.overview);
+    if (!presentazione) return errore("Prima scrivi e salva la presentazione.");
+    aggiorna = { overview_approved_at: new Date().toISOString() };
+    // Le traduzioni già fatte (o corrette nel pannello) restano finché l'italiano non cambia.
+    if (senzaTraduzioni(p?.overview)) {
+      const t = await traduci({ presentazione });
+      tradotto = !!t;
+      if (t) aggiorna.overview = conTraduzioni(presentazione, t, "presentazione");
+    }
+  }
+  const { error } = await supabase.from("property").update(aggiorna).eq("id", id);
   if (error) {
     return errore(approva ? "Prima scrivi e salva la presentazione." : "Non salvato, riprova.");
   }
   await aggiornaPagina(supabase, id);
   refresh();
-  return fatto(approva ? "Approvata: la guida apre con questa presentazione." : "Approvazione tolta");
+  if (!approva) return fatto("Approvazione tolta");
+  return fatto(
+    tradotto
+      ? "Approvata e tradotta: la guida apre con questa presentazione."
+      : `Approvata: la guida apre con questa presentazione.${SENZA_TRADUZIONE}`,
+  );
 }
 
 // --- Stanze -----------------------------------------------------------------------------
@@ -456,9 +531,29 @@ export async function approvaStanza(_prima: Esito, fd: FormData): Promise<Esito>
   const { supabase } = await agenteCorrente();
   const id = campo(fd, "stanza");
   const approva = campo(fd, "approva") === "si";
+  let aggiorna: { approved_at: string | null; name?: { [k: string]: Json }; story?: { [k: string]: Json } } = {
+    approved_at: null,
+  };
+  let tradotto = true;
+  if (approva) {
+    const { data: r } = await supabase.from("room").select("name, story").eq("id", id).single();
+    const nome = testo(r?.name);
+    const racconto = testo(r?.story);
+    if (!racconto) return errore("Prima scrivi e salva il testo della stanza.");
+    aggiorna = { approved_at: new Date().toISOString() };
+    // Le traduzioni già fatte (o corrette nel pannello) restano finché l'italiano non cambia.
+    if (senzaTraduzioni(r?.name) || senzaTraduzioni(r?.story)) {
+      const t = await traduci({ nome, racconto });
+      tradotto = !!t;
+      if (t) {
+        aggiorna.name = conTraduzioni(nome, t, "nome");
+        aggiorna.story = conTraduzioni(racconto, t, "racconto");
+      }
+    }
+  }
   const { data, error } = await supabase
     .from("room")
-    .update({ approved_at: approva ? new Date().toISOString() : null })
+    .update(aggiorna)
     .eq("id", id)
     .select("property_id")
     .single();
@@ -467,7 +562,8 @@ export async function approvaStanza(_prima: Esito, fd: FormData): Promise<Esito>
   }
   await aggiornaPagina(supabase, data.property_id);
   refresh();
-  return fatto(approva ? "Approvata" : "Approvazione tolta");
+  if (!approva) return fatto("Approvazione tolta");
+  return fatto(tradotto ? "Approvata e tradotta" : `Approvata.${SENZA_TRADUZIONE}`);
 }
 
 export async function eliminaStanza(_prima: Esito, fd: FormData): Promise<Esito> {
@@ -560,17 +656,22 @@ export async function salvaFoto(_prima: Esito, fd: FormData): Promise<Esito> {
   if (!prima) return errore("Foto non trovata.");
   const stanzaId = campo(fd, "stanza");
   const stanza = stanzaId ? await stanzaDellImmobile(supabase, stanzaId, prima.property_id) : null;
+  const didascalia = campo(fd, "didascalia").slice(0, 200);
+  let caption = conTesto(prima.caption, didascalia);
+  let tradotto = true;
+  if (didascalia && senzaTraduzioni(caption)) {
+    const t = await traduci({ didascalia });
+    tradotto = !!t;
+    caption = conTraduzioni(didascalia, t, "didascalia");
+  }
   const { error } = await supabase
     .from("photo")
-    .update({
-      room_id: stanza,
-      caption: conTesto(prima.caption, campo(fd, "didascalia").slice(0, 200)),
-    })
+    .update({ room_id: stanza, caption })
     .eq("id", id);
   if (error) return errore("Non salvata, riprova.");
   await aggiornaPagina(supabase, prima.property_id);
   refresh();
-  return fatto();
+  return tradotto ? fatto() : fatto(`Salvata.${SENZA_TRADUZIONE_RISALVA}`);
 }
 
 export async function copertinaFoto(_prima: Esito, fd: FormData): Promise<Esito> {
@@ -614,4 +715,141 @@ export async function eliminaFoto(_prima: Esito, fd: FormData): Promise<Esito> {
   await aggiornaPagina(supabase, foto.property_id);
   refresh();
   return fatto("Eliminata");
+}
+
+// --- Traduzioni -------------------------------------------------------------------------
+
+/** Il valore per lingua con le traduzioni del modulo (campi `{campo}.{lingua}`); l'italiano resta. */
+function conTraduzioniDalModulo(base: Json | null | undefined, c: string, fd: FormData, elencoRighe = false) {
+  const valore: { [k: string]: Json } =
+    base && typeof base === "object" && !Array.isArray(base) ? { ...(base as { [k: string]: Json }) } : {};
+  for (const l of LINGUE_TRADOTTE) {
+    if (!fd.has(`${c}.${l}`)) continue;
+    const nuovo = campo(fd, `${c}.${l}`);
+    // Un campo svuotato torna all'italiano.
+    if (!nuovo) delete valore[l];
+    else valore[l] = elencoRighe ? righe(nuovo) : nuovo;
+  }
+  return valore;
+}
+
+/**
+ * Salva le traduzioni corrette a mano. Non tocca l'italiano, quindi verifica e approvazioni
+ * restano (i trigger del database guardano solo l'italiano).
+ */
+export async function salvaTraduzioni(_prima: Esito, fd: FormData): Promise<Esito> {
+  const { supabase } = await agenteCorrente();
+  const tabella = campo(fd, "tabella");
+  const id = campo(fd, "id");
+  let propertyId: string | undefined;
+  let errorDb: { message: string } | null = null;
+
+  if (tabella === "room") {
+    const { data: r } = await supabase.from("room").select("property_id, name, story").eq("id", id).maybeSingle();
+    if (!r) return errore("Stanza non trovata.");
+    propertyId = r.property_id;
+    ({ error: errorDb } = await supabase
+      .from("room")
+      .update({ name: conTraduzioniDalModulo(r.name, "name", fd), story: conTraduzioniDalModulo(r.story, "story", fd) })
+      .eq("id", id));
+  } else if (tabella === "property") {
+    const { data: p } = await supabase.from("property").select("overview").eq("id", id).maybeSingle();
+    if (!p) return errore("Immobile non trovato.");
+    propertyId = id;
+    ({ error: errorDb } = await supabase
+      .from("property")
+      .update({ overview: conTraduzioniDalModulo(p.overview, "overview", fd) })
+      .eq("id", id));
+  } else if (tabella === "fact_sheet") {
+    const { data: f } = await supabase
+      .from("fact_sheet")
+      .select("floor, heating, availability, notes")
+      .eq("property_id", id)
+      .maybeSingle();
+    if (!f) return errore("Scheda non trovata.");
+    propertyId = id;
+    ({ error: errorDb } = await supabase
+      .from("fact_sheet")
+      .update({
+        floor: conTraduzioniDalModulo(f.floor, "floor", fd),
+        heating: conTraduzioniDalModulo(f.heating, "heating", fd),
+        availability: conTraduzioniDalModulo(f.availability, "availability", fd),
+        notes: conTraduzioniDalModulo(f.notes, "notes", fd, true),
+      })
+      .eq("property_id", id));
+  } else {
+    return errore("Richiesta non valida.");
+  }
+  if (errorDb) {
+    console.error("[pannello] salva traduzioni:", errorDb.message);
+    return errore("Non salvate, riprova.");
+  }
+  await aggiornaPagina(supabase, propertyId);
+  refresh();
+  return fatto("Traduzioni salvate");
+}
+
+/** Traduce di nuovo con l'AI un testo già approvato (dopo una traduzione non riuscita). */
+export async function traduciOra(_prima: Esito, fd: FormData): Promise<Esito> {
+  const { supabase } = await agenteCorrente();
+  const tabella = campo(fd, "tabella");
+  const id = campo(fd, "id");
+  const NON_RIUSCITA = "La traduzione non è riuscita, riprova tra poco.";
+  let propertyId = id;
+
+  if (tabella === "room") {
+    const { data: r } = await supabase.from("room").select("property_id, name, story").eq("id", id).maybeSingle();
+    if (!r) return errore("Stanza non trovata.");
+    propertyId = r.property_id;
+    const nome = testo(r.name);
+    const racconto = testo(r.story);
+    const t = await traduci({ nome, racconto });
+    if (!t) return errore(NON_RIUSCITA);
+    const { error } = await supabase
+      .from("room")
+      .update({ name: conTraduzioni(nome, t, "nome"), story: conTraduzioni(racconto, t, "racconto") })
+      .eq("id", id);
+    if (error) return errore("Non salvate, riprova.");
+  } else if (tabella === "property") {
+    const { data: p } = await supabase.from("property").select("overview").eq("id", id).maybeSingle();
+    const presentazione = testo(p?.overview);
+    if (!presentazione) return errore("Prima scrivi la presentazione.");
+    const t = await traduci({ presentazione });
+    if (!t) return errore(NON_RIUSCITA);
+    const { error } = await supabase
+      .from("property")
+      .update({ overview: conTraduzioni(presentazione, t, "presentazione") })
+      .eq("id", id);
+    if (error) return errore("Non salvate, riprova.");
+  } else if (tabella === "fact_sheet") {
+    const { data: s } = await supabase
+      .from("fact_sheet")
+      .select("floor, heating, availability, notes")
+      .eq("property_id", id)
+      .maybeSingle();
+    if (!s) return errore("Scheda non trovata.");
+    const italiano = {
+      piano: testo(s.floor),
+      riscaldamento: testo(s.heating),
+      disponibilita: testo(s.availability),
+      note: elenco(s.notes),
+    };
+    const t = await traduci(italiano);
+    if (!t) return errore(NON_RIUSCITA);
+    const { error } = await supabase
+      .from("fact_sheet")
+      .update({
+        floor: conTraduzioni(italiano.piano, t, "piano"),
+        heating: conTraduzioni(italiano.riscaldamento, t, "riscaldamento"),
+        availability: conTraduzioni(italiano.disponibilita, t, "disponibilita"),
+        notes: conTraduzioni(italiano.note, t, "note"),
+      })
+      .eq("property_id", id);
+    if (error) return errore("Non salvate, riprova.");
+  } else {
+    return errore("Richiesta non valida.");
+  }
+  await aggiornaPagina(supabase, propertyId);
+  refresh();
+  return fatto("Tradotto");
 }
