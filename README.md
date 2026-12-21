@@ -46,7 +46,8 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 - Le pagine pubbliche (pagina dell'immobile, stanze, privacy, pagina per le agenzie) stanno sotto `src/app/[lingua]/`: `/it/...`, `/es/...`, `/en/...`. Il pannello resta in italiano.
 - Gli indirizzi senza lingua (`/`, `/i/{slug}`, quelli dei QR già stampati) restano validi: `src/proxy.ts` mostra la versione nella lingua scelta prima dal visitatore (cookie `lingua`) o, se non c'è, in quella del browser; chi non ha né italiano né spagnolo né inglese vede l'inglese.
 - Testi dell'interfaccia: `src/lib/i18n/pagina.ts` e `src/lib/i18n/landing.ts`; l'informativa privacy ha le tre versioni nella sua pagina (fa fede l'italiano).
-- Testi dell'agenzia (stanze, note, presentazione...): si mostra la traduzione se c'è nel campo per lingua, altrimenti l'italiano. Se nel pannello cambia il testo italiano, le traduzioni di quel campo si cancellano. La guida risponde nella lingua in cui scrive il visitatore.
+- Testi dell'agenzia (stanze, note, presentazione...): si mostra la traduzione se c'è nel campo per lingua, altrimenti l'italiano. La guida risponde nella lingua in cui scrive il visitatore.
+- Le traduzioni le scrive l'AI nel pannello (`src/lib/pannello/traduzioni.ts`) quando l'agenzia verifica la scheda, approva una stanza o la presentazione, e quando salva titolo, domande suggerite e didascalie. Si rileggono e correggono nel riquadro «Spagnolo e inglese»; se l'AI non risponde, c'è «Traduci ora». Se cambia il testo italiano, le sue traduzioni si cancellano e si rifanno alla prossima approvazione. I trigger del database (verifica e approvazione) guardano solo l'italiano.
 - Traduzioni della casa demo: `supabase/traduzioni-casa-demo.sql` (in locale parte con `db reset`).
 
 ## Dove stanno le cose
