@@ -1,0 +1,313 @@
+import type { Lingua } from "./lingue";
+
+/**
+ * Testi della pagina per le agenzie (/), delle sue scene animate e del modulo
+ * «Voglio provarlo». L'italiano fa da modello.
+ */
+const it = {
+  metaTitolo: "Visite guidate · Una guida AI per ogni immobile",
+  metaDescrizione:
+    "Per le agenzie immobiliari in Ticino: ogni immobile ha una guida che risponde ai compratori 24 ore su 24, solo con dati verificati, e ti manda i contatti.",
+  accessoAgenzie: "Accesso agenzie",
+  vogliaProvarlo: "Voglio provarlo",
+  pilota: "Pilota in Ticino · agenzie immobiliari",
+  titolo1: "La casa risponde.",
+  titolo2: "Tu ricevi i contatti.",
+  sottotitolo:
+    "Ogni immobile ha una guida AI che risponde ai compratori 24 ore su 24, solo con i dati che hai verificato, e ti passa chi è davvero interessato.",
+  provaDemo: "Prova la demo dal vivo",
+  comeFunziona: "Come funziona",
+  notaDemo: "La demo è una casa di prova dell'agenzia immaginaria Altalume Immobiliare.",
+  apriDemo: "Apri la demo dal vivo",
+  casaDemo: "Casa di 148 m², Altea",
+  prezzoDemo: "485.000 €",
+  qrCartello: "Codice QR del cartello",
+  chat: [
+    { chi: "compratore", testo: "I mobili restano?" },
+    { chi: "guida", testo: "Resta la cucina arredata con gli elettrodomestici. I mobili di soggiorno e camere no." },
+    { chi: "compratore", testo: "C'è il posto auto?" },
+    { chi: "guida", testo: "Sì, coperto e incluso nel prezzo, nel cortile interno." },
+  ] as { chi: "compratore" | "guida"; testo: string }[],
+  domandeIntro: "Domande che fanno i compratori:",
+  domande: [
+    "Quanto si paga al mese?",
+    "C'è l'aria condizionata?",
+    "Che classe energetica ha?",
+    "Quando è disponibile?",
+    "C'è la fibra?",
+    "I mobili restano?",
+  ],
+  passi: [
+    {
+      etichetta: "01 — QR",
+      titolo: "Un QR per ogni immobile",
+      testo: "Cartello per la vetrina o per la casa, link per gli annunci, un QR per ogni stanza. Tutto dal pannello.",
+    },
+    {
+      etichetta: "02 — Dati verificati",
+      titolo: "Non inventa niente",
+      testo: "Risponde solo con la scheda che approvi tu. Se non sa una cosa lo dice, e la domanda arriva a te.",
+    },
+    {
+      etichetta: "03 — Contatti",
+      titolo: "Arrivano nel pannello",
+      testo: "Nome e recapito e, se il compratore li indica, budget, mutuo e tempi. L'agente riceve subito un'email.",
+    },
+  ],
+  accendiamola: "Accendiamola su una tua casa.",
+  ricontattiamo:
+    "Ti ricontattiamo per preparare la guida su un immobile che hai in vendita, con le tue foto e la tua scheda.",
+  primaDemo: "Prima vuoi vedere la demo?",
+  piede: "Visite guidate · progetto pilota in Ticino",
+
+  scene: {
+    vendesi: "VENDESI",
+    casa: "Casa di 148 m², Altea",
+    prezzo: "485.000 €",
+    inquadra: "Inquadra e chiedi",
+    domandaFibra: "C'è la fibra?",
+    aperta: "Aperta in 2 secondi, senza app",
+    speseMensili: "Spese mensili",
+    speseValore: "120 €",
+    classe: "Classe energetica",
+    schedaVerificata: "Scheda verificata dall'agenzia",
+    domandaPiscina: "C'è la piscina?",
+    nonHo: "Non ho questa informazione: giro la domanda all'agenzia.",
+    inviata: "Inviata ✓",
+    pannelloContatti: "Pannello · Contatti",
+    luca: "Budget 450.000 € · mutuo approvato · subito",
+    nuovo: "Nuovo",
+    marta: "Ieri · richiamata",
+    emailInviata: "Email inviata a Gabriele",
+  },
+
+  modulo: {
+    facoltativo: "(facoltativo)",
+    grazie: "Grazie, abbiamo ricevuto la richiesta.",
+    ticontattiamo: "Ti scriviamo entro un paio di giorni per preparare la guida su uno dei tuoi immobili.",
+    nome: "Nome e cognome",
+    agenzia: "Agenzia",
+    email: "Email",
+    telefono: "Telefono",
+    zona: "Zona in cui lavorate",
+    zonaEsempio: "Ad esempio Lugano e Malcantone",
+    messaggio: "Messaggio",
+    messaggioEsempio: "Quanti immobili avete in vendita, domande, quando vi farebbe comodo sentirci…",
+    invio: "Invio…",
+    nota: "Usiamo questi dati solo per ricontattarti su questa richiesta. Niente newsletter.",
+    erroreNome: "Scrivi il tuo nome",
+    erroreAgenzia: "Scrivi il nome dell'agenzia",
+    erroreEmail: "Controlla l'indirizzo email",
+    controllaCampi: "Controlla i campi segnati.",
+    troppe: (quando: string) => `Hai già inviato diverse richieste. Riprova ${quando}.`,
+    persa: "Non siamo riusciti a inviare la richiesta. Riprova tra poco.",
+  },
+};
+
+export type TestiLanding = typeof it;
+
+const es: TestiLanding = {
+  metaTitolo: "Visite guidate · Una guía con IA para cada inmueble",
+  metaDescrizione:
+    "Para agencias inmobiliarias: cada inmueble tiene una guía que responde a los compradores las 24 horas, solo con datos verificados, y te envía los contactos.",
+  accessoAgenzie: "Acceso agencias",
+  vogliaProvarlo: "Quiero probarlo",
+  pilota: "Piloto en el Tesino (Suiza) · agencias inmobiliarias",
+  titolo1: "La casa responde.",
+  titolo2: "Tú recibes los contactos.",
+  sottotitolo:
+    "Cada inmueble tiene una guía con IA que responde a los compradores las 24 horas, solo con los datos que has verificado, y te pasa a quien está realmente interesado.",
+  provaDemo: "Prueba la demo en directo",
+  comeFunziona: "Cómo funciona",
+  notaDemo: "La demo es una casa de prueba de la agencia ficticia Altalume Immobiliare.",
+  apriDemo: "Abrir la demo en directo",
+  casaDemo: "Casa de 148 m², Altea",
+  prezzoDemo: "485.000 €",
+  qrCartello: "Código QR del cartel",
+  chat: [
+    { chi: "compratore", testo: "¿Se quedan los muebles?" },
+    { chi: "guida", testo: "Se queda la cocina amueblada con los electrodomésticos. Los muebles del salón y los dormitorios, no." },
+    { chi: "compratore", testo: "¿Hay plaza de garaje?" },
+    { chi: "guida", testo: "Sí, cubierta e incluida en el precio, en el patio interior." },
+  ],
+  domandeIntro: "Preguntas que hacen los compradores:",
+  domande: [
+    "¿Cuánto se paga al mes?",
+    "¿Hay aire acondicionado?",
+    "¿Qué clase energética tiene?",
+    "¿Cuándo está disponible?",
+    "¿Hay fibra?",
+    "¿Se quedan los muebles?",
+  ],
+  passi: [
+    {
+      etichetta: "01 — QR",
+      titolo: "Un QR para cada inmueble",
+      testo: "Cartel para el escaparate o para la casa, enlace para los anuncios, un QR para cada habitación. Todo desde el panel.",
+    },
+    {
+      etichetta: "02 — Datos verificados",
+      titolo: "No se inventa nada",
+      testo: "Responde solo con la ficha que tú apruebas. Si no sabe algo lo dice, y la pregunta te llega a ti.",
+    },
+    {
+      etichetta: "03 — Contactos",
+      titolo: "Llegan al panel",
+      testo: "Nombre y contacto y, si el comprador los indica, presupuesto, hipoteca y plazos. El agente recibe enseguida un email.",
+    },
+  ],
+  accendiamola: "Pongámosla en marcha en una de tus casas.",
+  ricontattiamo:
+    "Te contactamos para preparar la guía de un inmueble que tengas en venta, con tus fotos y tu ficha.",
+  primaDemo: "¿Antes quieres ver la demo?",
+  piede: "Visite guidate · proyecto piloto en el Tesino",
+
+  scene: {
+    vendesi: "SE VENDE",
+    casa: "Casa de 148 m², Altea",
+    prezzo: "485.000 €",
+    inquadra: "Escanea y pregunta",
+    domandaFibra: "¿Hay fibra?",
+    aperta: "Abierta en 2 segundos, sin app",
+    speseMensili: "Gastos mensuales",
+    speseValore: "120 €",
+    classe: "Clase energética",
+    schedaVerificata: "Ficha verificada por la agencia",
+    domandaPiscina: "¿Hay piscina?",
+    nonHo: "No tengo esta información: le paso la pregunta a la agencia.",
+    inviata: "Enviada ✓",
+    pannelloContatti: "Panel · Contactos",
+    luca: "Presupuesto 450.000 € · hipoteca aprobada · ya",
+    nuovo: "Nuevo",
+    marta: "Ayer · llamada",
+    emailInviata: "Email enviado a Gabriele",
+  },
+
+  modulo: {
+    facoltativo: "(opcional)",
+    grazie: "Gracias, hemos recibido la solicitud.",
+    ticontattiamo: "Te escribimos en un par de días para preparar la guía de uno de tus inmuebles.",
+    nome: "Nombre y apellidos",
+    agenzia: "Agencia",
+    email: "Email",
+    telefono: "Teléfono",
+    zona: "Zona en la que trabajáis",
+    zonaEsempio: "Por ejemplo, Alicante y la Marina Alta",
+    messaggio: "Mensaje",
+    messaggioEsempio: "Cuántos inmuebles tenéis en venta, preguntas, cuándo os vendría bien hablar…",
+    invio: "Enviando…",
+    nota: "Usamos estos datos solo para contactarte sobre esta solicitud. Nada de newsletters.",
+    erroreNome: "Escribe tu nombre",
+    erroreAgenzia: "Escribe el nombre de la agencia",
+    erroreEmail: "Revisa la dirección de email",
+    controllaCampi: "Revisa los campos marcados.",
+    troppe: (quando) => `Ya has enviado varias solicitudes. Vuelve a intentarlo ${quando}.`,
+    persa: "No hemos podido enviar la solicitud. Vuelve a intentarlo dentro de un rato.",
+  },
+};
+
+const en: TestiLanding = {
+  metaTitolo: "Visite guidate · An AI guide for every property",
+  metaDescrizione:
+    "For estate agencies: every property gets a guide that answers buyers around the clock, only from verified data, and sends you the leads.",
+  accessoAgenzie: "Agency login",
+  vogliaProvarlo: "I want to try it",
+  pilota: "Pilot in Ticino, Switzerland · estate agencies",
+  titolo1: "The house answers.",
+  titolo2: "You get the leads.",
+  sottotitolo:
+    "Every property gets an AI guide that answers buyers around the clock, only with the data you have verified, and passes on the people who are really interested.",
+  provaDemo: "Try the live demo",
+  comeFunziona: "How it works",
+  notaDemo: "The demo is a sample house from the fictional agency Altalume Immobiliare.",
+  apriDemo: "Open the live demo",
+  casaDemo: "148 m² house, Altea",
+  prezzoDemo: "€485,000",
+  qrCartello: "QR code on the sign",
+  chat: [
+    { chi: "compratore", testo: "Does the furniture stay?" },
+    { chi: "guida", testo: "The fitted kitchen with its appliances stays. The living room and bedroom furniture doesn't." },
+    { chi: "compratore", testo: "Is there parking?" },
+    { chi: "guida", testo: "Yes, a covered space included in the price, in the inner courtyard." },
+  ],
+  domandeIntro: "Questions buyers ask:",
+  domande: [
+    "What are the monthly costs?",
+    "Is there air conditioning?",
+    "What's the energy class?",
+    "When is it available?",
+    "Is there fibre?",
+    "Does the furniture stay?",
+  ],
+  passi: [
+    {
+      etichetta: "01 — QR",
+      titolo: "A QR code for every property",
+      testo: "A sign for the window or the house, a link for your listings, a QR code for every room. All from the dashboard.",
+    },
+    {
+      etichetta: "02 — Verified data",
+      titolo: "It makes nothing up",
+      testo: "It answers only from the details you approve. If it doesn't know something it says so, and the question comes to you.",
+    },
+    {
+      etichetta: "03 — Leads",
+      titolo: "They land in your dashboard",
+      testo: "Name and contact details and, if the buyer gives them, budget, mortgage and timing. The agent gets an email straight away.",
+    },
+  ],
+  accendiamola: "Let's switch it on for one of your homes.",
+  ricontattiamo:
+    "We'll get in touch to set up the guide for a property you're selling, with your photos and your details.",
+  primaDemo: "Want to see the demo first?",
+  piede: "Visite guidate · pilot project in Ticino",
+
+  scene: {
+    vendesi: "FOR SALE",
+    casa: "148 m² house, Altea",
+    prezzo: "€485,000",
+    inquadra: "Scan and ask",
+    domandaFibra: "Is there fibre?",
+    aperta: "Opens in 2 seconds, no app",
+    speseMensili: "Monthly fees",
+    speseValore: "€120",
+    classe: "Energy class",
+    schedaVerificata: "Details verified by the agency",
+    domandaPiscina: "Is there a pool?",
+    nonHo: "I don't have that information: I'll pass the question on to the agency.",
+    inviata: "Sent ✓",
+    pannelloContatti: "Dashboard · Leads",
+    luca: "Budget €450,000 · mortgage approved · now",
+    nuovo: "New",
+    marta: "Yesterday · called back",
+    emailInviata: "Email sent to Gabriele",
+  },
+
+  modulo: {
+    facoltativo: "(optional)",
+    grazie: "Thank you, we've received your request.",
+    ticontattiamo: "We'll write to you within a couple of days to set up the guide for one of your properties.",
+    nome: "Full name",
+    agenzia: "Agency",
+    email: "Email",
+    telefono: "Phone",
+    zona: "Area you work in",
+    zonaEsempio: "For example Lugano and Malcantone",
+    messaggio: "Message",
+    messaggioEsempio: "How many properties you have for sale, questions, when would suit you for a call…",
+    invio: "Sending…",
+    nota: "We use these details only to get back to you about this request. No newsletters.",
+    erroreNome: "Please enter your name",
+    erroreAgenzia: "Please enter the agency name",
+    erroreEmail: "Please check the email address",
+    controllaCampi: "Please check the highlighted fields.",
+    troppe: (quando) => `You've already sent several requests. Please try again ${quando}.`,
+    persa: "We couldn't send your request. Please try again shortly.",
+  },
+};
+
+const TESTI: Record<Lingua, TestiLanding> = { it, es, en };
+
+export function testiLanding(lingua: Lingua): TestiLanding {
+  return TESTI[lingua];
+}

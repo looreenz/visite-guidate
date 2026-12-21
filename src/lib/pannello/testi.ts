@@ -19,14 +19,20 @@ export function elenco(valore: Json | null | undefined): string[] {
   return [];
 }
 
-/** Sostituisce il testo italiano tenendo le altre lingue. */
+/**
+ * Sostituisce il testo italiano. Se cambia, le traduzioni (es, en) si tolgono: non
+ * corrispondono più e il visitatore vedrebbe un testo vecchio. Finché mancano, la pagina
+ * mostra l'italiano. Se il testo resta uguale, le traduzioni restano.
+ */
 export function conTesto(valore: Json | null | undefined, nuovo: string): { [k: string]: Json } {
   const base = valore && typeof valore === "object" && !Array.isArray(valore) ? valore : {};
+  if (testo(valore) !== nuovo) return { [LINGUA]: nuovo };
   return { ...(base as { [k: string]: Json }), [LINGUA]: nuovo };
 }
 
 export function conElenco(valore: Json | null | undefined, nuovo: string[]): { [k: string]: Json } {
   const base = valore && typeof valore === "object" && !Array.isArray(valore) ? valore : {};
+  if (JSON.stringify(elenco(valore)) !== JSON.stringify(nuovo)) return { [LINGUA]: nuovo };
   return { ...(base as { [k: string]: Json }), [LINGUA]: nuovo };
 }
 

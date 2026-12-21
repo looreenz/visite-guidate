@@ -10,6 +10,9 @@ import type { Foto } from "@/lib/immobile";
 import { ModuloContatto } from "./ModuloContatto";
 import { SchedaDesktop } from "./SchedaDesktop";
 import { LogoAgenzia } from "@/components/LogoAgenzia";
+import { useLingua } from "@/components/i18n/Lingua";
+import { SceltaLingua } from "@/components/i18n/SceltaLingua";
+import { testiPagina } from "@/lib/i18n/pagina";
 
 
 export type PropsGuida = {
@@ -56,6 +59,8 @@ function messaggioErrore(e: Error): string | null {
 
 export function GuidaChat(props: PropsGuida) {
   const { slug, accento } = props;
+  const lingua = useLingua();
+  const t = testiPagina(lingua);
   const [input, setInput] = useState("");
   const [schedaAperta, setSchedaAperta] = useState(false);
   const [contattoAperto, setContattoAperto] = useState(false);
@@ -75,7 +80,7 @@ export function GuidaChat(props: PropsGuida) {
   const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
-      body: { slug, da: props.da, stanza: props.stanza?.id },
+      body: { slug, da: props.da, stanza: props.stanza?.id, lingua },
     }),
   });
 
@@ -94,7 +99,7 @@ export function GuidaChat(props: PropsGuida) {
   // Tutte le foto: prima la principale, poi quelle delle stanze che ne hanno una.
   // Sulla pagina di una stanza si parte dalla foto di quella stanza.
   const tutte = [
-    ...(props.foto ? [{ ...props.foto, didascalia: "Esterno" }] : []),
+    ...(props.foto ? [{ ...props.foto, didascalia: t.esterno }] : []),
     ...props.stanze.flatMap((st) =>
       st.foto ? [{ ...st.foto, didascalia: st.nome }] : [],
     ),
@@ -105,7 +110,7 @@ export function GuidaChat(props: PropsGuida) {
   // Link alle pagine della casa e delle stanze, tenendo l'agente scelto nel link.
   const conDa = (percorso: string) =>
     props.da ? `${percorso}?da=${encodeURIComponent(props.da)}` : percorso;
-  const linkStanza = (id: string) => conDa(`/i/${slug}/${id}`);
+  const linkStanza = (id: string) => conDa(`/${lingua}/i/${slug}/${id}`);
   const indiceStanza = props.stanza ? props.stanze.findIndex((st) => st.id === props.stanza!.id) : -1;
   const successiva = indiceStanza >= 0 ? props.stanze[indiceStanza + 1] : undefined;
 
@@ -147,13 +152,13 @@ export function GuidaChat(props: PropsGuida) {
       <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-l lg:border-stone-200 xl:w-[480px]">
       {props.stanza ? (
         // Pagina di una stanza: si torna alla casa o si passa alla stanza dopo.
-        <nav aria-label="Stanze" className="flex h-14 shrink-0 items-center justify-between gap-2 px-1 lg:border-b lg:border-stone-200 lg:px-3">
-          <Link href={conDa(`/i/${slug}`)} className="flex h-11 min-w-0 items-center gap-1 px-2.5 text-sm font-semibold">
+        <nav aria-label={t.stanze} className="flex h-14 shrink-0 items-center justify-between gap-2 px-1 lg:border-b lg:border-stone-200 lg:px-3">
+          <Link href={conDa(`/${lingua}/i/${slug}`)} className="flex h-11 min-w-0 items-center gap-1 px-2.5 text-sm font-semibold">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><path d="m15 18-6-6 6-6" /></svg>
             <span className="truncate">{props.titolo}</span>
           </Link>
           <span className="shrink-0 text-[13px] text-stone-700">
-            Stanza {indiceStanza + 1} di {props.stanze.length}
+            {t.stanzaDi(indiceStanza + 1, props.stanze.length)}
           </span>
           {successiva ? (
             <Link href={linkStanza(successiva.id)} className="flex h-11 min-w-0 items-center gap-1 px-2.5 text-sm font-semibold">
@@ -167,12 +172,7 @@ export function GuidaChat(props: PropsGuida) {
       ) : (
         <header className="flex h-14 shrink-0 lg:hidden items-center justify-between pr-3 pl-4">
           <LogoAgenzia nome={props.agenzia} logo={props.logo} className="h-8" />
-          <span
-            className="flex h-11 min-w-14 items-center justify-center rounded-full border border-stone-300 px-3 text-sm font-semibold"
-            aria-label="Lingua: italiano"
-          >
-            IT
-          </span>
+          <SceltaLingua />
         </header>
       )}
 
@@ -185,14 +185,14 @@ export function GuidaChat(props: PropsGuida) {
                 const el = e.currentTarget;
                 setFotoVisibile(Math.round(el.scrollLeft / el.clientWidth));
               }}
-              aria-label="Foto dell'immobile, scorri per vederle tutte"
+              aria-label={t.fotoScorri}
             >
               {galleria.map((f, i) => (
                 <button
                   key={f.src}
                   type="button"
                   onClick={() => apriGalleria(i)}
-                  aria-label={`Apri le foto in grande: ${f.didascalia}`}
+                  aria-label={t.apriFoto(f.didascalia)}
                   className="relative h-full w-full shrink-0 snap-center"
                 >
                   <Image
@@ -208,7 +208,7 @@ export function GuidaChat(props: PropsGuida) {
             </div>
           ) : (
             <div className="flex h-full items-center justify-center">
-              Foto principale
+              {t.fotoPrincipale}
             </div>
           )}
           <span className="pointer-events-none absolute bottom-3 left-3 rounded-[10px] bg-stone-900/80 px-2.5 py-1.5 text-[13px] font-semibold text-white">
@@ -226,7 +226,7 @@ export function GuidaChat(props: PropsGuida) {
           )}
           {props.demo && (
             <span className="pointer-events-none absolute top-3 right-3 rounded-[10px] bg-white/90 px-2 py-1 text-[11px] font-bold tracking-wide text-stone-700">
-              IMMOBILE DI PROVA
+              {t.immobileDiProva}
             </span>
           )}
         </div>
@@ -255,13 +255,13 @@ export function GuidaChat(props: PropsGuida) {
             </span>
             {props.demo && (
               <span className="text-[11px] font-bold tracking-wide text-stone-600">
-                IMMOBILE DI PROVA
+                {t.immobileDiProva}
               </span>
             )}
           </span>
           {galleria.length > 0 && (
             <span className="text-[13px] font-semibold">
-              Foto ({galleria.length})
+              {t.fotoConto(galleria.length)}
             </span>
           )}
         </button>
@@ -279,7 +279,7 @@ export function GuidaChat(props: PropsGuida) {
           {props.riassunto}
         </span>
         <span className="flex items-center gap-0.5 text-[13px] font-semibold">
-          Scheda
+          {t.scheda}
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
         </span>
       </button>
@@ -291,8 +291,8 @@ export function GuidaChat(props: PropsGuida) {
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
             </span>
             <span className="text-xs text-stone-700">
-              <strong className="text-stone-900">{props.guida}</strong> ·
-              assistente AI di {props.agenzia}
+              <strong className="text-stone-900">{props.guida}</strong> ·{" "}
+              {t.assistenteDi(props.agenzia)}
             </span>
           </div>
           {props.stanza ? (
@@ -301,7 +301,7 @@ export function GuidaChat(props: PropsGuida) {
               <div className="rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-line">
                 {props.stanza.racconto}
               </div>
-              <span className="pl-1 text-[11px] text-stone-600">Testo approvato da {props.agenzia}</span>
+              <span className="pl-1 text-[11px] text-stone-600">{t.testoApprovatoDa(props.agenzia)}</span>
             </div>
           ) : (
             <>
@@ -318,7 +318,7 @@ export function GuidaChat(props: PropsGuida) {
                     aria-controls="presentazione"
                     className="-mb-1 flex h-8 items-center gap-1 font-semibold text-[var(--accento)] lg:hidden"
                   >
-                    {presentazioneAperta ? "Chiudi la presentazione" : "Leggi la presentazione della casa"}
+                    {presentazioneAperta ? t.chiudiPresentazione : t.leggiPresentazione}
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={presentazioneAperta ? "-rotate-90" : "rotate-90"}><path d="m9 18 6-6-6-6" /></svg>
                   </button>
                 </>
@@ -339,7 +339,7 @@ export function GuidaChat(props: PropsGuida) {
 
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-semibold text-stone-700">
-              Fai il giro
+              {t.faiIlGiro}
             </span>
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
               {props.stanze.map(({ id, nome }) => (
@@ -386,7 +386,7 @@ export function GuidaChat(props: PropsGuida) {
                     onClick={() => setContattoAperto(true)}
                     className="flex h-11 shrink-0 items-center self-start rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white"
                   >
-                    Lascia i tuoi dati a {props.agente}
+                    {t.lasciaDatiA(props.agente)}
                   </button>
                 )}
               </Fragment>
@@ -398,7 +398,7 @@ export function GuidaChat(props: PropsGuida) {
               className="self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 text-stone-500"
               aria-live="polite"
             >
-              {props.guida} sta scrivendo…
+              {t.staScrivendo(props.guida)}
             </div>
           )}
 
@@ -408,13 +408,13 @@ export function GuidaChat(props: PropsGuida) {
               className="flex max-w-[90%] flex-col items-start gap-2 self-start rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-950"
             >
               {messaggioErrore(error) ??
-                `Non riesco a rispondere in questo momento. Riprova tra poco oppure lascia i tuoi dati a ${props.agente}.`}
+                t.erroreChat(props.agente)}
               <button
                 type="button"
                 onClick={() => setContattoAperto(true)}
                 className="flex h-11 shrink-0 items-center rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white"
               >
-                Lascia i tuoi dati a {props.agente}
+                {t.lasciaDatiA(props.agente)}
               </button>
             </div>
           )}
@@ -447,7 +447,7 @@ export function GuidaChat(props: PropsGuida) {
         }}
       >
         <label htmlFor="domanda" className="sr-only">
-          Scrivi una domanda
+          {t.scriviDomanda}
         </label>
         <input
           id="domanda"
@@ -455,12 +455,12 @@ export function GuidaChat(props: PropsGuida) {
           autoComplete="off"
           value={input}
           onChange={(e) => setInput(e.currentTarget.value)}
-          placeholder={props.stanza ? "Chiedi qualcosa su questa stanza…" : "Chiedi qualcosa sulla casa…"}
+          placeholder={props.stanza ? t.chiediStanza : t.chiediCasa}
           className="h-[46px] min-w-0 flex-1 rounded-full border border-stone-300 bg-white px-4 text-base outline-none focus:border-[var(--accento)]"
         />
         <button
           type="submit"
-          aria-label="Invia"
+          aria-label={t.invia}
           disabled={occupata || !input.trim()}
           className="flex size-[46px] shrink-0 items-center justify-center rounded-full bg-[var(--accento)] text-white disabled:opacity-50"
         >
@@ -472,12 +472,12 @@ export function GuidaChat(props: PropsGuida) {
         onClick={() => setContattoAperto(true)}
         className="mb-3 flex h-11 shrink-0 items-center justify-center text-[13px] font-semibold text-[var(--accento)] underline-offset-2 hover:underline"
       >
-        Preferisci parlare con {props.agente}? Lascia i tuoi dati
+        {t.preferisciParlare(props.agente)}
       </button>
       </div>
 
       {schedaAperta && (
-        <Foglio titolo="Scheda dell'immobile" onChiudi={() => setSchedaAperta(false)}>
+        <Foglio titolo={t.schedaImmobile} onChiudi={() => setSchedaAperta(false)}>
           <div className="grid grid-cols-2 gap-2">
             {props.dati.map((d) => (
               <div key={d.k} className="flex flex-col rounded-[10px] bg-stone-100 px-3 py-2.5">
@@ -491,7 +491,7 @@ export function GuidaChat(props: PropsGuida) {
       )}
 
       {galleriaAperta && (
-        <Foglio titolo="Foto" largo onChiudi={() => setGalleriaAperta(false)}>
+        <Foglio titolo={t.foto} largo onChiudi={() => setGalleriaAperta(false)}>
           {galleria.map((f, i) => (
             <figure key={f.src} id={`foto-${i}`} className="m-0 scroll-mt-14 flex flex-col gap-1.5">
               <Image
@@ -511,7 +511,7 @@ export function GuidaChat(props: PropsGuida) {
       )}
 
       {contattoAperto && (
-        <Foglio titolo={`Contatta ${props.agente}`} onChiudi={() => setContattoAperto(false)}>
+        <Foglio titolo={t.contatta(props.agente)} onChiudi={() => setContattoAperto(false)}>
           <ModuloContatto
             slug={slug}
             da={props.da}
@@ -539,6 +539,7 @@ function Foglio({
   onChiudi: () => void;
   children: React.ReactNode;
 }) {
+  const lingua = useLingua();
   // Chiudi con Esc: su computer è il gesto che ci si aspetta.
   useEffect(() => {
     function tasto(e: KeyboardEvent) {
@@ -568,7 +569,7 @@ function Foglio({
             <button
               type="button"
               onClick={onChiudi}
-              aria-label="Chiudi"
+              aria-label={testiPagina(lingua).chiudi}
               className="flex size-11 items-center justify-center rounded-full bg-stone-100"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>

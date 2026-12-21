@@ -18,6 +18,8 @@ import {
 import { OPZIONI_MUTUO, OPZIONI_TEMPI } from "@/lib/contatto";
 import { supabaseServer } from "@/lib/supabase/server";
 import { impronta, traQuanto, verifica, type NomeLimite } from "@/lib/limiti";
+import { linguaO, type Lingua } from "@/lib/i18n/lingue";
+import { testiPagina } from "@/lib/i18n/pagina";
 
 export const maxDuration = 30;
 
@@ -27,9 +29,13 @@ export async function POST(req: Request) {
     slug,
     da,
     stanza,
-  }: { messages: UIMessage[]; slug: string; da?: string; stanza?: string } = await req.json();
+    lingua: chiesta,
+  }: { messages: UIMessage[]; slug: string; da?: string; stanza?: string; lingua?: string } =
+    await req.json();
+  const lingua = linguaO(chiesta);
+  const t = testiPagina(lingua);
 
-  const trovato = await getImmobile(slug);
+  const trovato = await getImmobile(slug, lingua);
   if (!trovato) {
     return Response.json({ errore: "Immobile non trovato" }, { status: 404 });
   }
@@ -37,8 +43,7 @@ export async function POST(req: Request) {
     return Response.json(
       {
         errore: "Conversazione troppo lunga",
-        messaggio:
-          "Abbiamo parlato tanto! Per le altre domande lascia i tuoi dati: ti risponde direttamente l'agente.",
+        messaggio: t.conversazioneLunga,
         contatto: true,
       },
       { status: 429 },
@@ -57,7 +62,7 @@ export async function POST(req: Request) {
     return Response.json(
       {
         errore: "Troppe richieste",
-        messaggio: messaggioLimite(limite.nome, limite.riprovaTraSecondi),
+        messaggio: messaggioLimite(limite.nome, limite.riprovaTraSecondi, lingua),
         contatto: true,
       },
       { status: 429, headers: { "Retry-After": String(limite.riprovaTraSecondi) } },
@@ -81,7 +86,10 @@ export async function POST(req: Request) {
         description:
           "Registra una domanda a cui non sai rispondere con i dati dell'immobile, così l'agente può rispondere.",
         inputSchema: z.object({
-          domanda: z.string().describe("La domanda del visitatore"),
+          // L'agenzia legge le domande nel pannello, in italiano.
+          domanda: z
+            .string()
+            .describe("La domanda del visitatore, tradotta in italiano se l'ha scritta in un'altra lingua"),
         }),
         execute: async ({ domanda }) => {
           // L'agenzia la vede nel pannello; se ci risponde, la guida userà la risposta.
@@ -131,13 +139,10 @@ export async function POST(req: Request) {
 }
 
 /** Cosa legge il visitatore quando supera un limite della chat. */
-function messaggioLimite(nome: NomeLimite, secondi: number): string {
-  if (nome === "chatIpMinuto") {
-    return `Stai scrivendo più veloce di me! Riprova ${traQuanto(secondi)}.`;
-  }
-  if (nome === "chatIpOra") {
-    return `Hai fatto tante domande in poco tempo: riprendiamo ${traQuanto(secondi)}. Intanto puoi lasciare i tuoi dati all'agente.`;
-  }
+function messaggioLimite(nome: NomeLimite, secondi: number, lingua: Lingua): string {
+  const t = testiPagina(lingua);
+  if (nome === "chatIpMinuto") return t.troppoVeloce(traQuanto(secondi, lingua));
+  if (nome === "chatIpOra") return t.troppeDomande(traQuanto(secondi, lingua));
   // Limite dell'immobile o di tutto il sito: non dipende dal visitatore.
-  return "In questo momento la guida è molto richiesta e non riesce a rispondere. Lascia i tuoi dati: l'agente ti ricontatta.";
+  return t.guidaOccupata;
 }

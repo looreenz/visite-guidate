@@ -1,6 +1,12 @@
 /** Testi e opzioni del modulo di contatto, condivisi tra modulo e server. */
 
-/** I valori sono quelli salvati nel database (lead.mortgage): non cambiarli. */
+import { LINGUA_BASE, type Lingua } from "./i18n/lingue";
+import { testiPagina } from "./i18n/pagina";
+
+/**
+ * I valori sono quelli salvati nel database (lead.mortgage): non cambiarli.
+ * Le etichette sono quelle del pannello; il visitatore le vede nella sua lingua (i18n/pagina).
+ */
 export const OPZIONI_MUTUO = [
   { valore: "approvato", etichetta: "Già approvato" },
   { valore: "in_corso", etichetta: "Richiesta in corso" },
@@ -46,9 +52,9 @@ export function leggiBudget(testo: string): number | null {
 /** Dopo questi mesi i contatti vengono cancellati (job pianificato nel database). */
 export const CONSERVAZIONE_MESI = 12;
 
-/** Il testo del consenso viene salvato con il contatto, esattamente come mostrato. */
-export function testoConsenso(agenzia: string): string {
-  return `Accetto che ${agenzia} usi questi dati solo per ricontattarmi su questo immobile. Posso chiederne la cancellazione in qualsiasi momento.`;
+/** Il testo del consenso viene salvato con il contatto, esattamente come mostrato e nella lingua mostrata. */
+export function testoConsenso(agenzia: string, lingua: Lingua = LINGUA_BASE): string {
+  return testiPagina(lingua).consenso(agenzia);
 }
 
 export type EsitoContatto =

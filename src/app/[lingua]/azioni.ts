@@ -5,6 +5,8 @@ import { Resend } from "resend";
 import { z } from "zod";
 import { impronta, traQuanto, verifica } from "@/lib/limiti";
 import type { CampoProva, EsitoProva } from "@/lib/prova";
+import { linguaO, NOMI_LINGUE } from "@/lib/i18n/lingue";
+import { testiLanding } from "@/lib/i18n/landing";
 
 const facoltativo = (max: number) =>
   z
@@ -15,9 +17,10 @@ const facoltativo = (max: number) =>
     .catch(null);
 
 const Richiesta = z.object({
-  nome: z.string().trim().min(1, "Scrivi il tuo nome").max(120),
-  agenzia: z.string().trim().min(1, "Scrivi il nome dell'agenzia").max(160),
-  email: z.email("Controlla l'indirizzo email").max(254),
+  // I messaggi d'errore si prendono dai testi nella lingua della pagina.
+  nome: z.string().trim().min(1).max(120),
+  agenzia: z.string().trim().min(1).max(160),
+  email: z.email().max(254),
   telefono: facoltativo(40),
   localita: facoltativo(120),
   messaggio: facoltativo(1000),
@@ -40,6 +43,8 @@ export async function inviaRichiestaProva(
   _prima: EsitoProva,
   fd: FormData,
 ): Promise<EsitoProva> {
+  const lingua = linguaO(stringa(fd, "lingua"));
+  const t = testiLanding(lingua).modulo;
   const valori = Object.fromEntries(CAMPI.map((k) => [k, stringa(fd, k)]));
   const letto = Richiesta.safeParse({ ...valori, sito: stringa(fd, "sito") });
 
@@ -47,11 +52,13 @@ export async function inviaRichiestaProva(
     const campi: Partial<Record<CampoProva, string>> = {};
     for (const p of letto.error.issues) {
       const k = p.path[0] as CampoProva;
-      if (k === "nome" || k === "agenzia" || k === "email") campi[k] ??= p.message;
+      if (k === "nome") campi.nome ??= t.erroreNome;
+      if (k === "agenzia") campi.agenzia ??= t.erroreAgenzia;
+      if (k === "email") campi.email ??= t.erroreEmail;
     }
     // Il bot che riempie il campo nascosto riceve un "inviato" e non insiste.
     if (!Object.keys(campi).length) return { stato: "inviato" };
-    return { stato: "errore", messaggio: "Controlla i campi segnati.", campi, valori };
+    return { stato: "errore", messaggio: t.controllaCampi, campi, valori };
   }
   const r = letto.data;
 
@@ -59,7 +66,7 @@ export async function inviaRichiestaProva(
   if (!limite.ok) {
     return {
       stato: "errore",
-      messaggio: `Hai già inviato diverse richieste. Riprova ${traQuanto(limite.riprovaTraSecondi)}.`,
+      messaggio: t.troppe(traQuanto(limite.riprovaTraSecondi, lingua)),
       valori,
     };
   }
@@ -70,7 +77,7 @@ export async function inviaRichiestaProva(
     console.error(
       `[prova] richiesta di ${r.agenzia} persa: manca ${!chiave ? "RESEND_API_KEY" : "EMAIL_RICHIESTE"}`,
     );
-    return errorePerso(valori);
+    return errorePerso(valori, t.persa);
   }
 
   const righe: [string, string | null][] = [
@@ -80,6 +87,7 @@ export async function inviaRichiestaProva(
     ["Telefono", r.telefono],
     ["Zona", r.localita],
     ["Messaggio", r.messaggio],
+    ["Lingua della pagina", lingua === "it" ? null : NOMI_LINGUE[lingua]],
   ];
   const presenti = righe.filter((x): x is [string, string] => !!x[1]);
   const testo = [
@@ -107,15 +115,15 @@ export async function inviaRichiestaProva(
     .catch((e: unknown) => ({ error: e }));
   if (error) {
     console.error(`[prova] email per ${r.agenzia} non partita`, error);
-    return errorePerso(valori);
+    return errorePerso(valori, t.persa);
   }
   return { stato: "inviato" };
 }
 
-function errorePerso(valori: Record<string, string>): EsitoProva {
+function errorePerso(valori: Record<string, string>, messaggio: string): EsitoProva {
   return {
     stato: "errore",
-    messaggio: "Non siamo riusciti a inviare la richiesta. Riprova tra poco.",
+    messaggio,
     valori,
   };
 }

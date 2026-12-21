@@ -1,10 +1,13 @@
 import { GuidaPerAgente } from "@/components/GuidaPerAgente";
 import { saluto } from "@/lib/guida";
+import { testiPagina } from "@/lib/i18n/pagina";
 import { datiScheda, formatData, formatImporto, type Immobile, type Stanza } from "@/lib/immobile";
 
 /** La pagina pubblica dell'immobile, o di una sua stanza (arrivo dal QR della stanza). */
 export function PaginaGuida({ immobile, stanza }: { immobile: Immobile; stanza?: Stanza }) {
   const s = immobile.scheda;
+  const l = immobile.lingua;
+  const t = testiPagina(l);
   return (
     <GuidaPerAgente
       slug={immobile.slug}
@@ -20,11 +23,11 @@ export function PaginaGuida({ immobile, stanza }: { immobile: Immobile; stanza?:
       guida={immobile.guida.nome}
       saluto={saluto(immobile)}
       presentazione={immobile.presentazione}
-      prezzo={formatImporto(s.prezzo)}
+      prezzo={formatImporto(s.prezzo, l)}
       valuta={s.prezzo.valuta}
-      riassunto={`${s.superficie_m2} m² · ${s.locali} locali · Classe ${s.classe_energetica}`}
+      riassunto={t.riassunto(s.superficie_m2, s.locali, s.classe_energetica)}
       dati={datiScheda(immobile)}
-      verificato={`Dati verificati da ${immobile.agenzia.nome} il ${formatData(s.verificato_il)}`}
+      verificato={t.verificatiDa(immobile.agenzia.nome, formatData(s.verificato_il, l))}
       stanze={immobile.stanze.map((st) => ({ id: st.id, nome: st.nome, foto: st.foto }))}
       stanza={stanza && { id: stanza.id, nome: stanza.nome, racconto: stanza.racconto }}
       domandeSuggerite={immobile.domande_suggerite}

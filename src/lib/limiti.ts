@@ -3,6 +3,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { Ratelimit, type Duration } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
+import { LINGUA_BASE, type Lingua } from "./i18n/lingue";
+import { testiPagina } from "./i18n/pagina";
 
 /**
  * Limiti anti-abuso su Upstash Redis (database in UE, collegato dal Marketplace di Vercel).
@@ -119,14 +121,15 @@ export function improntaEmail(email: string): string {
   return createHash("sha256").update(`visite-guidate:${email.toLowerCase()}`).digest("hex").slice(0, 32);
 }
 
-/** "tra 3 minuti", "tra un'ora"... per i messaggi ai visitatori. */
-export function traQuanto(secondi: number): string {
-  if (secondi < 60) return "tra qualche secondo";
+/** "tra 3 minuti", "tra un'ora"... per i messaggi ai visitatori, nella loro lingua. */
+export function traQuanto(secondi: number, lingua: Lingua = LINGUA_BASE): string {
+  const t = testiPagina(lingua).traQuanto;
+  if (secondi < 60) return t.secondi;
   const minuti = Math.ceil(secondi / 60);
-  if (minuti === 1) return "tra un minuto";
-  if (minuti < 60) return `tra ${minuti} minuti`;
+  if (minuti === 1) return t.minuto;
+  if (minuti < 60) return t.minuti(minuti);
   const ore = Math.round(minuti / 60);
-  if (ore <= 1) return "tra un'ora";
-  if (ore < 24) return `tra ${ore} ore`;
-  return "domani";
+  if (ore <= 1) return t.ora;
+  if (ore < 24) return t.ore(ore);
+  return t.domani;
 }
