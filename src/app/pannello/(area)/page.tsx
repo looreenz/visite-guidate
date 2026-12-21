@@ -7,8 +7,8 @@ import { Stato } from "@/components/pannello/Stato";
 import { stileBottone } from "@/components/pannello/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { linkTelefono, prezzoDa, valutaContatti } from "@/lib/pannello/contatti";
-import { testo, uno } from "@/lib/pannello/testi";
-import { BUCKET_FOTO } from "@/lib/supabase/server";
+import { indirizziFoto, PASSI_TOTALI, passiImmobile } from "@/lib/pannello/immobili";
+import { testo } from "@/lib/pannello/testi";
 
 export const metadata = { title: "Oggi" };
 
@@ -81,31 +81,13 @@ async function Contenuto() {
   // Cosa manca a ogni immobile: gli stessi punti della scheda immobile.
   const conPassi = immobili.data
     .filter((p) => p.status !== "sold")
-    .map((p) => {
-      const s = uno(p.fact_sheet);
-      const passi = [
-        { fatto: !!s, testo: "compila la scheda dati" },
-        { fatto: !!s?.verified_at, testo: "verifica la scheda dati" },
-        { fatto: p.room.some((r) => r.approved_at), testo: "approva una stanza" },
-        { fatto: !!p.overview_approved_at, testo: "approva la presentazione" },
-        { fatto: p.photo.some((f) => f.is_cover), testo: "scegli la foto di copertina" },
-      ];
-      return { p, fatti: passi.filter((x) => x.fatto).length, prossimo: passi.find((x) => !x.fatto)?.testo };
-    });
+    .map((p) => ({ p, ...passiImmobile(p) }));
   const daCompletare = conPassi.filter((x) => x.p.status !== "online");
   const mostrati = conPassi.slice(0, 4);
-
-  const copertine = mostrati
-    .map(({ p }) => p.photo.find((f) => f.is_cover)?.storage_path)
-    .filter((x): x is string => !!x);
-  const firmati = new Map<string, string>();
-  const privati = copertine.filter((x) => !x.startsWith("/"));
-  if (privati.length) {
-    const { data } = await supabase.storage.from(BUCKET_FOTO).createSignedUrls(privati, 60 * 60);
-    for (const f of data ?? []) if (f.path && f.signedUrl) firmati.set(f.path, f.signedUrl);
-  }
-  const srcFoto = (percorso: string | undefined) =>
-    !percorso ? undefined : percorso.startsWith("/") ? percorso : firmati.get(percorso);
+  const srcFoto = await indirizziFoto(
+    supabase,
+    mostrati.map(({ p }) => p.photo.find((f) => f.is_cover)?.storage_path),
+  );
 
   const frase = [
     daRichiamare.length ? plurale(daRichiamare.length, "persona da richiamare", "persone da richiamare") : null,
@@ -143,7 +125,7 @@ async function Contenuto() {
         <Riquadro titolo="Immobili da completare" numero={daCompletare.length} href="/pannello/immobili">
           {daCompletare[0] ? (
             <span className="font-semibold text-amber-800">
-              {testo(daCompletare[0].p.title)}: {daCompletare[0].fatti} di 5 passi
+              {testo(daCompletare[0].p.title)}: {daCompletare[0].fatti} di {PASSI_TOTALI} passi
             </span>
           ) : (
             "tutti online"
@@ -258,9 +240,9 @@ async function Contenuto() {
                       <span className="flex flex-col gap-1">
                         <span className="flex items-center gap-2 text-xs font-semibold text-amber-800">
                           <span className="block h-1.5 w-20 overflow-hidden rounded-full bg-amber-100" aria-hidden="true">
-                            <span className="block h-full rounded-full bg-amber-500" style={{ width: `${(fatti / 5) * 100}%` }} />
+                            <span className="block h-full rounded-full bg-amber-500" style={{ width: `${(fatti / PASSI_TOTALI) * 100}%` }} />
                           </span>
-                          Bozza · {fatti} di 5 passi
+                          Bozza · {fatti} di {PASSI_TOTALI} passi
                         </span>
                         {prossimo && <span className="text-xs text-stone-600 first-letter:uppercase">Prossimo: {prossimo}</span>}
                       </span>
