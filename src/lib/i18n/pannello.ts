@@ -4,7 +4,7 @@ import type { Lingua } from "./lingue";
  * Testi del pannello dell'agenzia (menu, pagine, moduli e messaggi delle azioni).
  * L'italiano fa da modello: le altre lingue devono avere le stesse chiavi.
  * I testi dell'immobile scritti dall'agenzia (stanze, note, presentazione) non sono qui:
- * restano in italiano e l'AI li traduce per i visitatori.
+ * l'agenzia li scrive nella lingua originale dell'immobile e l'AI li traduce nelle altre due.
  */
 const n1 = (n: number, uno: string, tanti: string) => (n === 1 ? `1 ${uno}` : `${n} ${tanti}`);
 
@@ -29,6 +29,8 @@ const it = {
     indirizzo: "Indirizzo",
     nonMostrato: "(non mostrato ai compratori)",
     agenteImmobile: "Agente che segue l'immobile",
+    linguaTesti: "Lingua in cui scrivi i testi",
+    linguaTestiSpiega: "Titolo, scheda, stanze e presentazione: l'AI li traduce nelle altre due lingue.",
     nuovoImmobile: "+ Nuovo immobile",
     nessunImmobile: "Nessun immobile ancora. Crea il primo con «Nuovo immobile».",
     tuttiContatti: "Tutti i contatti",
@@ -274,15 +276,15 @@ const it = {
   },
 
   traduzioni: {
-    /** Le lingue in cui l'AI traduce i testi italiani dell'agenzia. */
-    lingue: { es: "Spagnolo", en: "Inglese" },
-    titolo: "Spagnolo e inglese",
-    tradotti: "· tradotti con l'AI, puoi correggerli",
-    mancano: "· mancano: chi visita in quelle lingue vede l'italiano",
+    /** Le lingue in cui l'AI traduce i testi scritti nella lingua originale dell'immobile. */
+    lingue: { it: "Italiano", es: "Spagnolo", en: "Inglese" },
+    titolo: "Traduzioni",
+    tradotti: "· tradotte con l'AI, puoi correggerle",
+    mancano: "· mancano: chi visita in quelle lingue vede il testo originale",
     traduciOra: "Traduci ora con l'AI",
     salva: "Salva le traduzioni",
     spiega:
-      "Un campo vuoto mostra l'italiano. Se cambi il testo italiano, le traduzioni si rifanno alla prossima approvazione.",
+      "Un campo vuoto mostra il testo originale. Se cambi l'originale, le traduzioni si rifanno alla prossima approvazione.",
   },
 
   foto: {
@@ -461,9 +463,9 @@ const it = {
     schedaNonTrovata: "Scheda non trovata.",
     richiestaNonValida: "Richiesta non valida.",
     senzaTraduzione:
-      " La traduzione in spagnolo e inglese non è riuscita: chi visita in quelle lingue vede l'italiano. Riprova con «Traduci ora».",
+      " La traduzione nelle altre lingue non è riuscita: chi visita in quelle lingue vede il testo originale. Riprova con «Traduci ora».",
     senzaTraduzioneRisalva:
-      " La traduzione in spagnolo e inglese non è riuscita: chi visita in quelle lingue vede l'italiano. Per riprovare salva di nuovo.",
+      " La traduzione nelle altre lingue non è riuscita: chi visita in quelle lingue vede il testo originale. Per riprovare salva di nuovo.",
     scriviTitolo: "Scrivi un titolo, per esempio «Appartamento con terrazza».",
     scriviLocalita: "Scrivi la località.",
     troppoLunghi: "Titolo o località troppo lunghi.",
@@ -572,6 +574,8 @@ const es: TestiPannello = {
     indirizzo: "Dirección",
     nonMostrato: "(no se muestra a los compradores)",
     agenteImmobile: "Agente que lleva el inmueble",
+    linguaTesti: "Idioma en el que escribes los textos",
+    linguaTestiSpiega: "Título, ficha, estancias y presentación: la IA los traduce a los otros dos idiomas.",
     nuovoImmobile: "+ Nuevo inmueble",
     nessunImmobile: "Todavía no hay inmuebles. Crea el primero con «Nuevo inmueble».",
     tuttiContatti: "Todos los contactos",
@@ -816,14 +820,14 @@ const es: TestiPannello = {
   },
 
   traduzioni: {
-    lingue: { es: "Español", en: "Inglés" },
-    titolo: "Español e inglés",
-    tradotti: "· traducidos con la IA, puedes corregirlos",
-    mancano: "· faltan: quien visita en esos idiomas ve el italiano",
+    lingue: { it: "Italiano", es: "Español", en: "Inglés" },
+    titolo: "Traducciones",
+    tradotti: "· traducidas con la IA, puedes corregirlas",
+    mancano: "· faltan: quien visita en esos idiomas ve el texto original",
     traduciOra: "Traducir ahora con la IA",
     salva: "Guardar las traducciones",
     spiega:
-      "Un campo vacío muestra el italiano. Si cambias el texto italiano, las traducciones se rehacen en la próxima aprobación.",
+      "Un campo vacío muestra el texto original. Si cambias el original, las traducciones se rehacen en la próxima aprobación.",
   },
 
   foto: {
@@ -1001,9 +1005,9 @@ const es: TestiPannello = {
     schedaNonTrovata: "Ficha no encontrada.",
     richiestaNonValida: "Solicitud no válida.",
     senzaTraduzione:
-      " La traducción al español y al inglés no ha salido bien: quien visita en esos idiomas ve el italiano. Inténtalo de nuevo con «Traducir ahora».",
+      " La traducción a los otros idiomas no ha salido bien: quien visita en esos idiomas ve el texto original. Inténtalo de nuevo con «Traducir ahora».",
     senzaTraduzioneRisalva:
-      " La traducción al español y al inglés no ha salido bien: quien visita en esos idiomas ve el italiano. Para reintentarlo, guarda de nuevo.",
+      " La traducción a los otros idiomas no ha salido bien: quien visita en esos idiomas ve el texto original. Para reintentarlo, guarda de nuevo.",
     scriviTitolo: "Escribe un título, por ejemplo «Piso con terraza».",
     scriviLocalita: "Escribe la localidad.",
     troppoLunghi: "Título o localidad demasiado largos.",
@@ -1108,6 +1112,8 @@ const en: TestiPannello = {
     indirizzo: "Address",
     nonMostrato: "(not shown to buyers)",
     agenteImmobile: "Agent in charge of the property",
+    linguaTesti: "Language you write the texts in",
+    linguaTestiSpiega: "Title, details, rooms and introduction: AI translates them into the other two languages.",
     nuovoImmobile: "+ New property",
     nessunImmobile: "No properties yet. Create the first one with «New property».",
     tuttiContatti: "All contacts",
@@ -1352,14 +1358,14 @@ const en: TestiPannello = {
   },
 
   traduzioni: {
-    lingue: { es: "Spanish", en: "English" },
-    titolo: "Spanish and English",
+    lingue: { it: "Italian", es: "Spanish", en: "English" },
+    titolo: "Translations",
     tradotti: "· translated with AI, you can correct them",
-    mancano: "· missing: visitors in those languages see the Italian",
+    mancano: "· missing: visitors in those languages see the original text",
     traduciOra: "Translate now with AI",
     salva: "Save the translations",
     spiega:
-      "An empty field shows the Italian. If you change the Italian text, the translations are redone at the next approval.",
+      "An empty field shows the original text. If you change the original, the translations are redone at the next approval.",
   },
 
   foto: {
@@ -1537,9 +1543,9 @@ const en: TestiPannello = {
     schedaNonTrovata: "Details not found.",
     richiestaNonValida: "Invalid request.",
     senzaTraduzione:
-      " The Spanish and English translation failed: visitors in those languages see the Italian. Try again with «Translate now».",
+      " The translation into the other languages failed: visitors in those languages see the original text. Try again with «Translate now».",
     senzaTraduzioneRisalva:
-      " The Spanish and English translation failed: visitors in those languages see the Italian. Save again to retry.",
+      " The translation into the other languages failed: visitors in those languages see the original text. Save again to retry.",
     scriviTitolo: "Write a title, for example «Flat with terrace».",
     scriviLocalita: "Write the town.",
     troppoLunghi: "Title or town too long.",

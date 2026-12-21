@@ -9,6 +9,7 @@ import { prezzoDa, valutaContatti } from "@/lib/pannello/contatti";
 import { indirizziFoto, PASSI_TOTALI, passiImmobile } from "@/lib/pannello/immobili";
 import { testo, uno } from "@/lib/pannello/testi";
 import type { TestiPannello } from "@/lib/i18n/pannello";
+import type { Lingua } from "@/lib/i18n/lingue";
 import { pannelloIn } from "@/lib/pannello/lingua";
 import { COOKIE_VISTA, vistaDa } from "@/lib/pannello/vista";
 
@@ -46,7 +47,7 @@ type Riga = {
   superficie: string | null;
 };
 
-function Tabella({ righe, t, locale }: { righe: Riga[]; t: TestiPannello; locale: string }) {
+function Tabella({ righe, t, locale, lingua }: { righe: Riga[]; t: TestiPannello; locale: string; lingua: Lingua }) {
   const c = t.immobili.colonne;
   return (
     <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
@@ -72,7 +73,7 @@ function Tabella({ righe, t, locale }: { righe: Riga[]; t: TestiPannello; locale
                     {src && <Image src={src} alt="" fill unoptimized sizes="56px" className="object-cover" />}
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold text-stone-900">{testo(p.title)}</span>
+                    <span className="font-semibold text-stone-900">{testo(p.title, lingua)}</span>
                     {p.locality && <span className="text-stone-600">{p.locality}</span>}
                   </span>
                 </Link>
@@ -182,7 +183,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /></svg>
           <span className="flex-1">
             <strong>{t.immobili.domandeAvviso(totaleDomande)}</strong>
-            {conDomande.length === 1 ? t.immobili.su(testo(conDomande[0].p.title)) : null}. {t.immobili.rispondiUnaVolta}
+            {conDomande.length === 1 ? t.immobili.su(testo(conDomande[0].p.title, lingua)) : null}. {t.immobili.rispondiUnaVolta}
           </span>
           <span className="font-semibold">{t.immobili.vedi}</span>
         </Link>
@@ -214,7 +215,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
           {t.immobili.nessunoInStato}
         </div>
       ) : vista === "tabella" ? (
-        <Tabella righe={righe} t={t} locale={locale} />
+        <Tabella righe={righe} t={t} locale={locale} lingua={lingua} />
       ) : (
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {righe.map(({ p, src, stato, n, aperte, fatti, prossimo, dettagli }) => {
@@ -245,7 +246,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
                   </span>
                   <span className="flex flex-1 flex-col gap-2.5 p-4">
                     <span className="flex flex-col">
-                      <span className="text-[17px] font-bold text-stone-900">{testo(p.title)}</span>
+                      <span className="text-[17px] font-bold text-stone-900">{testo(p.title, lingua)}</span>
                       <span className="text-sm text-stone-600">{dettagli.join(" · ")}</span>
                     </span>
                     {p.status === "draft" ? (

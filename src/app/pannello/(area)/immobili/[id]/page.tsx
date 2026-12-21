@@ -14,9 +14,10 @@ import { Traduzioni } from "@/components/pannello/Traduzioni";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { urlSito } from "@/lib/pannello/condivisione";
 import { prezzoDa, valutaContatti } from "@/lib/pannello/contatti";
-import { elenco, testo, testoIn, uno } from "@/lib/pannello/testi";
+import { elenco, testo, uno } from "@/lib/pannello/testi";
 import type { TestiPannello } from "@/lib/i18n/pannello";
 import { pannelloIn } from "@/lib/pannello/lingua";
+import { LINGUE, NOMI_LINGUE, linguaO } from "@/lib/i18n/lingue";
 import { BUCKET_FOTO } from "@/lib/supabase/server";
 import {
   aggiungiStanza,
@@ -99,7 +100,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
   const { data: p, error } = await supabase
     .from("property")
     .select(
-      `id, slug, title, locality, address, status, agent_id, suggested_questions, overview, overview_approved_at,
+      `id, slug, title, locality, address, status, agent_id, suggested_questions, overview, overview_approved_at, language,
        fact_sheet (*),
        room (id, slug, position, name, story, approved_at),
        photo (id, storage_path, caption, position, is_cover, room_id),
@@ -139,8 +140,10 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
 
   const online = p.status === "online";
   const approvate = stanze.filter((r) => r.approved_at).length;
-  const titolo = testo(p.title);
-  const presentazione = testo(p.overview);
+  // I testi si modificano nella lingua originale dell'immobile; le altre due le scrive l'AI.
+  const lt = linguaO(p.language);
+  const titolo = testo(p.title, lt);
+  const presentazione = testo(p.overview, lt);
   const base = await urlSito();
 
   const nonApprovate = stanze.length - approvate;
@@ -294,9 +297,9 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                           [c.prezzo, `${new Intl.NumberFormat("de-CH").format(Number(s.price_amount))} ${s.price_currency}`],
                           [c.superficieBreve, `${formatoNumero(s.surface_m2)} m²`],
                           [c.locali, formatoNumero(s.rooms_count)],
-                          [c.piano, testo(s.floor)],
+                          [c.piano, testo(s.floor, lt)],
                           [c.classe, s.energy_class],
-                          [c.disponibile, testo(s.availability)],
+                          [c.disponibile, testo(s.availability, lt)],
                         ].map(([k, v]) => (
                           <div key={k}>
                             <dt className="text-sm text-stone-600">{k}</dt>
@@ -362,6 +365,15 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                             ))}
                           </select>
                         </label>
+                        <label className={stileEtichetta}>
+                          {tutti.comune.linguaTesti}
+                          <select name="lingua" defaultValue={lt} className={stileCampo}>
+                            {LINGUE.map((l) => (
+                              <option key={l} value={l}>{NOMI_LINGUE[l]}</option>
+                            ))}
+                          </select>
+                          <span className="font-normal text-stone-600">{tutti.comune.linguaTestiSpiega}</span>
+                        </label>
                         <label className={`${stileEtichetta} sm:col-span-2`}>
                           {t.indirizzoPagina}
                           <span className="flex items-center gap-1 font-normal text-stone-600">
@@ -381,7 +393,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                           <span>
                             {t.domandeSuggerite} <span className="font-normal text-stone-500">{t.unaPerRiga5}</span>
                           </span>
-                          <textarea name="domande" rows={3} defaultValue={elenco(p.suggested_questions).join("\n")} className={stileTesto} />
+                          <textarea name="domande" rows={3} defaultValue={elenco(p.suggested_questions, lt).join("\n")} className={stileTesto} />
                         </label>
                       </div>
                     </Modulo>
@@ -418,7 +430,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                         </label>
                         <label className={stileEtichetta}>
                           {c.piano}
-                          <input name="piano" required defaultValue={testo(s?.floor)} placeholder={t.esempi.piano} className={stileCampo} />
+                          <input name="piano" required defaultValue={testo(s?.floor, lt)} placeholder={t.esempi.piano} className={stileCampo} />
                         </label>
                         <label className={stileEtichetta}>
                           {c.ascensore}
@@ -438,11 +450,11 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                         </label>
                         <label className={stileEtichetta}>
                           {c.riscaldamento}
-                          <input name="riscaldamento" required defaultValue={testo(s?.heating)} placeholder={t.esempi.riscaldamento} className={stileCampo} />
+                          <input name="riscaldamento" required defaultValue={testo(s?.heating, lt)} placeholder={t.esempi.riscaldamento} className={stileCampo} />
                         </label>
                         <label className={stileEtichetta}>
                           {c.disponibilita}
-                          <input name="disponibilita" required defaultValue={testo(s?.availability)} placeholder={t.esempi.disponibilita} className={stileCampo} />
+                          <input name="disponibilita" required defaultValue={testo(s?.availability, lt)} placeholder={t.esempi.disponibilita} className={stileCampo} />
                         </label>
                       </div>
                       <label className={stileEtichetta}>
@@ -452,7 +464,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                         <textarea
                           name="note"
                           rows={6}
-                          defaultValue={elenco(s?.notes).join("\n")}
+                          defaultValue={elenco(s?.notes, lt).join("\n")}
                           placeholder={t.esempi.note}
                           className={stileTesto}
                         />
@@ -481,6 +493,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                     </div>
                     {s?.verified_at && (
                       <Traduzioni
+                        originale={lt}
                         tabella="fact_sheet"
                         id={p.id}
                         campi={[
@@ -512,7 +525,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                     {stanze.map((r) => (
                       <div key={r.id} className="flex flex-col gap-3 rounded-xl border border-stone-200 p-4">
                         <div className="flex flex-wrap items-center gap-3">
-                          <h3 className="font-semibold text-stone-900">{testo(r.name)}</h3>
+                          <h3 className="font-semibold text-stone-900">{testo(r.name, lt)}</h3>
                           <span
                             className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold ${
                               r.approved_at ? "bg-emerald-100 text-emerald-900" : "bg-stone-200 text-stone-800"
@@ -529,7 +542,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                           <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
                             <label className={stileEtichetta}>
                               {t.nome}
-                              <input name="nome" required maxLength={60} defaultValue={testo(r.name)} className={stileCampo} />
+                              <input name="nome" required maxLength={60} defaultValue={testo(r.name, lt)} className={stileCampo} />
                             </label>
                             <label className={stileEtichetta}>
                               {t.ordine}
@@ -542,7 +555,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                               name="racconto"
                               rows={4}
                               maxLength={2000}
-                              defaultValue={testo(r.story)}
+                              defaultValue={testo(r.story, lt)}
                               placeholder={t.esempi.racconto}
                               className={stileTesto}
                             />
@@ -559,6 +572,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                         </div>
                         {r.approved_at && (
                           <Traduzioni
+                            originale={lt}
                             tabella="room"
                             id={r.id}
                             campi={[
@@ -579,7 +593,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                   </section>
                   <section className={sezione}>
                     <Titolo titolo={t.foto} testo={t.fotoTesto} />
-                    <CaricaFoto propertyId={p.id} stanze={stanze.map((r) => ({ id: r.id, nome: testo(r.name) }))} />
+                    <CaricaFoto propertyId={p.id} stanze={stanze.map((r) => ({ id: r.id, nome: testo(r.name, lt) }))} />
                     {foto.length > 0 && (
                       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {foto.map((f) => {
@@ -587,7 +601,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                           return (
                             <li key={f.id} className="flex flex-col gap-3 rounded-xl border border-stone-200 p-3">
                               <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-stone-200">
-                                {src && <Image src={src} alt={testo(f.caption)} fill unoptimized sizes="320px" className="object-cover" />}
+                                {src && <Image src={src} alt={testo(f.caption, lt)} fill unoptimized sizes="320px" className="object-cover" />}
                                 {f.is_cover && (
                                   <span className="absolute top-2 left-2 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-stone-900">
                                     {t.copertina}
@@ -601,7 +615,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                                   <select name="stanza" defaultValue={f.room_id ?? ""} className={stileCampo}>
                                     <option value="">{tutti.comune.nessuna}</option>
                                     {stanze.map((r) => (
-                                      <option key={r.id} value={r.id}>{testo(r.name)}</option>
+                                      <option key={r.id} value={r.id}>{testo(r.name, lt)}</option>
                                     ))}
                                   </select>
                                 </label>
@@ -609,7 +623,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                                   <span>
                                     {t.descrizione} <span className="font-normal text-stone-500">{t.perChiNonVede}</span>
                                   </span>
-                                  <input name="didascalia" maxLength={200} defaultValue={testo(f.caption)} className={stileCampo} />
+                                  <input name="didascalia" maxLength={200} defaultValue={testo(f.caption, lt)} className={stileCampo} />
                                 </label>
                               </Modulo>
                               <div className="flex flex-wrap gap-2">
@@ -687,6 +701,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                   )}
                   {p.overview_approved_at && (
                     <Traduzioni
+                      originale={lt}
                       tabella="property"
                       id={p.id}
                       campi={[{ nome: "overview", etichetta: t.testoPresentazione, valore: p.overview, tipo: "testo" }]}
@@ -745,7 +760,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                       agenti={(agenti ?? []).map((a) => ({ id: a.id, nome: a.name, slug: a.slug }))}
                       agenteImmobile={p.agent_id}
                       lingua={lingua}
-                      titoli={{ it: titolo, es: testoIn(p.title, "es"), en: testoIn(p.title, "en") }}
+                      titoli={{ it: testo(p.title, "it"), es: testo(p.title, "es"), en: testo(p.title, "en") }}
                     />
                   </section>
                 )}
