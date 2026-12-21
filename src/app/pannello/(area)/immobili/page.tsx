@@ -1,11 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
+import { SceltaVista } from "@/components/pannello/SceltaVista";
 import { stileBottone } from "@/components/pannello/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { prezzoDa, valutaContatti } from "@/lib/pannello/contatti";
 import { indirizziFoto, PASSI_TOTALI, passiImmobile } from "@/lib/pannello/immobili";
 import { testo, uno } from "@/lib/pannello/testi";
+import { COOKIE_VISTA, vistaDa } from "@/lib/pannello/vista";
 
 export const metadata = { title: "Immobili" };
 
@@ -28,9 +31,76 @@ function quando(iso: string): string {
   return new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "Europe/Zurich" }).format(new Date(iso));
 }
 
+type Riga = {
+  p: { id: string; title: Parameters<typeof testo>[0]; locality: string | null; status: string; updated_at: string; agent: { name: string } | null };
+  src: string | undefined;
+  stato: (typeof ETICHETTA)[keyof typeof ETICHETTA];
+  n: { tutti: number; caldi: number };
+  aperte: number;
+  fatti: number;
+  prossimo?: string;
+  prezzo: string | null;
+  superficie: string | null;
+};
+
+function Tabella({ righe }: { righe: Riga[] }) {
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
+      <table className="w-full min-w-[760px] text-left text-sm">
+        <thead className="border-b border-stone-200 bg-stone-50 text-xs font-semibold tracking-wide text-stone-600 uppercase">
+          <tr>
+            <th scope="col" className="px-4 py-3">Immobile</th>
+            <th scope="col" className="px-4 py-3">Stato</th>
+            <th scope="col" className="px-4 py-3 text-right">Prezzo</th>
+            <th scope="col" className="px-4 py-3 text-right">Superficie</th>
+            <th scope="col" className="px-4 py-3">Contatti</th>
+            <th scope="col" className="px-4 py-3">Domande</th>
+            <th scope="col" className="px-4 py-3">Segue</th>
+            <th scope="col" className="px-4 py-3">Aggiornato</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-stone-100">
+          {righe.map(({ p, src, stato, n, aperte, fatti, prezzo, superficie }) => (
+            <tr key={p.id} className="relative hover:bg-stone-50">
+              <td className="px-4 py-3">
+                <Link href={`/pannello/immobili/${p.id}`} className="flex items-center gap-3 after:absolute after:inset-0">
+                  <span className="relative block h-10 w-14 shrink-0 overflow-hidden rounded-md bg-stone-200/70">
+                    {src && <Image src={src} alt="" fill unoptimized sizes="56px" className="object-cover" />}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-semibold text-stone-900">{testo(p.title)}</span>
+                    {p.locality && <span className="text-stone-600">{p.locality}</span>}
+                  </span>
+                </Link>
+              </td>
+              <td className="px-4 py-3">
+                <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${p.status === "draft" ? "bg-amber-100 text-amber-900" : stato.classe}`}>
+                  {p.status === "draft" ? `Bozza · ${fatti}/${PASSI_TOTALI}` : stato.testo}
+                </span>
+              </td>
+              <td className="px-4 py-3 text-right whitespace-nowrap text-stone-800 tabular-nums">{prezzo ?? "—"}</td>
+              <td className="px-4 py-3 text-right whitespace-nowrap text-stone-800 tabular-nums">{superficie ?? "—"}</td>
+              <td className="px-4 py-3 whitespace-nowrap text-stone-800">
+                {n.tutti}
+                {n.caldi > 0 && <span className="text-red-700"> · {plurale(n.caldi, "caldo", "caldi")}</span>}
+              </td>
+              <td className="px-4 py-3 whitespace-nowrap">
+                {aperte > 0 ? <span className="font-semibold text-orange-800">{aperte === 1 ? "1 aperta" : `${aperte} aperte`}</span> : <span className="text-stone-500">—</span>}
+              </td>
+              <td className="px-4 py-3 whitespace-nowrap text-stone-800">{p.agent?.name ?? "—"}</td>
+              <td className="px-4 py-3 whitespace-nowrap text-stone-600">{quando(p.updated_at)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/immobili">["searchParams"] }) {
-  const { stato } = await searchParams;
+  const { stato, vista: parametroVista } = await searchParams;
   const filtro = FILTRI.find((f) => f.valore && f.valore === stato)?.valore;
+  const vista = vistaDa(parametroVista, (await cookies()).get(COOKIE_VISTA)?.value);
   const { supabase } = await agenteCorrente();
 
   const [immobili, contatti] = await Promise.all([
@@ -74,6 +144,25 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
     mostrati.map((p) => p.photo.find((f) => f.is_cover)?.storage_path),
   );
 
+  const righe = mostrati.map((p) => {
+    const s = uno(p.fact_sheet);
+    return {
+      p,
+      src: srcFoto(p.photo.find((f) => f.is_cover)?.storage_path),
+      stato: ETICHETTA[p.status as keyof typeof ETICHETTA] ?? ETICHETTA.draft,
+      n: perImmobile.get(p.id) ?? { tutti: 0, caldi: 0 },
+      aperte: p.question.filter((q) => q.status === "aperta").length,
+      ...passiImmobile(p),
+      prezzo: s ? `${new Intl.NumberFormat("de-CH").format(Number(s.price_amount))} ${s.price_currency}` : null,
+      superficie: s ? `${Number(s.surface_m2)} m²` : null,
+      dettagli: [
+        p.locality,
+        s ? `${new Intl.NumberFormat("de-CH").format(Number(s.price_amount))} ${s.price_currency}` : null,
+        s ? `${Number(s.surface_m2)} m²` : null,
+      ].filter(Boolean),
+    };
+  });
+
   const conDomande = immobili.data
     .map((p) => ({ p, n: p.question.filter((q) => q.status === "aperta").length }))
     .filter((x) => x.n > 0);
@@ -95,6 +184,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
         </Link>
       )}
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
       <nav aria-label="Filtra per stato" className="flex flex-wrap gap-2">
         {FILTRI.map((f) => {
           const attivo = f.valore === filtro;
@@ -112,25 +202,18 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
           );
         })}
       </nav>
+      <SceltaVista attiva={vista} stato={filtro} />
+      </div>
 
       {mostrati.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
           Nessun immobile in questo stato.
         </div>
+      ) : vista === "tabella" ? (
+        <Tabella righe={righe} />
       ) : (
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {mostrati.map((p) => {
-            const s = uno(p.fact_sheet);
-            const src = srcFoto(p.photo.find((f) => f.is_cover)?.storage_path);
-            const stato = ETICHETTA[p.status as keyof typeof ETICHETTA] ?? ETICHETTA.draft;
-            const n = perImmobile.get(p.id) ?? { tutti: 0, caldi: 0 };
-            const aperte = p.question.filter((q) => q.status === "aperta").length;
-            const { fatti, prossimo } = passiImmobile(p);
-            const dettagli = [
-              p.locality,
-              s ? `${new Intl.NumberFormat("de-CH").format(Number(s.price_amount))} ${s.price_currency}` : null,
-              s ? `${Number(s.surface_m2)} m²` : null,
-            ].filter(Boolean);
+          {righe.map(({ p, src, stato, n, aperte, fatti, prossimo, dettagli }) => {
             return (
               <li key={p.id}>
                 <Link

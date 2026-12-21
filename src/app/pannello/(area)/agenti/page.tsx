@@ -140,7 +140,7 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         <ul
           aria-label="Agenti dell'agenzia"
-          className={`min-w-0 flex-col divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white lg:flex lg:flex-[3] ${
+          className={`min-w-0 flex-col divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white lg:sticky lg:top-6 lg:flex lg:w-[380px] lg:shrink-0 ${
             soloDettaglio ? "hidden" : "flex"
           }`}
         >
@@ -168,13 +168,11 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
                       {a.id === agente.id && <span className="text-sm text-stone-600">· sei tu</span>}
                     </span>
                     <span className="truncate text-sm text-stone-600">{a.email ?? "Nessuna email"}</span>
-                  </span>
-                  <span className="hidden shrink-0 flex-col items-end gap-1 text-right text-sm sm:flex">
-                    <span className="text-stone-700">
-                      {plurale(nImmobili.get(a.id) ?? 0, "immobile", "immobili")} · {plurale(nContatti.get(a.id) ?? 0, "contatto", "contatti")}
-                    </span>
-                    <span className={a.auth_user_id ? "font-semibold text-emerald-800" : "font-semibold text-amber-800"}>
-                      {a.auth_user_id ? "Ha già fatto l'accesso" : a.email ? "Non è ancora entrato" : "Senza email non può entrare"}
+                    <span className="text-sm text-stone-600">
+                      {plurale(nImmobili.get(a.id) ?? 0, "immobile", "immobili")} · {plurale(nContatti.get(a.id) ?? 0, "contatto", "contatti")} ·{" "}
+                      <span className={a.auth_user_id ? "font-semibold text-emerald-800" : "font-semibold text-amber-800"}>
+                        {a.auth_user_id ? "entrato" : a.email ? "mai entrato" : "senza email"}
+                      </span>
                     </span>
                   </span>
                 </Link>
@@ -185,7 +183,7 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
 
         <section
           aria-labelledby="titolo-agente"
-          className={`min-w-0 flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 lg:flex lg:flex-[2] ${
+          className={`min-w-0 flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 lg:flex lg:flex-1 [&>*]:max-w-2xl ${
             soloDettaglio ? "flex" : "hidden"
           }`}
         >
