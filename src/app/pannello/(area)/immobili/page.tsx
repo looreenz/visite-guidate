@@ -1,25 +1,56 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Stato } from "@/components/pannello/Stato";
 import { stileBottone } from "@/components/pannello/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
-import { testo } from "@/lib/pannello/testi";
+import { prezzoDa, valutaContatti } from "@/lib/pannello/contatti";
+import { indirizziFoto, PASSI_TOTALI, passiImmobile } from "@/lib/pannello/immobili";
+import { testo, uno } from "@/lib/pannello/testi";
 
 export const metadata = { title: "Immobili" };
+
+const FILTRI = [
+  { valore: undefined, etichetta: "Tutti" },
+  { valore: "online", etichetta: "Online" },
+  { valore: "draft", etichetta: "Bozze" },
+  { valore: "sold", etichetta: "Venduti" },
+] as const;
+
+const ETICHETTA = {
+  online: { testo: "Online", classe: "bg-emerald-100 text-emerald-900" },
+  draft: { testo: "Bozza", classe: "bg-white text-stone-800" },
+  sold: { testo: "Venduto", classe: "bg-stone-800 text-white" },
+} as const;
+
+const plurale = (n: number, uno: string, tanti: string) => (n === 1 ? `1 ${uno}` : `${n} ${tanti}`);
 
 function quando(iso: string): string {
   return new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "Europe/Zurich" }).format(new Date(iso));
 }
 
-async function Elenco() {
+async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/immobili">["searchParams"] }) {
+  const { stato } = await searchParams;
+  const filtro = FILTRI.find((f) => f.valore && f.valore === stato)?.valore;
   const { supabase } = await agenteCorrente();
-  const { data, error } = await supabase
-    .from("property")
-    .select("id, title, locality, status, updated_at, room (approved_at), lead (count), question (status)")
-    .order("updated_at", { ascending: false });
-  if (error) throw error;
 
-  if (data.length === 0) {
+  const [immobili, contatti] = await Promise.all([
+    supabase
+      .from("property")
+      .select(
+        `id, title, locality, status, updated_at, overview_approved_at,
+         fact_sheet (price_amount, price_currency, surface_m2, verified_at),
+         room (approved_at), photo (storage_path, is_cover), question (status), agent (name)`,
+      )
+      .order("updated_at", { ascending: false }),
+    supabase
+      .from("lead")
+      .select("id, property_id, budget, budget_max, mortgage, timing, must_sell")
+      .limit(1000),
+  ]);
+  if (immobili.error) throw immobili.error;
+  if (contatti.error) throw contatti.error;
+
+  if (immobili.data.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
         Nessun immobile ancora. Crea il primo con «Nuovo immobile».
@@ -27,7 +58,23 @@ async function Elenco() {
     );
   }
 
-  const conDomande = data
+  const prezzi = new Map(immobili.data.map((p) => [p.id, prezzoDa(p.fact_sheet)]));
+  const perImmobile = new Map<string, { tutti: number; caldi: number }>();
+  for (const c of valutaContatti(contatti.data, prezzi)) {
+    const n = perImmobile.get(c.property_id) ?? { tutti: 0, caldi: 0 };
+    n.tutti += 1;
+    if (c.interesse.fascia === "caldo") n.caldi += 1;
+    perImmobile.set(c.property_id, n);
+  }
+
+  const conta = (v?: string) => immobili.data.filter((p) => !v || p.status === v).length;
+  const mostrati = immobili.data.filter((p) => !filtro || p.status === filtro);
+  const srcFoto = await indirizziFoto(
+    supabase,
+    mostrati.map((p) => p.photo.find((f) => f.is_cover)?.storage_path),
+  );
+
+  const conDomande = immobili.data
     .map((p) => ({ p, n: p.question.filter((q) => q.status === "aperta").length }))
     .filter((x) => x.n > 0);
   const totaleDomande = conDomande.reduce((t, x) => t + x.n, 0);
@@ -47,69 +94,127 @@ async function Elenco() {
           <span className="font-semibold">Vedi</span>
         </Link>
       )}
-      <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
-        <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="border-b border-stone-200 text-xs font-semibold tracking-wide text-stone-600 uppercase">
-            <tr>
-              <th className="px-5 py-3">Immobile</th>
-              <th className="px-5 py-3">Stato</th>
-              <th className="px-5 py-3">Stanze approvate</th>
-              <th className="px-5 py-3">Contatti</th>
-              <th className="px-5 py-3">Aggiornato</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100">
-            {data.map((p) => (
-              <tr key={p.id} className="hover:bg-stone-50">
-                <td className="px-5 py-3">
-                  <Link href={`/pannello/immobili/${p.id}`} className="flex flex-col">
-                    <span className="font-semibold text-stone-900 underline-offset-2 hover:underline">{testo(p.title)}</span>
-                    <span className="text-stone-600">{p.locality}</span>
-                  </Link>
-                </td>
-                <td className="px-5 py-3">
-                  <Stato stato={p.status} />
-                </td>
-                <td className="px-5 py-3 text-stone-700">
-                  {p.room.filter((r) => r.approved_at).length} di {p.room.length}
-                </td>
-                <td className="px-5 py-3 text-stone-700">
-                  {p.lead[0]?.count ? (
-                    <Link href={`/pannello/contatti?immobile=${p.id}`} className="font-semibold text-[#0F5F5C] underline-offset-2 hover:underline">
-                      {p.lead[0].count}
-                    </Link>
-                  ) : (
-                    0
-                  )}
-                </td>
-                <td className="px-5 py-3 text-stone-700">{quando(p.updated_at)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+
+      <nav aria-label="Filtra per stato" className="flex flex-wrap gap-2">
+        {FILTRI.map((f) => {
+          const attivo = f.valore === filtro;
+          return (
+            <Link
+              key={f.etichetta}
+              href={f.valore ? `/pannello/immobili?stato=${f.valore}` : "/pannello/immobili"}
+              aria-current={attivo ? "page" : undefined}
+              className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold ${
+                attivo ? "bg-stone-900 text-white" : "border border-stone-300 bg-white text-stone-800 hover:bg-stone-50"
+              }`}
+            >
+              {f.etichetta} ({conta(f.valore)})
+            </Link>
+          );
+        })}
+      </nav>
+
+      {mostrati.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
+          Nessun immobile in questo stato.
+        </div>
+      ) : (
+        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {mostrati.map((p) => {
+            const s = uno(p.fact_sheet);
+            const src = srcFoto(p.photo.find((f) => f.is_cover)?.storage_path);
+            const stato = ETICHETTA[p.status as keyof typeof ETICHETTA] ?? ETICHETTA.draft;
+            const n = perImmobile.get(p.id) ?? { tutti: 0, caldi: 0 };
+            const aperte = p.question.filter((q) => q.status === "aperta").length;
+            const { fatti, prossimo } = passiImmobile(p);
+            const dettagli = [
+              p.locality,
+              s ? `${new Intl.NumberFormat("de-CH").format(Number(s.price_amount))} ${s.price_currency}` : null,
+              s ? `${Number(s.surface_m2)} m²` : null,
+            ].filter(Boolean);
+            return (
+              <li key={p.id}>
+                <Link
+                  href={`/pannello/immobili/${p.id}`}
+                  className="flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white hover:border-stone-300 hover:shadow-sm"
+                >
+                  <span className="relative block aspect-[16/10] bg-stone-200/70">
+                    {src ? (
+                      <Image
+                        src={src}
+                        alt=""
+                        fill
+                        unoptimized
+                        sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw"
+                        className={`object-cover ${p.status === "sold" ? "opacity-80 grayscale-[70%]" : ""}`}
+                      />
+                    ) : (
+                      <span className="absolute inset-0 flex items-center justify-center text-sm text-stone-600">
+                        Nessuna foto di copertina
+                      </span>
+                    )}
+                    <span className={`absolute top-3 left-3 rounded-full px-2.5 py-1 text-xs font-bold shadow-sm ${stato.classe}`}>
+                      {stato.testo}
+                    </span>
+                  </span>
+                  <span className="flex flex-1 flex-col gap-2.5 p-4">
+                    <span className="flex flex-col">
+                      <span className="text-[17px] font-bold text-stone-900">{testo(p.title)}</span>
+                      <span className="text-sm text-stone-600">{dettagli.join(" · ")}</span>
+                    </span>
+                    {p.status === "draft" ? (
+                      <span className="flex flex-col gap-1.5">
+                        <span className="flex justify-between text-sm font-semibold text-amber-800">
+                          <span>
+                            {fatti} di {PASSI_TOTALI} passi per andare online
+                          </span>
+                        </span>
+                        <span className="block h-1.5 overflow-hidden rounded-full bg-amber-100" aria-hidden="true">
+                          <span className="block h-full rounded-full bg-amber-500" style={{ width: `${(fatti / PASSI_TOTALI) * 100}%` }} />
+                        </span>
+                        {prossimo && <span className="text-sm text-stone-600">Prossimo passo: {prossimo}</span>}
+                      </span>
+                    ) : (
+                      <span className="flex flex-wrap gap-2 text-sm">
+                        <span className="rounded-lg bg-stone-100 px-2.5 py-1 text-stone-800">
+                          <strong>{plurale(n.tutti, "contatto", "contatti")}</strong>
+                          {n.caldi > 0 && <> · {plurale(n.caldi, "caldo", "caldi")}</>}
+                        </span>
+                        {aperte > 0 && (
+                          <span className="rounded-lg bg-orange-50 px-2.5 py-1 text-orange-900">
+                            <strong>{aperte}</strong> {aperte === 1 ? "domanda aperta" : "domande aperte"}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    <span className="mt-auto text-sm text-stone-600">
+                      {p.agent?.name ? `Segue ${p.agent.name} · ` : ""}aggiornato {quando(p.updated_at)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }
 
-export default function Immobili() {
+export default function Immobili({ searchParams }: PageProps<"/pannello/immobili">) {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-stone-900">Immobili</h1>
-          <p className="text-stone-600">Ogni immobile online ha una pagina pubblica con la guida.</p>
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-3xl font-bold tracking-tight text-stone-900">Immobili</h1>
+          <p className="text-stone-600">Ogni immobile online ha la sua guida. Quelli in bozza ti dicono cosa manca.</p>
         </div>
         <Link href="/pannello/immobili/nuovo" className={stileBottone()}>
           + Nuovo immobile
         </Link>
       </div>
       <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
-        <Elenco />
+        <Elenco searchParams={searchParams} />
       </Suspense>
-      <p className="text-sm text-stone-600">
-        Un immobile va online solo con la scheda dati verificata. Le stanze arrivano ai compratori solo dopo l&apos;approvazione.
-      </p>
     </>
   );
 }
