@@ -78,7 +78,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
   if (immobili.error) throw immobili.error;
   if (contatti.error) throw contatti.error;
 
-  const nomi = new Map(immobili.data.map((p) => [p.id, `${testo(p.title)} · ${p.locality}`]));
+  const nomi = new Map(immobili.data.map((p) => [p.id, `${testo(p.title, lingua)} · ${p.locality}`]));
   const conContatti = immobili.data.filter((p) => (p.lead[0]?.count ?? 0) > 0);
   const prezzi = new Map(immobili.data.map((p) => [p.id, prezzoDa(p.fact_sheet)]));
 
@@ -145,7 +145,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
                 aria-current={filtro === p.id ? "page" : undefined}
                 className={filtroLink(filtro === p.id)}
               >
-                {testo(p.title)} ({p.lead[0]?.count})
+                {testo(p.title, lingua)} ({p.lead[0]?.count})
               </Link>
             ))}
           </nav>

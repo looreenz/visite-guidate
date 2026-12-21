@@ -4,6 +4,7 @@ import { Modulo } from "@/components/pannello/Modulo";
 import { stileCampo, stileEtichetta } from "@/components/pannello/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { pannelloIn } from "@/lib/pannello/lingua";
+import { LINGUE, NOMI_LINGUE } from "@/lib/i18n/lingue";
 import { creaImmobile } from "../azioni";
 
 export async function generateMetadata() {
@@ -12,7 +13,7 @@ export async function generateMetadata() {
 }
 
 async function ModuloNuovo() {
-  const [{ supabase, agente }, { t }] = await Promise.all([agenteCorrente(), pannelloIn()]);
+  const [{ supabase, agente }, { t, lingua }] = await Promise.all([agenteCorrente(), pannelloIn()]);
   const { data: agenti } = await supabase.from("agent").select("id, name").order("name");
   return (
     <Modulo azione={creaImmobile} etichetta={t.nuovo.crea} className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-6">
@@ -41,6 +42,17 @@ async function ModuloNuovo() {
             </option>
           ))}
         </select>
+      </label>
+      <label className={stileEtichetta}>
+        {t.comune.linguaTesti}
+        <select name="lingua" defaultValue={lingua} className={stileCampo}>
+          {LINGUE.map((l) => (
+            <option key={l} value={l}>
+              {NOMI_LINGUE[l]}
+            </option>
+          ))}
+        </select>
+        <span className="font-normal text-stone-600">{t.comune.linguaTestiSpiega}</span>
       </label>
       <p className="text-sm text-stone-600">
         {t.nuovo.spiega}

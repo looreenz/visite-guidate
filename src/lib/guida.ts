@@ -145,7 +145,11 @@ export type DatiPresentazione = {
   scheda: Immobile["scheda"];
   note: string[];
   stanze: { nome: string; racconto: string }[];
+  /** La lingua originale dell'immobile: quella in cui l'agenzia rilegge e approva. */
+  lingua: Lingua;
 };
+
+const IN_LINGUA: Record<Lingua, string> = { it: "in italiano", es: "in spagnolo (Spagna)", en: "in inglese" };
 
 /**
  * Istruzioni per la bozza della presentazione, scritta nel pannello e poi approvata
@@ -156,7 +160,7 @@ export function promptPresentazione(d: DatiPresentazione): { system: string; pro
   const stanze = d.stanze.map((st) => `### ${st.nome}\n${st.racconto}`).join("\n\n");
   const note = d.note.map((n) => `- ${n}`).join("\n");
   return {
-    system: `Scrivi la presentazione di un immobile in vendita, in italiano. È il primo messaggio che legge chi apre la pagina dell'immobile, dopo il saluto della guida: sostituisce la descrizione degli annunci tradizionali.
+    system: `Scrivi la presentazione di un immobile in vendita, ${IN_LINGUA[d.lingua]}. È il primo messaggio che legge chi apre la pagina dell'immobile, dopo il saluto della guida: sostituisce la descrizione degli annunci tradizionali.
 
 # Regole
 

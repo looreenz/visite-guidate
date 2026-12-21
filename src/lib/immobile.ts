@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Json } from "./database.types";
 import { BUCKET_FOTO, supabaseServer } from "./supabase/server";
 import { urlLogo } from "./logo";
-import { LINGUA_BASE, LOCALE, type Lingua } from "./i18n/lingue";
+import { LINGUA_BASE, LINGUE, LOCALE, linguaO, type Lingua } from "./i18n/lingue";
 import { testiPagina } from "./i18n/pagina";
 
 export type Importo = { importo: number; valuta: string };
@@ -22,8 +22,10 @@ export type Stanza = {
 
 export type Immobile = {
   id: string;
-  /** La lingua in cui sono i testi: quella chiesta, o l'italiano dove manca la traduzione. */
+  /** La lingua in cui sono i testi: quella chiesta, o l'originale dove manca la traduzione. */
   lingua: Lingua;
+  /** La lingua in cui l'agenzia scrive e verifica i testi dell'immobile. */
+  originale: Lingua;
   slug: string;
   demo: boolean;
   titolo: string;
@@ -60,23 +62,25 @@ export type Immobile = {
 
 /**
  * Un testo dell'agenzia nella lingua chiesta ({"it": "...", "en": "..."}). Se la
- * traduzione manca si usa l'italiano, la lingua in cui l'agenzia lo ha scritto e verificato.
+ * traduzione manca si usa la lingua originale, quella in cui l'agenzia lo ha scritto e
+ * verificato, poi qualsiasi altra.
  */
-function testo(valore: Json | null | undefined, lingua: Lingua): string {
+function testo(valore: Json | null | undefined, lingua: Lingua, originale: Lingua): string {
   if (valore && typeof valore === "object" && !Array.isArray(valore)) {
-    const t = valore[lingua];
-    if (typeof t === "string" && t.trim()) return t;
-    const base = valore[LINGUA_BASE];
-    if (typeof base === "string") return base;
+    for (const l of [lingua, originale, ...LINGUE]) {
+      const t = valore[l];
+      if (typeof t === "string" && t.trim()) return t;
+    }
   }
   return "";
 }
 
-function elenco(valore: Json | null | undefined, lingua: Lingua): string[] {
+function elenco(valore: Json | null | undefined, lingua: Lingua, originale: Lingua): string[] {
   if (valore && typeof valore === "object" && !Array.isArray(valore)) {
-    const t = valore[lingua];
-    const scelto = Array.isArray(t) && t.length > 0 ? t : valore[LINGUA_BASE];
-    if (Array.isArray(scelto)) return scelto.filter((x): x is string => typeof x === "string");
+    for (const l of [lingua, originale, ...LINGUE]) {
+      const t = valore[l];
+      if (Array.isArray(t) && t.length > 0) return t.filter((x): x is string => typeof x === "string");
+    }
   }
   return [];
 }
@@ -120,7 +124,7 @@ export async function getImmobile(
   const { data: p, error } = await supabaseServer()
     .from("property")
     .select(
-      `id, slug, title, locality, is_demo, suggested_questions, overview, overview_approved_at,
+      `id, slug, title, locality, is_demo, suggested_questions, overview, overview_approved_at, language,
        agency (name, color, logo_path, guide_name, agent!agent_agency_id_fkey (slug, name)),
        agent (slug, name),
        fact_sheet (*),
@@ -134,6 +138,7 @@ export async function getImmobile(
   if (error) throw error;
   if (!p) return undefined;
 
+  const originale = linguaO(p.language);
   const scheda = uno(p.fact_sheet);
   const agenzia = uno(p.agency);
   const agente = uno(p.agent);
@@ -145,19 +150,19 @@ export async function getImmobile(
   const url = await urlFoto(foto.map((f) => f.storage_path));
   const daFoto = (f: (typeof foto)[number]): Foto | undefined => {
     const src = url.get(f.storage_path);
-    return src ? { src, alt: testo(f.caption, lingua) } : undefined;
+    return src ? { src, alt: testo(f.caption, lingua, originale) } : undefined;
   };
   const copertina = foto.find((f) => f.is_cover);
 
   const stanze = p.room
-    .filter((r) => r.approved_at && testo(r.story, lingua))
+    .filter((r) => r.approved_at && testo(r.story, lingua, originale))
     .sort((a, b) => a.position - b.position)
     .map((r): Stanza => {
       const f = foto.find((x) => x.room_id === r.id);
       return {
         id: r.slug,
-        nome: testo(r.name, lingua),
-        racconto: testo(r.story, lingua),
+        nome: testo(r.name, lingua, originale),
+        racconto: testo(r.story, lingua, originale),
         approvato_il: r.approved_at!.slice(0, 10),
         ...(f && daFoto(f) ? { foto: daFoto(f) } : {}),
       };
@@ -166,9 +171,10 @@ export async function getImmobile(
   return {
     id: p.id,
     lingua,
+    originale,
     slug: p.slug!,
     demo: p.is_demo,
-    titolo: testo(p.title, lingua),
+    titolo: testo(p.title, lingua, originale),
     localita: p.locality,
     foto: copertina ? daFoto(copertina) : undefined,
     agenzia: { nome: agenzia.name, colore: agenzia.color, logo: urlLogo(agenzia.logo_path) },
@@ -188,23 +194,23 @@ export async function getImmobile(
             },
       superficie_m2: Number(scheda.surface_m2),
       locali: scheda.rooms_count,
-      piano: testo(scheda.floor, lingua),
+      piano: testo(scheda.floor, lingua, originale),
       ascensore: scheda.has_elevator,
       classe_energetica: scheda.energy_class,
       anno_costruzione: scheda.year_built ?? undefined,
-      riscaldamento: testo(scheda.heating, lingua),
-      disponibilita: testo(scheda.availability, lingua),
+      riscaldamento: testo(scheda.heating, lingua, originale),
+      disponibilita: testo(scheda.availability, lingua, originale),
       verificato_da: scheda.verified_by,
       verificato_il: scheda.verified_at,
     },
-    note: elenco(scheda.notes, lingua),
+    note: elenco(scheda.notes, lingua, originale),
     risposte: p.question
       .filter((q) => q.status === "risposta" && q.answer)
       .sort((a, b) => (a.answered_at ?? "").localeCompare(b.answered_at ?? ""))
       .map((q) => ({ domanda: q.text, risposta: q.answer! })),
-    presentazione: (p.overview_approved_at && testo(p.overview, lingua)) || undefined,
+    presentazione: (p.overview_approved_at && testo(p.overview, lingua, originale)) || undefined,
     stanze,
-    domande_suggerite: elenco(p.suggested_questions, lingua),
+    domande_suggerite: elenco(p.suggested_questions, lingua, originale),
   };
 }
 

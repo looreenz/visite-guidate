@@ -23,6 +23,8 @@ import { testiPagina } from "@/lib/i18n/pagina";
 
 export const maxDuration = 30;
 
+const IN_LINGUA: Record<Lingua, string> = { it: "in italiano", es: "in spagnolo", en: "in inglese" };
+
 export async function POST(req: Request) {
   const {
     messages,
@@ -86,10 +88,12 @@ export async function POST(req: Request) {
         description:
           "Registra una domanda a cui non sai rispondere con i dati dell'immobile, così l'agente può rispondere.",
         inputSchema: z.object({
-          // L'agenzia legge le domande nel pannello, in italiano.
+          // L'agenzia legge le domande nel pannello, nella lingua in cui scrive i testi dell'immobile.
           domanda: z
             .string()
-            .describe("La domanda del visitatore, tradotta in italiano se l'ha scritta in un'altra lingua"),
+            .describe(
+              `La domanda del visitatore, tradotta ${IN_LINGUA[immobile.originale]} se l'ha scritta in un'altra lingua`,
+            ),
         }),
         execute: async ({ domanda }) => {
           // L'agenzia la vede nel pannello; se ci risponde, la guida userà la risposta.

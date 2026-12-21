@@ -76,7 +76,7 @@ async function Contenuto() {
   if (contatti.error) throw contatti.error;
   if (domande.error) throw domande.error;
 
-  const nomi = new Map(immobili.data.map((p) => [p.id, testo(p.title)]));
+  const nomi = new Map(immobili.data.map((p) => [p.id, testo(p.title, lingua)]));
   const prezzi = new Map(immobili.data.map((p) => [p.id, prezzoDa(p.fact_sheet)]));
   const daRichiamare = valutaContatti(contatti.data, prezzi, lingua);
   const caldi = daRichiamare.filter((c) => c.interesse.fascia === "caldo").length;
@@ -126,7 +126,7 @@ async function Contenuto() {
         <Riquadro titolo={t.oggi.daCompletare} numero={daCompletare.length} href="/pannello/immobili">
           {daCompletare[0] ? (
             <span className="font-semibold text-amber-800">
-              {testo(daCompletare[0].p.title)}: {t.comune.passi(daCompletare[0].fatti, PASSI_TOTALI)}
+              {testo(daCompletare[0].p.title, lingua)}: {t.comune.passi(daCompletare[0].fatti, PASSI_TOTALI)}
             </span>
           ) : (
             t.oggi.tuttiOnline
@@ -230,7 +230,7 @@ async function Contenuto() {
                     )}
                   </span>
                   <span className="flex min-w-0 flex-col gap-1.5 pt-1">
-                    <span className="truncate font-bold text-stone-900">{testo(p.title)}</span>
+                    <span className="truncate font-bold text-stone-900">{testo(p.title, lingua)}</span>
                     <span className="truncate text-sm text-stone-600">{p.locality}</span>
                     {p.status === "online" ? (
                       <span className="flex flex-wrap items-center gap-2 text-sm text-stone-700">

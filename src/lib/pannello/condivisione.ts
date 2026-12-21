@@ -2,7 +2,8 @@ import "server-only";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { agenteCorrente } from "@/lib/pannello/accesso";
-import { testoIn } from "@/lib/pannello/testi";
+import { testo } from "@/lib/pannello/testi";
+import type { Lingua } from "@/lib/i18n/lingue";
 
 /**
  * Indirizzo del sito da mettere nei link e nei QR code. I cartelli stampati restano in giro
@@ -36,7 +37,7 @@ export type AgenteLink = { id: string; nome: string; slug: string | null };
  * dell'utente (le regole RLS limitano tutto alla sua agenzia). null se l'immobile non c'è
  * o non ha ancora un indirizzo; un ?da= sconosciuto torna all'agente dell'immobile.
  */
-export async function datiCondivisione(id: string, da: string | null, lingua: string) {
+export async function datiCondivisione(id: string, da: string | null, lingua: Lingua) {
   const { supabase, agente } = await agenteCorrente();
   const [{ data: p, error }, { data: agenti, error: errAgenti }] = await Promise.all([
     supabase
@@ -60,12 +61,12 @@ export async function datiCondivisione(id: string, da: string | null, lingua: st
   const stanze = [...p.room]
     .filter((r) => r.approved_at)
     .sort((a, b) => a.position - b.position)
-    .map((r) => ({ nome: testoIn(r.name, lingua), link: linkPubblico(base, p.slug!, parametro, r.slug) }));
+    .map((r) => ({ nome: testo(r.name, lingua), link: linkPubblico(base, p.slug!, parametro, r.slug) }));
 
   return {
     agenzia: agente.agenzia,
     logo: agente.logo,
-    titolo: testoIn(p.title, lingua),
+    titolo: testo(p.title, lingua),
     localita: p.locality,
     slug: p.slug,
     online: p.status === "online",

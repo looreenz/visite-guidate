@@ -1,48 +1,64 @@
 import type { Json } from "@/lib/database.types";
+import { LINGUE, type Lingua } from "@/lib/i18n/lingue";
 
-/** Per ora il pannello scrive solo in italiano; i testi restano per lingua. */
-export const LINGUA = "it";
+/**
+ * I testi dell'agenzia stanno per lingua ({"it": "...", "es": "...", "en": "..."}).
+ * Ogni immobile ha la sua lingua originale (property.language): quella in cui l'agenzia
+ * scrive e approva i testi. Le altre due le scrive l'AI.
+ */
 
-export function testo(valore: Json | null | undefined): string {
-  if (valore && typeof valore === "object" && !Array.isArray(valore)) {
-    const t = valore[LINGUA];
-    if (typeof t === "string") return t;
+function perLingua(valore: Json | null | undefined): { [k: string]: Json | undefined } | null {
+  return valore && typeof valore === "object" && !Array.isArray(valore) ? valore : null;
+}
+
+/**
+ * Il testo in una lingua. Se manca, quello di un'altra lingua (prima l'italiano, poi le
+ * altre): per esempio dopo che l'agenzia ha cambiato la lingua originale dell'immobile.
+ */
+export function testo(valore: Json | null | undefined, lingua: Lingua): string {
+  const v = perLingua(valore);
+  if (!v) return "";
+  for (const l of [lingua, ...LINGUE]) {
+    const t = v[l];
+    if (typeof t === "string" && t.trim()) return t;
   }
   return "";
 }
 
-/** Il testo in una lingua, altrimenti l'italiano (per i fogli da stampare). */
-export function testoIn(valore: Json | null | undefined, lingua: string): string {
-  if (valore && typeof valore === "object" && !Array.isArray(valore)) {
-    const t = valore[lingua];
-    if (typeof t === "string" && t) return t;
-  }
-  return testo(valore);
-}
-
-export function elenco(valore: Json | null | undefined): string[] {
-  if (valore && typeof valore === "object" && !Array.isArray(valore)) {
-    const t = valore[LINGUA];
-    if (Array.isArray(t)) return t.filter((x): x is string => typeof x === "string");
+export function elenco(valore: Json | null | undefined, lingua: Lingua): string[] {
+  const v = perLingua(valore);
+  if (!v) return [];
+  for (const l of [lingua, ...LINGUE]) {
+    const t = v[l];
+    if (Array.isArray(t) && t.length > 0) return t.filter((x): x is string => typeof x === "string");
   }
   return [];
 }
 
-/**
- * Sostituisce il testo italiano. Se cambia, le traduzioni (es, en) si tolgono: non
- * corrispondono più e il visitatore vedrebbe un testo vecchio. Finché mancano, la pagina
- * mostra l'italiano. Se il testo resta uguale, le traduzioni restano.
- */
-export function conTesto(valore: Json | null | undefined, nuovo: string): { [k: string]: Json } {
-  const base = valore && typeof valore === "object" && !Array.isArray(valore) ? valore : {};
-  if (testo(valore) !== nuovo) return { [LINGUA]: nuovo };
-  return { ...(base as { [k: string]: Json }), [LINGUA]: nuovo };
+/** Il testo scritto proprio in quella lingua, senza ripieghi (per i campi delle traduzioni). */
+export function soloIn(valore: Json | null | undefined, lingua: string, comeElenco = false): string {
+  const t = perLingua(valore)?.[lingua];
+  if (comeElenco) return Array.isArray(t) ? t.filter((x) => typeof x === "string").join("\n") : "";
+  return typeof t === "string" ? t : "";
 }
 
-export function conElenco(valore: Json | null | undefined, nuovo: string[]): { [k: string]: Json } {
-  const base = valore && typeof valore === "object" && !Array.isArray(valore) ? valore : {};
-  if (JSON.stringify(elenco(valore)) !== JSON.stringify(nuovo)) return { [LINGUA]: nuovo };
-  return { ...(base as { [k: string]: Json }), [LINGUA]: nuovo };
+/**
+ * Sostituisce il testo originale. Se cambia, le traduzioni si tolgono: non corrispondono
+ * più e il visitatore vedrebbe un testo vecchio. Finché mancano, la pagina mostra
+ * l'originale. Se il testo resta uguale, le traduzioni restano.
+ */
+export function conTesto(valore: Json | null | undefined, nuovo: string, lingua: Lingua): { [k: string]: Json } {
+  const base = perLingua(valore) ?? {};
+  if (testo(valore, lingua) !== nuovo || base[lingua] === undefined) return { [lingua]: nuovo };
+  return { ...(base as { [k: string]: Json }), [lingua]: nuovo };
+}
+
+export function conElenco(valore: Json | null | undefined, nuovo: string[], lingua: Lingua): { [k: string]: Json } {
+  const base = perLingua(valore) ?? {};
+  if (JSON.stringify(elenco(valore, lingua)) !== JSON.stringify(nuovo) || base[lingua] === undefined) {
+    return { [lingua]: nuovo };
+  }
+  return { ...(base as { [k: string]: Json }), [lingua]: nuovo };
 }
 
 /** Righe non vuote di un campo di testo, una per riga. */
