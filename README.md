@@ -6,15 +6,17 @@ C'è la pagina dell'immobile con la chat, nel layout chat-first del design della
 
 ## Avvio in locale
 
+Il progetto usa [pnpm](https://pnpm.io) (versione fissata in `packageManager` di `package.json`). Se pnpm non c'è, basta `corepack enable` una volta (Corepack è incluso in Node).
+
 ```bash
-npm install
+pnpm install
 cp .env.example .env.local   # poi inserire le chiavi (vedi sotto)
-npm run dev
+pnpm dev
 ```
 
 Poi aprire http://localhost:3000 (porta direttamente a `/i/casa-demo`).
 
-Servono `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e (per il pannello) `SUPABASE_PUBLISHABLE_KEY`: senza, la pagina non si apre. Si può usare il progetto Supabase online oppure uno locale con Docker (`npx supabase start`, poi `npx supabase db reset` per schema e casa demo; URL e chiave segreta li stampa `npx supabase status`).
+Servono `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e (per il pannello) `SUPABASE_PUBLISHABLE_KEY`: senza, la pagina non si apre. Si può usare il progetto Supabase online oppure uno locale con Docker (`pnpm exec supabase start`, poi `pnpm exec supabase db reset` per schema e casa demo; URL e chiave segreta li stampa `pnpm exec supabase status`).
 
 ## Database (Supabase)
 
@@ -24,11 +26,11 @@ Servono `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e (per il pannello) `SUPABASE_PUBL
 - Un immobile è visibile solo se `status = 'online'` e la scheda ha `verified_at`. Delle stanze si mostrano solo quelle approvate.
 - Foto: bucket privato `foto`, cartella `{agenzia}/{immobile}/`, servite con URL firmati di 2 ore. Il browser le riduce a 2000 px e le carica direttamente su Supabase con un URL firmato di caricamento. Le foto della casa demo restano in `public/` (percorso che inizia con `/`).
 - I contatti arrivano all'email dell'agente dell'immobile (`agent.email`), altrimenti a `agency.alert_email`.
-- Dopo una modifica allo schema: `npx supabase gen types typescript --local > src/lib/database.types.ts`.
+- Dopo una modifica allo schema: `pnpm exec supabase gen types typescript --local > src/lib/database.types.ts`.
 
 Senza chiave la pagina funziona, ma la chat risponde con un messaggio d'errore.
 
-Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention. Con la modalità demo attiva (vedi sotto) non serve altro. Quando sarà spenta, per provare la chat senza comprare credito, in `.env.local` si possono impostare `GUIDA_MODELLO_LOCALE=amazon/nova-2-lite` e `GUIDA_ZDR_LOCALE=off`. Valgono solo con `npm run dev`; il limite è di 5 richieste al minuto.
+Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention. Con la modalità demo attiva (vedi sotto) non serve altro. Quando sarà spenta, per provare la chat senza comprare credito, in `.env.local` si possono impostare `GUIDA_MODELLO_LOCALE=amazon/nova-2-lite` e `GUIDA_ZDR_LOCALE=off`. Valgono solo con `pnpm dev`; il limite è di 5 richieste al minuto.
 
 ## Pannello agenzia
 
