@@ -34,5 +34,6 @@
     "supabase": "^3.6.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
-  }
+  },
+  "packageManager": "pnpm@10.34.10"
 }
