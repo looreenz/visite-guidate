@@ -154,7 +154,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           <ul
             aria-label="Elenco contatti"
-            className={`min-w-0 flex-col divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white lg:sticky lg:top-6 lg:flex lg:w-[360px] lg:shrink-0 ${
+            className={`min-w-0 flex-col divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white lg:sticky lg:top-6 lg:flex lg:w-[380px] lg:shrink-0 ${
               soloDettaglio ? "hidden" : "flex"
             }`}
           >
