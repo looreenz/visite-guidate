@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { Foto } from "@/lib/immobile";
 import type { PropsGuida } from "./GuidaChat";
+import { BottoneWhatsapp } from "./BottoneWhatsapp";
 import { LogoAgenzia } from "@/components/LogoAgenzia";
 import { useLingua } from "@/components/i18n/Lingua";
 import { SceltaLingua } from "@/components/i18n/SceltaLingua";
@@ -12,6 +13,7 @@ type Props = PropsGuida & {
   galleria: FotoGalleria[];
   onApriGalleria: (indice: number) => void;
   onApriContatto: () => void;
+  onApriVisita: () => void;
 };
 
 /** Quante foto piccole stanno accanto alla principale nel mosaico. */
@@ -138,7 +140,7 @@ export function SchedaDesktop(props: Props) {
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-6 rounded-2xl border border-stone-200 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-stone-200 px-5 py-4">
           <div className="flex flex-col">
             <span className="font-semibold">
               {t.vuoiVisitarla}
@@ -147,13 +149,23 @@ export function SchedaDesktop(props: Props) {
               {t.tiRicontatta(props.agente, props.agenzia)}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={props.onApriContatto}
-            className="flex h-11 shrink-0 items-center rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white hover:opacity-90"
-          >
-            {t.lasciaDatiA(props.agente)}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={props.onApriVisita}
+              className="flex h-11 shrink-0 items-center rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white hover:opacity-90"
+            >
+              {t.chiediVisita}
+            </button>
+            <BottoneWhatsapp {...props} />
+            <button
+              type="button"
+              onClick={props.onApriContatto}
+              className="flex h-11 shrink-0 items-center rounded-full border border-stone-300 px-[18px] text-sm font-semibold hover:bg-stone-50"
+            >
+              {t.lasciaDatiA(props.agente)}
+            </button>
+          </div>
         </div>
       </div>
     </section>

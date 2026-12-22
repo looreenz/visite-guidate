@@ -10,7 +10,8 @@ export type Importo = { importo: number; valuta: string };
 /** Foto pronta da mostrare: un file statico (casa demo) o un URL firmato a scadenza. */
 export type Foto = { src: string; alt: string };
 
-export type Agente = { slug: string | null; nome: string };
+/** `whatsapp` è il numero che l'agenzia ha scelto di mostrare ai compratori. */
+export type Agente = { slug: string | null; nome: string; whatsapp: string | null };
 
 export type Stanza = {
   id: string;
@@ -34,7 +35,7 @@ export type Immobile = {
   agenzia: { nome: string; colore: string; logo?: string };
   /** Chi riceve i contatti: l'agente dell'immobile, o quello scelto con ?da= nel link. */
   agente: Agente;
-  /** Agenti dell'agenzia che si possono scegliere con ?da= (solo slug e nome, mai l'email). */
+  /** Agenti dell'agenzia che si possono scegliere con ?da= (slug, nome e WhatsApp pubblico, mai email e telefono). */
   agenti: Agente[];
   guida: { nome: string };
   scheda: {
@@ -125,8 +126,8 @@ export async function getImmobile(
     .from("property")
     .select(
       `id, slug, title, locality, is_demo, suggested_questions, overview, overview_approved_at, language,
-       agency (name, color, logo_path, guide_name, agent!agent_agency_id_fkey (slug, name)),
-       agent (slug, name),
+       agency (name, color, logo_path, guide_name, agent!agent_agency_id_fkey (slug, name, whatsapp)),
+       agent (slug, name, whatsapp),
        fact_sheet (*),
        room (id, slug, position, name, story, approved_at),
        photo (storage_path, caption, position, is_cover, room_id),
@@ -178,10 +179,10 @@ export async function getImmobile(
     localita: p.locality,
     foto: copertina ? daFoto(copertina) : undefined,
     agenzia: { nome: agenzia.name, colore: agenzia.color, logo: urlLogo(agenzia.logo_path) },
-    agente: { slug: agente.slug, nome: agente.name },
+    agente: { slug: agente.slug, nome: agente.name, whatsapp: agente.whatsapp },
     agenti: agenzia.agent
       .filter((a) => a.slug)
-      .map((a) => ({ slug: a.slug, nome: a.name })),
+      .map((a) => ({ slug: a.slug, nome: a.name, whatsapp: a.whatsapp })),
     guida: { nome: agenzia.guide_name },
     scheda: {
       prezzo: { importo: Number(scheda.price_amount), valuta: scheda.price_currency },

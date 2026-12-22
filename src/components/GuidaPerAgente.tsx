@@ -5,7 +5,7 @@ import { type ComponentProps, Suspense } from "react";
 import type { Agente } from "@/lib/immobile";
 import { GuidaChat } from "./GuidaChat";
 
-type Props = Omit<ComponentProps<typeof GuidaChat>, "agente" | "da"> & {
+type Props = Omit<ComponentProps<typeof GuidaChat>, "agente" | "da" | "whatsapp"> & {
   agente: Agente;
   agenti: Agente[];
 };
@@ -29,5 +29,5 @@ function GuidaDalLink(props: Props) {
 
 function Guida({ agente, agenti, da, ...resto }: Props & { da: string | null }) {
   const scelto = (da && agenti.find((a) => a.slug === da)) || agente;
-  return <GuidaChat {...resto} agente={scelto.nome} da={scelto.slug ?? undefined} />;
+  return <GuidaChat {...resto} agente={scelto.nome} da={scelto.slug ?? undefined} whatsapp={scelto.whatsapp ?? undefined} />;
 }

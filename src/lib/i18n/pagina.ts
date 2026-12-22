@@ -54,15 +54,37 @@ const it = {
   faiIlGiro: "Fai il giro",
 
   // Chat
+  // Visita e WhatsApp
+  chiediVisita: "Chiedi una visita",
+  scriviWhatsapp: "WhatsApp",
+  scriviWhatsappA: (agente: string) => `Scrivi a ${agente} su WhatsApp`,
+  messaggioWhatsapp: (agente: string, immobile: string) =>
+    `Ciao ${agente}, ho visto la pagina di «${immobile}» e vorrei saperne di più.`,
+  introVisita: (agente: string) =>
+    `Proponi quando vorresti venire: ${agente} controlla la sua agenda e ti ricontatta per confermare.`,
+  giorno: "Giorno",
+  ora: "Ora",
+  scegliOra: "Scegli l'ora",
+  chiediVisitaA: (agente: string) => `Chiedi la visita a ${agente}`,
+  grazieVisita: (agente: string, quando: string) =>
+    `Grazie, ${agente} ha ricevuto la tua richiesta di visita per ${quando}.`,
+  visitaDaConfermare: (agente: string) =>
+    `La visita non è ancora confermata: ${agente} ti ricontatta per confermarla o proporti un altro orario.`,
+  erroreQuando: "Scegli un giorno e un'ora da adesso ai prossimi tre mesi",
+  /** Il messaggio che l'agente manda al compratore dal pannello, dopo la conferma. */
+  confermaVisita: (nome: string, agente: string, immobile: string, quando: string) =>
+    `Ciao ${nome}, sono ${agente}. Ti confermo la visita a «${immobile}» per ${quando}. A presto!`,
+  oggettoConferma: (immobile: string) => `Visita confermata: ${immobile}`,
+
   staScrivendo: (guida: string) => `${guida} sta scrivendo…`,
   erroreChat: (agente: string) =>
     `Non riesco a rispondere in questo momento. Riprova tra poco oppure lascia i tuoi dati a ${agente}.`,
   lasciaDatiA: (agente: string) => `Lascia i tuoi dati a ${agente}`,
+  lasciaDati: "Lascia i dati",
   scriviDomanda: "Scrivi una domanda",
   chiediCasa: "Chiedi qualcosa sulla casa…",
   chiediStanza: "Chiedi qualcosa su questa stanza…",
   invia: "Invia",
-  preferisciParlare: (agente: string) => `Preferisci parlare con ${agente}? Lascia i tuoi dati`,
   contatta: (agente: string) => `Contatta ${agente}`,
   chiudi: "Chiudi",
   vuoiVisitarla: "Vuoi visitarla o hai altre domande?",
@@ -185,15 +207,34 @@ const es: TestiPagina = {
   stanzaDi: (n, tot) => `Habitación ${n} de ${tot}`,
   faiIlGiro: "Recorre la casa",
 
+  chiediVisita: "Pide una visita",
+  scriviWhatsapp: "WhatsApp",
+  scriviWhatsappA: (agente) => `Escribe a ${agente} por WhatsApp`,
+  messaggioWhatsapp: (agente, immobile) =>
+    `Hola, ${agente}: he visto la página de «${immobile}» y me gustaría saber más.`,
+  introVisita: (agente) =>
+    `Propón cuándo te gustaría venir: ${agente} mira su agenda y se pone en contacto contigo para confirmar.`,
+  giorno: "Día",
+  ora: "Hora",
+  scegliOra: "Elige la hora",
+  chiediVisitaA: (agente) => `Pide la visita a ${agente}`,
+  grazieVisita: (agente, quando) => `Gracias, ${agente} ha recibido tu solicitud de visita para el ${quando}.`,
+  visitaDaConfermare: (agente) =>
+    `La visita aún no está confirmada: ${agente} se pondrá en contacto contigo para confirmarla o proponerte otra hora.`,
+  erroreQuando: "Elige un día y una hora entre ahora y los próximos tres meses",
+  confermaVisita: (nome, agente, immobile, quando) =>
+    `Hola, ${nome}, soy ${agente}. Te confirmo la visita a «${immobile}» para el ${quando}. ¡Hasta pronto!`,
+  oggettoConferma: (immobile) => `Visita confirmada: ${immobile}`,
+
   staScrivendo: (guida) => `${guida} está escribiendo…`,
   erroreChat: (agente) =>
     `No puedo responder en este momento. Vuelve a intentarlo dentro de un rato o deja tus datos a ${agente}.`,
   lasciaDatiA: (agente) => `Deja tus datos a ${agente}`,
+  lasciaDati: "Deja tus datos",
   scriviDomanda: "Escribe una pregunta",
   chiediCasa: "Pregunta algo sobre la casa…",
   chiediStanza: "Pregunta algo sobre esta habitación…",
   invia: "Enviar",
-  preferisciParlare: (agente) => `¿Prefieres hablar con ${agente}? Deja tus datos`,
   contatta: (agente) => `Contacta con ${agente}`,
   chiudi: "Cerrar",
   vuoiVisitarla: "¿Quieres visitarla o tienes más preguntas?",
@@ -310,15 +351,34 @@ const en: TestiPagina = {
   stanzaDi: (n, tot) => `Room ${n} of ${tot}`,
   faiIlGiro: "Take the tour",
 
+  chiediVisita: "Request a viewing",
+  scriviWhatsapp: "WhatsApp",
+  scriviWhatsappA: (agente) => `Message ${agente} on WhatsApp`,
+  messaggioWhatsapp: (agente, immobile) =>
+    `Hi ${agente}, I've seen the page for “${immobile}” and I'd like to know more.`,
+  introVisita: (agente) =>
+    `Suggest when you'd like to come: ${agente} will check their diary and get back to you to confirm.`,
+  giorno: "Day",
+  ora: "Time",
+  scegliOra: "Choose a time",
+  chiediVisitaA: (agente) => `Request the viewing with ${agente}`,
+  grazieVisita: (agente, quando) => `Thank you, ${agente} has received your viewing request for ${quando}.`,
+  visitaDaConfermare: (agente) =>
+    `The viewing isn't confirmed yet: ${agente} will get back to you to confirm it or suggest another time.`,
+  erroreQuando: "Choose a day and time between now and the next three months",
+  confermaVisita: (nome, agente, immobile, quando) =>
+    `Hi ${nome}, this is ${agente}. I'm confirming your viewing of “${immobile}” on ${quando}. See you soon!`,
+  oggettoConferma: (immobile) => `Viewing confirmed: ${immobile}`,
+
   staScrivendo: (guida) => `${guida} is typing…`,
   erroreChat: (agente) =>
     `I can't answer right now. Please try again shortly or leave your details for ${agente}.`,
   lasciaDatiA: (agente) => `Leave your details for ${agente}`,
+  lasciaDati: "Leave details",
   scriviDomanda: "Type a question",
   chiediCasa: "Ask something about the house…",
   chiediStanza: "Ask something about this room…",
   invia: "Send",
-  preferisciParlare: (agente) => `Would you rather talk to ${agente}? Leave your details`,
   contatta: (agente) => `Contact ${agente}`,
   chiudi: "Close",
   vuoiVisitarla: "Would you like to view it or have more questions?",

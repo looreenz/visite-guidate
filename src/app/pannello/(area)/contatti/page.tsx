@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { FasciaInteresse, Pallino, TESTO_FASCIA } from "@/components/pannello/Interesse";
+import { EtichettaVisita, Visita } from "@/components/pannello/Visita";
 import { StatoContatto } from "@/components/pannello/StatoContatto";
 import { stileBottone } from "@/components/pannello/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
@@ -9,6 +10,10 @@ import { FASCE, nomeFascia, type Fascia } from "@/lib/interesse";
 import { etichetteContatto, linkTelefono, prezzoDa, valutaContatti } from "@/lib/pannello/contatti";
 import { pannelloIn } from "@/lib/pannello/lingua";
 import { testo } from "@/lib/pannello/testi";
+import { linguaO, type Lingua } from "@/lib/i18n/lingue";
+import { testiPagina } from "@/lib/i18n/pagina";
+import { testoVisita, visitaBreve, type StatoVisita } from "@/lib/visita";
+import { linkWhatsapp, numeroInternazionale } from "@/lib/whatsapp";
 
 export async function generateMetadata() {
   const { t } = await pannelloIn();
@@ -57,7 +62,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
   const filtro = typeof immobile === "string" && UUID.test(immobile) ? immobile : undefined;
   const filtroFascia = FASCE.find((f) => f.valore === fascia)?.valore;
   const idScelto = typeof scelto === "string" && UUID.test(scelto) ? scelto : undefined;
-  const [{ supabase }, { lingua, t, locale }] = await Promise.all([agenteCorrente(), pannelloIn()]);
+  const [{ supabase, agente }, { lingua, t, locale }] = await Promise.all([agenteCorrente(), pannelloIn()]);
 
   const [immobili, contatti] = await Promise.all([
     supabase
@@ -68,7 +73,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
       const q = supabase
         .from("lead")
         .select(
-          "id, property_id, name, phone, email, message, budget, budget_max, mortgage, timing, must_sell, summary, status, created_at, agent (name)",
+          "id, property_id, name, phone, email, message, budget, budget_max, mortgage, timing, must_sell, summary, status, created_at, language, visit_at, visit_status, agent (name)",
         )
         .order("created_at", { ascending: false })
         .limit(200);
@@ -181,6 +186,12 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
                         {" · "}
                         {nomi.get(c.property_id) ?? t.comune.immobile}
                       </span>
+                      {c.visit_at && c.visit_status && c.visit_status !== "annullata" && (
+                        <span className="mt-1 flex flex-wrap items-center gap-2 text-sm font-medium text-stone-800">
+                          {t.visita.titolo} {visitaBreve(new Date(c.visit_at), lingua)}
+                          <EtichettaVisita stato={c.visit_status as StatoVisita} t={t} />
+                        </span>
+                      )}
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <span className="text-sm text-stone-600">{quandoBreve(c.created_at, locale)}</span>
@@ -202,7 +213,9 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
               c={aperto}
               immobile={nomi.get(aperto.property_id) ?? t.comune.immobile}
               etichette={etichetteContatto(aperto, prezzi.get(aperto.property_id)?.valuta ?? "", lingua)}
+              conferma={messaggioConferma(aperto, immobili.data.find((p) => p.id === aperto.property_id), agente.nome)}
               t={t}
+              lingua={lingua}
               locale={locale}
               indietro={link({ immobile: filtro, fascia: filtroFascia })}
               nascosto={!soloDettaglio}
@@ -212,6 +225,25 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
       )}
     </>
   );
+}
+
+/**
+ * La conferma della visita da mandare al compratore, nella lingua in cui ha visto la pagina.
+ * La manda l'agente: per ora il sito non scrive da solo ai compratori.
+ */
+function messaggioConferma(
+  c: { name: string; language: string; visit_at: string | null },
+  immobile: { title: Parameters<typeof testo>[0]; locality: string } | undefined,
+  agente: string,
+): { oggetto: string; testo: string } | null {
+  if (!c.visit_at || !immobile) return null;
+  const l = linguaO(c.language);
+  const t = testiPagina(l);
+  const nome = `${testo(immobile.title, l)}, ${immobile.locality}`;
+  return {
+    oggetto: t.oggettoConferma(nome),
+    testo: t.confermaVisita(c.name, agente, nome, testoVisita(new Date(c.visit_at), l)),
+  };
 }
 
 type Contatto = ReturnType<typeof valutaContatti<{
@@ -224,6 +256,9 @@ type Contatto = ReturnType<typeof valutaContatti<{
   summary: string | null;
   status: string;
   created_at: string;
+  language: string;
+  visit_at: string | null;
+  visit_status: string | null;
   agent: { name: string } | null;
   budget: string | null;
   budget_max: number | null;
@@ -236,12 +271,17 @@ function Dettaglio({
   c,
   immobile,
   etichette,
+  conferma,
   indietro,
   nascosto,
   t,
+  lingua,
   locale,
 }: {
   t: TestiPannello;
+  lingua: Lingua;
+  /** Il messaggio di conferma della visita, se il contatto ne ha chiesta una. */
+  conferma: { oggetto: string; testo: string } | null;
   locale: string;
   c: Contatto;
   immobile: string;
@@ -250,6 +290,7 @@ function Dettaglio({
   /** Sul telefono il dettaglio si vede solo quando l'agente apre un contatto. */
   nascosto: boolean;
 }) {
+  const numero = c.phone && numeroInternazionale(c.phone);
   return (
     <section
       aria-label={t.contatti.contatto(c.name)}
@@ -275,8 +316,23 @@ function Dettaglio({
             {c.agent?.name && t.contatti.per(c.agent.name)}
           </p>
         </div>
-        <StatoContatto id={c.id} stato={c.status} />
+        <StatoContatto key={c.status} id={c.id} stato={c.status} />
       </div>
+
+      {c.visit_at && c.visit_status && conferma && (
+        <Visita
+          id={c.id}
+          quando={new Date(c.visit_at)}
+          stato={c.visit_status as StatoVisita}
+          whatsapp={numero ? linkWhatsapp(numero, conferma.testo) : null}
+          email={
+            c.email &&
+            `mailto:${c.email}?subject=${encodeURIComponent(conferma.oggetto)}&body=${encodeURIComponent(conferma.testo)}`
+          }
+          t={t}
+          lingua={lingua}
+        />
+      )}
 
       <FasciaInteresse interesse={c.interesse} t={t} />
 

@@ -15,6 +15,9 @@ import { impronta, traQuanto, verifica } from "@/lib/limiti";
 import { supabaseServer } from "@/lib/supabase/server";
 import { linguaO, NOMI_LINGUE } from "@/lib/i18n/lingue";
 import { testiPagina } from "@/lib/i18n/pagina";
+import { fileCalendario } from "@/lib/calendario";
+import { urlSito } from "@/lib/pannello/condivisione";
+import { testoVisita, visitaBreve, visitaPossibile } from "@/lib/visita";
 
 const facoltativo = (max: number) =>
   z
@@ -50,6 +53,7 @@ const ETICHETTE_TEMPI = Object.fromEntries(OPZIONI_TEMPI.map((o) => [o.valore, o
 
 const CAMPI_MODULO = [
   "nome", "telefono", "email", "messaggio", "budget", "mutuo", "tempi", "vendita", "consenso",
+  "giorno", "ora",
 ] as const;
 
 function stringa(fd: FormData, k: string): string {
@@ -97,7 +101,11 @@ export async function inviaContatto(
       if (k === "consenso") campi.consenso ??= t.erroreConsenso;
     }
   }
-  if (!letto.success || campi.recapito) {
+  // Dal modulo «Chiedi una visita» giorno e ora sono obbligatori.
+  const visita =
+    stringa(fd, "visita") === "si" ? visitaPossibile(valori.giorno, valori.ora) : undefined;
+  if (visita === null) campi.quando = t.erroreQuando;
+  if (!letto.success || campi.recapito || campi.quando) {
     return { stato: "errore", messaggio: t.controllaCampi, campi, valori };
   }
   const c = letto.data;
@@ -121,7 +129,7 @@ export async function inviaContatto(
   const db = supabaseServer();
   const { data: immobile, error: erroreImmobile } = await db
     .from("property")
-    .select("id, agency_id, title, locality, agency (name, alert_email), agent (id, name, email), fact_sheet (price_amount, price_currency)")
+    .select("id, agency_id, title, locality, address, agency (name, alert_email), agent (id, name, email), fact_sheet (price_amount, price_currency)")
     .eq("slug", c.slug)
     .eq("status", "online")
     .maybeSingle();
@@ -157,6 +165,9 @@ export async function inviaContatto(
       mortgage: c.mutuo,
       timing: c.tempi,
       must_sell: c.vendita == null ? null : c.vendita === "si",
+      visit_at: visita?.toISOString() ?? null,
+      visit_status: visita ? "da_confermare" : null,
+      language: lingua,
       consent_at: new Date().toISOString(),
       consent_text: testoConsenso(immobile.agency.name, lingua),
     })
@@ -180,6 +191,8 @@ export async function inviaContatto(
     a: destinatario,
     agente: agente?.name ?? "",
     immobile: `${titolo} · ${immobile.locality}`,
+    luogo: [immobile.address, immobile.locality].filter(Boolean).join(", "),
+    visita: visita ?? null,
     valuta: scheda?.price_currency ?? "",
     prezzo: scheda ? Number(scheda.price_amount) : null,
     // L'email all'agente resta in italiano: la lingua serve a sapere come richiamare.
@@ -187,7 +200,7 @@ export async function inviaContatto(
     contatto: c,
   });
 
-  return { stato: "inviato" };
+  return { stato: "inviato", visita: visita ? testoVisita(visita, lingua) : undefined };
 }
 
 async function mandaEmail({
@@ -195,6 +208,8 @@ async function mandaEmail({
   a,
   agente,
   immobile,
+  luogo,
+  visita,
   valuta,
   prezzo,
   lingua,
@@ -204,6 +219,9 @@ async function mandaEmail({
   a: string | null | undefined;
   agente: string;
   immobile: string;
+  luogo: string;
+  /** Giorno e ora proposti dal compratore, se ha chiesto una visita. */
+  visita: Date | null;
   valuta: string;
   prezzo: number | null;
   lingua: string | null;
@@ -227,6 +245,7 @@ async function mandaEmail({
     prezzo,
   );
   const righe: [string, string | null][] = [
+    ["Visita proposta", visita && `${testoVisita(visita, "it")} (da confermare)`],
     ["Interesse", `${interesse.etichetta}: ${interesse.perche}`],
     ["Nome", c.nome],
     ["Telefono", c.telefono],
@@ -239,23 +258,27 @@ async function mandaEmail({
     ["Deve prima vendere casa", c.vendita && (c.vendita === "si" ? "Sì" : "No")],
   ];
   const presenti = righe.filter((r): r is [string, string] => !!r[1]);
+  const cosa = visita ? "qualcuno chiede una visita" : "qualcuno ha lasciato i suoi dati";
+  const link = visita ? `${await urlSito()}/pannello/contatti?c=${leadId}` : null;
   const testo = [
     `Ciao ${agente},`,
     "",
-    `qualcuno ha lasciato i suoi dati dalla pagina di ${immobile}.`,
+    `${cosa} dalla pagina di ${immobile}.`,
     "",
     ...presenti.map(([k, v]) => `${k}: ${v}`),
+    ...(link ? ["", `Conferma o cambia l'orario dal pannello: ${link}`] : []),
     "",
     "Ha dato il consenso a essere ricontattato su questo immobile.",
   ].join("\n");
   const html = `<p>Ciao ${esc(agente)},</p>
-<p>qualcuno ha lasciato i suoi dati dalla pagina di <strong>${esc(immobile)}</strong>.</p>
+<p>${cosa} dalla pagina di <strong>${esc(immobile)}</strong>.</p>
 <table cellpadding="4" style="border-collapse:collapse">${presenti
     .map(
       ([k, v]) =>
         `<tr><td style="color:#57534e;vertical-align:top">${esc(k)}</td><td>${esc(v).replace(/\n/g, "<br>")}</td></tr>`,
     )
     .join("")}</table>
+${link ? `<p><a href="${esc(link)}">Conferma o cambia l'orario dal pannello</a></p>` : ""}
 <p style="color:#57534e">Ha dato il consenso a essere ricontattato su questo immobile.</p>`;
 
   const { error } = await new Resend(chiave).emails
@@ -263,10 +286,31 @@ async function mandaEmail({
     from: process.env.EMAIL_MITTENTE || "Visite guidate <onboarding@resend.dev>",
     to: a,
     // Il nome dell'agente nell'oggetto permette di filtrare e inoltrare le email per persona.
-    subject: `Nuovo contatto per ${agente || "l'agenzia"}: ${c.nome}, ${immobile}`,
+    subject: `Nuovo contatto per ${agente || "l'agenzia"}: ${visita ? `visita ${visitaBreve(visita, "it")}, ` : ""}${c.nome}, ${immobile}`,
     text: testo,
     html,
     ...(c.email ? { replyTo: c.email } : {}),
+    ...(visita
+      ? {
+          attachments: [
+            {
+              filename: "visita.ics",
+              contentType: "text/calendar; charset=utf-8; method=PUBLISH",
+              content: Buffer.from(
+                fileCalendario({
+                  id: leadId,
+                  inizio: visita,
+                  stato: "da_confermare",
+                  titolo: `Da confermare: visita ${immobile} con ${c.nome}`,
+                  luogo,
+                  descrizione: [c.nome, c.telefono, c.email, c.messaggio].filter(Boolean).join("\n"),
+                  aggiornata: new Date(),
+                }),
+              ),
+            },
+          ],
+        }
+      : {}),
     })
     .catch((e: unknown) => ({ error: e }));
   if (error) {

@@ -23,6 +23,32 @@ import { testiPagina } from "@/lib/i18n/pagina";
 
 export const maxDuration = 30;
 
+/**
+ * Solo quello che il visitatore ha detto lui in chat: il modulo lo mostra già selezionato e
+ * lui può cambiarlo prima di inviare.
+ */
+const RISPOSTE_SENTITE = {
+  budget: z
+    .number()
+    .positive()
+    .optional()
+    .describe("Budget massimo, solo se il visitatore l'ha detto in chat, in cifre"),
+  mutuo: z
+    .enum(OPZIONI_MUTUO.map((o) => o.valore))
+    .optional()
+    .describe(
+      "Solo se il visitatore l'ha detto: approvato = mutuo già approvato, in_corso = richiesta in corso, si = gli serve ma non l'ha ancora chiesto, no = non gli serve",
+    ),
+  tempi: z
+    .enum(OPZIONI_TEMPI.map((o) => o.valore))
+    .optional()
+    .describe("Solo se il visitatore l'ha detto: subito, 3_mesi = entro 3 mesi, 6_mesi_e_oltre = più avanti"),
+  vendita: z
+    .enum(["si", "no"])
+    .optional()
+    .describe("Solo se il visitatore l'ha detto: deve prima vendere una casa per comprare?"),
+};
+
 const IN_LINGUA: Record<Lingua, string> = { it: "in italiano", es: "in spagnolo", en: "in inglese" };
 
 export async function POST(req: Request) {
@@ -107,30 +133,26 @@ export async function POST(req: Request) {
       }),
       apri_contatto: tool({
         description:
-          "Mostra al visitatore il modulo per lasciare i suoi dati all'agente (richiamata, offerta, visita).",
+          "Mostra al visitatore il modulo per lasciare i suoi dati all'agente (richiamata, offerta). Per una visita usa apri_visita.",
         inputSchema: z.object({
           motivo: z.string().describe("Perché il visitatore vuole il contatto"),
-          // Solo quello che il visitatore ha detto lui in chat: il modulo lo mostra già
-          // selezionato e lui può cambiarlo prima di inviare.
-          budget: z
-            .number()
-            .positive()
+          ...RISPOSTE_SENTITE,
+        }),
+        execute: async () => ({ mostrato: true }),
+      }),
+      apri_visita: tool({
+        description:
+          "Mostra al visitatore il modulo per proporre giorno e ora di una visita alla casa. Non fissa la visita: la conferma l'agente.",
+        inputSchema: z.object({
+          giorno: z
+            .string()
             .optional()
-            .describe("Budget massimo, solo se il visitatore l'ha detto in chat, in cifre"),
-          mutuo: z
-            .enum(OPZIONI_MUTUO.map((o) => o.valore))
+            .describe("Giorno proposto, solo se il visitatore l'ha detto, come AAAA-MM-GG"),
+          ora: z
+            .string()
             .optional()
-            .describe(
-              "Solo se il visitatore l'ha detto: approvato = mutuo già approvato, in_corso = richiesta in corso, si = gli serve ma non l'ha ancora chiesto, no = non gli serve",
-            ),
-          tempi: z
-            .enum(OPZIONI_TEMPI.map((o) => o.valore))
-            .optional()
-            .describe("Solo se il visitatore l'ha detto: subito, 3_mesi = entro 3 mesi, 6_mesi_e_oltre = più avanti"),
-          vendita: z
-            .enum(["si", "no"])
-            .optional()
-            .describe("Solo se il visitatore l'ha detto: deve prima vendere una casa per comprare?"),
+            .describe("Ora proposta, solo se il visitatore l'ha detta, come HH:MM (24 ore)"),
+          ...RISPOSTE_SENTITE,
         }),
         execute: async () => ({ mostrato: true }),
       }),

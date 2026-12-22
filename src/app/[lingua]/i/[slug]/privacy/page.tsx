@@ -12,9 +12,9 @@ export async function generateStaticParams() {
 
 /** Aggiornare quando cambia cosa si raccoglie o quali fornitori si usano (in tutte le lingue). */
 const AGGIORNATA: Record<Lingua, string> = {
-  it: "21 dicembre 2026",
-  es: "21 de diciembre de 2026",
-  en: "21 December 2026",
+  it: "22 dicembre 2026",
+  es: "22 de diciembre de 2026",
+  en: "22 December 2026",
 };
 
 const TITOLO: Record<Lingua, string> = {
@@ -80,6 +80,15 @@ function Italiano({ agenzia }: PropsTesto) {
               su budget, mutuo, tempi e casa da vendere. Servono solo a farti ricontattare dall&apos;agente su questo immobile. Base: il tuo
               consenso, che registriamo con data e testo. Se la guida ha già sentito in chat una di queste risposte, la
               trovi già segnata nel modulo e puoi cambiarla prima di inviare.
+            </li>
+            <li>
+              <strong>Richiesta di visita</strong>: oltre ai dati del modulo, il giorno e l&apos;ora che proponi. Servono
+              all&apos;agente per confermare la visita e segnarla nel suo calendario.
+            </li>
+            <li>
+              <strong>WhatsApp</strong>: se c&apos;è il pulsante e lo usi, si apre WhatsApp con un messaggio che puoi
+              cambiare o non inviare. Se scrivi, l&apos;agente vede il tuo numero e la conversazione segue le regole
+              sulla privacy di WhatsApp.
             </li>
             <li>
               <strong>Livello di interesse</strong>: con le risposte facoltative su budget, mutuo, tempi e casa da vendere
@@ -151,6 +160,15 @@ function Spagnolo({ agenzia }: PropsTesto) {
               enviarlo.
             </li>
             <li>
+              <strong>Solicitud de visita</strong>: además de los datos del formulario, el día y la hora que propones. Le
+              sirven al agente para confirmar la visita y apuntarla en su calendario.
+            </li>
+            <li>
+              <strong>WhatsApp</strong>: si aparece el botón y lo usas, se abre WhatsApp con un mensaje que puedes cambiar
+              o no enviar. Si escribes, el agente ve tu número y la conversación sigue las normas de privacidad de
+              WhatsApp.
+            </li>
+            <li>
               <strong>Nivel de interés</strong>: con las respuestas opcionales sobre presupuesto, hipoteca, plazos y casa
               que vender calculamos automáticamente, con reglas fijas y sin inteligencia artificial, una franja (alto,
               medio o bajo) que la agencia ve junto a tu contacto con el motivo. Sirve solo para decidir a quién llamar
@@ -218,6 +236,15 @@ function Inglese({ agenzia }: PropsTesto) {
               about this property. Legal basis: your consent, which we record with the date and wording. If the guide has
               already heard one of these answers in the chat, you will find it filled in on the form and can change it
               before sending.
+            </li>
+            <li>
+              <strong>Viewing request</strong>: besides the form details, the day and time you suggest. The agent uses them
+              to confirm the viewing and put it in their calendar.
+            </li>
+            <li>
+              <strong>WhatsApp</strong>: if the button is there and you use it, WhatsApp opens with a message you can
+              change or choose not to send. If you write, the agent sees your number and the conversation follows
+              WhatsApp&apos;s privacy rules.
             </li>
             <li>
               <strong>Interest level</strong>: from the optional answers about budget, mortgage, timing and a home to sell

@@ -13,6 +13,7 @@ import {
 } from "@/lib/contatto";
 import { LOCALE } from "@/lib/i18n/lingue";
 import { testiPagina } from "@/lib/i18n/pagina";
+import { giorniPossibili, ORARI_VISITA, visitaPossibile } from "@/lib/visita";
 
 const campo =
   "h-12 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base outline-none focus:border-[var(--accento)] focus:ring-2 focus:ring-[var(--accento)]/20 aria-[invalid=true]:border-red-500";
@@ -25,6 +26,7 @@ export function ModuloContatto({
   agenzia,
   valuta,
   precompilati,
+  visita = false,
   onChiudi,
 }: {
   slug: string;
@@ -35,6 +37,8 @@ export function ModuloContatto({
   valuta: string;
   /** Risposte che la guida ha già sentito in chat. */
   precompilati?: Precompilati;
+  /** Chiede anche giorno e ora: il contatto diventa una richiesta di visita. */
+  visita?: boolean;
   onChiudi: () => void;
 }) {
   const lingua = useLingua();
@@ -48,8 +52,9 @@ export function ModuloContatto({
     return (
       <div className="flex flex-col gap-4" role="status">
         <p className="text-stone-700">
-          {t.grazie(agente)}
+          {esito.visita ? t.grazieVisita(agente, esito.visita) : t.grazie(agente)}
         </p>
+        {esito.visita && <p className="text-stone-700">{t.visitaDaConfermare(agente)}</p>}
         <button
           type="button"
           onClick={onChiudi}
@@ -63,6 +68,13 @@ export function ModuloContatto({
 
   const errori = esito.stato === "errore" ? (esito.campi ?? {}) : {};
   const p = precompilati ?? {};
+  // La guida può aver capito male il giorno: si propone solo se si può scegliere davvero.
+  const giorni = giorniPossibili();
+  const giornoSentito = p.giorno && p.giorno >= giorni.min && p.giorno <= giorni.max ? p.giorno : undefined;
+  const oraSentita =
+    p.ora && ORARI_VISITA.includes(p.ora) && (!giornoSentito || visitaPossibile(giornoSentito, p.ora))
+      ? p.ora
+      : undefined;
   // Dopo un errore valgono i valori inviati; altrimenti quelli sentiti dalla guida.
   const v: Record<string, string | undefined> =
     esito.stato === "errore"
@@ -72,13 +84,15 @@ export function ModuloContatto({
           mutuo: p.mutuo,
           tempi: p.tempi,
           vendita: p.vendita,
+          giorno: giornoSentito,
+          ora: oraSentita,
         };
-  const daGuida = esito.stato !== "errore" && Object.values(p).some((x) => x != null);
+  const daGuida = esito.stato !== "errore" && [p.budget, p.mutuo, p.tempi, p.vendita].some((x) => x != null);
 
   return (
     <form action={invia} className="flex flex-col gap-3.5" noValidate>
       <p className="text-sm text-stone-600">
-        {t.introModulo(agente)}
+        {visita ? t.introVisita(agente) : t.introModulo(agente)}
       </p>
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="lingua" value={lingua} />
@@ -92,6 +106,49 @@ export function ModuloContatto({
         aria-hidden="true"
         className="hidden"
       />
+
+      {visita && (
+        <div className="flex flex-col gap-1.5">
+          <input type="hidden" name="visita" value="si" />
+          <div className="grid grid-cols-2 gap-2.5">
+            <label className={etichetta}>
+              {t.giorno}
+              <input
+                name="giorno"
+                type="date"
+                required
+                min={giorni.min}
+                max={giorni.max}
+                defaultValue={v.giorno}
+                aria-invalid={!!errori.quando}
+                className={`${campo} min-w-0 font-normal`}
+              />
+            </label>
+            <label className={etichetta}>
+              {t.ora}
+              <select
+                // React svuota il modulo dopo l'invio e un select non riprende defaultValue da solo.
+                key={v.ora ?? ""}
+                name="ora"
+                required
+                defaultValue={v.ora ?? ""}
+                aria-invalid={!!errori.quando}
+                className={`${campo} font-normal`}
+              >
+                <option value="" disabled>
+                  {t.scegliOra}
+                </option>
+                {ORARI_VISITA.map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {errori.quando && <Errore>{errori.quando}</Errore>}
+        </div>
+      )}
 
       <label className={etichetta}>
         {t.nome}
@@ -230,7 +287,7 @@ export function ModuloContatto({
         disabled={inInvio}
         className="flex h-12 items-center justify-center rounded-full bg-[var(--accento)] font-semibold text-white disabled:opacity-60"
       >
-        {inInvio ? t.invio : t.inviaA(agente)}
+        {inInvio ? t.invio : visita ? t.chiediVisitaA(agente) : t.inviaA(agente)}
       </button>
       <p className="text-center text-xs text-stone-600">
         {t.conservazione(CONSERVAZIONE_MESI)}
