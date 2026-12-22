@@ -65,6 +65,14 @@ const ISTRUZIONI = `Leggi l'ultimo messaggio di chi guarda l'annuncio di una cas
 
 Esempi: "Posso venire domani alle 10?" → visita true, senza resto. "I mobili restano? E posso visitarla domani?" → visita true, resto "I mobili restano?". "Posso visitarla domenica con il cane?" → visita true, resto "Posso venire con il cane?". "C'è il garage?" → visita false.`;
 
+/** Falso se il modello ha ripreso una domanda dei messaggi precedenti invece che dell'ultimo. */
+function vieneDa(resto: string, ultimo: string): boolean {
+  const parole = (t: string) => t.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? [];
+  const dette = new Set(parole(ultimo));
+  const riprese = parole(resto);
+  return riprese.length > 0 && riprese.filter((p) => dette.has(p)).length >= riprese.length / 2;
+}
+
 export type RichiestaVisita = {
   /** Quello che va già scritto nel modulo. */
   dati: Precompilati;
@@ -119,7 +127,7 @@ export async function riconosciVisita(
     const { giorno, numero, mese, ora, budget, mutuo, tempi, vendita, resto } = output;
     return {
       dati: { giorno: dataDetta({ nome: giorno, numero, mese }, ultimo), ora, budget, mutuo, tempi, vendita },
-      resto: resto?.trim() || undefined,
+      resto: resto && vieneDa(resto, ultimo) ? resto : undefined,
     };
   } catch (e) {
     console.error("[visita in chat]", e instanceof Error ? e.message : e);
