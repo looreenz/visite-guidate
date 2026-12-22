@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"agent": {
                   Row: {
-                    "agency_id": string,"auth_user_id": string | null,"created_at": string,"email": string | null,"id": string,"name": string,"phone": string | null,"role": string,"slug": string | null,"updated_at": string
+                    "agency_id": string,"auth_user_id": string | null,"created_at": string,"email": string | null,"id": string,"name": string,"phone": string | null,"role": string,"slug": string | null,"updated_at": string,"whatsapp": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "agency_id": string,"auth_user_id"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name": string,"phone"?: string | null,"role"?: string,"slug"?: string | null,"updated_at"?: string
+                    "agency_id": string,"auth_user_id"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name": string,"phone"?: string | null,"role"?: string,"slug"?: string | null,"updated_at"?: string,"whatsapp"?: string | null
                   }
                   Update: {
-                    "agency_id"?: string,"auth_user_id"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string,"phone"?: string | null,"role"?: string,"slug"?: string | null,"updated_at"?: string
+                    "agency_id"?: string,"auth_user_id"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string,"phone"?: string | null,"role"?: string,"slug"?: string | null,"updated_at"?: string,"whatsapp"?: string | null
                   }
                   Relationships: [
                     {
@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"lead": {
                   Row: {
-                    "agency_id": string,"agent_id": string | null,"budget": string | null,"budget_max": number | null,"consent_at": string,"consent_text": string,"created_at": string,"email": string | null,"email_sent_at": string | null,"id": string,"language": string,"message": string | null,"mortgage": string | null,"must_sell": boolean | null,"name": string,"phone": string | null,"property_id": string,"score": number | null,"status": string,"summary": string | null,"timing": string | null,"updated_at": string
+                    "agency_id": string,"agent_id": string | null,"budget": string | null,"budget_max": number | null,"consent_at": string,"consent_text": string,"created_at": string,"email": string | null,"email_sent_at": string | null,"id": string,"language": string,"message": string | null,"mortgage": string | null,"must_sell": boolean | null,"name": string,"phone": string | null,"property_id": string,"score": number | null,"status": string,"summary": string | null,"timing": string | null,"updated_at": string,"visit_at": string | null,"visit_status": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "agency_id": string,"agent_id"?: string | null,"budget"?: string | null,"budget_max"?: number | null,"consent_at": string,"consent_text": string,"created_at"?: string,"email"?: string | null,"email_sent_at"?: string | null,"id"?: string,"language"?: string,"message"?: string | null,"mortgage"?: string | null,"must_sell"?: boolean | null,"name": string,"phone"?: string | null,"property_id": string,"score"?: number | null,"status"?: string,"summary"?: string | null,"timing"?: string | null,"updated_at"?: string
+                    "agency_id": string,"agent_id"?: string | null,"budget"?: string | null,"budget_max"?: number | null,"consent_at": string,"consent_text": string,"created_at"?: string,"email"?: string | null,"email_sent_at"?: string | null,"id"?: string,"language"?: string,"message"?: string | null,"mortgage"?: string | null,"must_sell"?: boolean | null,"name": string,"phone"?: string | null,"property_id": string,"score"?: number | null,"status"?: string,"summary"?: string | null,"timing"?: string | null,"updated_at"?: string,"visit_at"?: string | null,"visit_status"?: string | null
                   }
                   Update: {
-                    "agency_id"?: string,"agent_id"?: string | null,"budget"?: string | null,"budget_max"?: number | null,"consent_at"?: string,"consent_text"?: string,"created_at"?: string,"email"?: string | null,"email_sent_at"?: string | null,"id"?: string,"language"?: string,"message"?: string | null,"mortgage"?: string | null,"must_sell"?: boolean | null,"name"?: string,"phone"?: string | null,"property_id"?: string,"score"?: number | null,"status"?: string,"summary"?: string | null,"timing"?: string | null,"updated_at"?: string
+                    "agency_id"?: string,"agent_id"?: string | null,"budget"?: string | null,"budget_max"?: number | null,"consent_at"?: string,"consent_text"?: string,"created_at"?: string,"email"?: string | null,"email_sent_at"?: string | null,"id"?: string,"language"?: string,"message"?: string | null,"mortgage"?: string | null,"must_sell"?: boolean | null,"name"?: string,"phone"?: string | null,"property_id"?: string,"score"?: number | null,"status"?: string,"summary"?: string | null,"timing"?: string | null,"updated_at"?: string,"visit_at"?: string | null,"visit_status"?: string | null
                   }
                   Relationships: [
                     {

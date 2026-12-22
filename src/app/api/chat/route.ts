@@ -1,6 +1,7 @@
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
+  hasToolCall,
   isStepCount,
   streamText,
   tool,
@@ -14,6 +15,7 @@ import {
   MODELLO_GUIDA,
   OPZIONI_GATEWAY_UE,
   promptDiSistema,
+  prossimiGiorni,
 } from "@/lib/guida";
 import { OPZIONI_MUTUO, OPZIONI_TEMPI } from "@/lib/contatto";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -22,6 +24,32 @@ import { linguaO, type Lingua } from "@/lib/i18n/lingue";
 import { testiPagina } from "@/lib/i18n/pagina";
 
 export const maxDuration = 30;
+
+/**
+ * Solo quello che il visitatore ha detto lui in chat: il modulo lo mostra già selezionato e
+ * lui può cambiarlo prima di inviare.
+ */
+const RISPOSTE_SENTITE = {
+  budget: z
+    .number()
+    .positive()
+    .optional()
+    .describe("Budget massimo, solo se il visitatore l'ha detto in chat, in cifre"),
+  mutuo: z
+    .enum(OPZIONI_MUTUO.map((o) => o.valore))
+    .optional()
+    .describe(
+      "Solo se il visitatore l'ha detto: approvato = mutuo già approvato, in_corso = richiesta in corso, si = gli serve ma non l'ha ancora chiesto, no = non gli serve",
+    ),
+  tempi: z
+    .enum(OPZIONI_TEMPI.map((o) => o.valore))
+    .optional()
+    .describe("Solo se il visitatore l'ha detto: subito, 3_mesi = entro 3 mesi, 6_mesi_e_oltre = più avanti"),
+  vendita: z
+    .enum(["si", "no"])
+    .optional()
+    .describe("Solo se il visitatore l'ha detto: deve prima vendere una casa per comprare?"),
+};
 
 const IN_LINGUA: Record<Lingua, string> = { it: "in italiano", es: "in spagnolo", en: "in inglese" };
 
@@ -73,6 +101,8 @@ export async function POST(req: Request) {
   // La guida nomina l'agente che ha condiviso il link (?da=), se è dell'agenzia.
   const immobile = conAgente(trovato, typeof da === "string" ? da : null);
 
+  const giorni = prossimiGiorni();
+
   const result = streamText({
     model: MODELLO_GUIDA,
     system: promptDiSistema(
@@ -82,7 +112,9 @@ export async function POST(req: Request) {
     messages: await convertToModelMessages(messages),
     maxOutputTokens: 400,
     providerOptions: OPZIONI_GATEWAY_UE,
-    stopWhen: isStepCount(3),
+    // Dopo apri_visita la guida tace: la frase accanto al bottone è fissa (GuidaChat), così non
+    // può dire che la visita è fissata quando il compratore non ha ancora inviato niente.
+    stopWhen: [isStepCount(3), hasToolCall("apri_visita")],
     tools: {
       segnala_domanda: tool({
         description:
@@ -107,32 +139,28 @@ export async function POST(req: Request) {
       }),
       apri_contatto: tool({
         description:
-          "Mostra al visitatore il modulo per lasciare i suoi dati all'agente (richiamata, offerta, visita).",
+          "Mostra al visitatore il modulo per lasciare i suoi dati all'agente (richiamata, offerta). Per una visita usa apri_visita.",
         inputSchema: z.object({
           motivo: z.string().describe("Perché il visitatore vuole il contatto"),
-          // Solo quello che il visitatore ha detto lui in chat: il modulo lo mostra già
-          // selezionato e lui può cambiarlo prima di inviare.
-          budget: z
-            .number()
-            .positive()
-            .optional()
-            .describe("Budget massimo, solo se il visitatore l'ha detto in chat, in cifre"),
-          mutuo: z
-            .enum(OPZIONI_MUTUO.map((o) => o.valore))
-            .optional()
-            .describe(
-              "Solo se il visitatore l'ha detto: approvato = mutuo già approvato, in_corso = richiesta in corso, si = gli serve ma non l'ha ancora chiesto, no = non gli serve",
-            ),
-          tempi: z
-            .enum(OPZIONI_TEMPI.map((o) => o.valore))
-            .optional()
-            .describe("Solo se il visitatore l'ha detto: subito, 3_mesi = entro 3 mesi, 6_mesi_e_oltre = più avanti"),
-          vendita: z
-            .enum(["si", "no"])
-            .optional()
-            .describe("Solo se il visitatore l'ha detto: deve prima vendere una casa per comprare?"),
+          ...RISPOSTE_SENTITE,
         }),
         execute: async () => ({ mostrato: true }),
+      }),
+      apri_visita: tool({
+        description:
+          "Mostra al visitatore il modulo per proporre giorno e ora di una visita alla casa. Non fissa la visita: la conferma l'agente.",
+        inputSchema: z.object({
+          giorno: z
+            .enum([...giorni.keys()])
+            .optional()
+            .describe("Giorno proposto, solo se il visitatore l'ha detto. Se è più avanti di questi, non passarlo"),
+          ora: z
+            .string()
+            .optional()
+            .describe("Ora proposta, solo se il visitatore l'ha detta, come HH:MM (24 ore)"),
+          ...RISPOSTE_SENTITE,
+        }),
+        execute: async ({ giorno }) => ({ mostrato: true, giorno: giorno && giorni.get(giorno) }),
       }),
     },
   });

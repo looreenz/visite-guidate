@@ -38,6 +38,9 @@ export type Precompilati = {
   mutuo?: ValoreMutuo;
   tempi?: ValoreTempi;
   vendita?: "si" | "no";
+  /** Quando vorrebbe la visita: AAAA-MM-GG e HH:MM. */
+  giorno?: string;
+  ora?: string;
 };
 
 /** Legge un budget scritto a mano ("450'000", "450.000", "450 000") come numero intero. */
@@ -59,11 +62,12 @@ export function testoConsenso(agenzia: string, lingua: Lingua = LINGUA_BASE): st
 
 export type EsitoContatto =
   | { stato: "inizio" }
-  | { stato: "inviato" }
+  /** `visita` è il giorno e l'ora proposti, già scritti nella lingua del visitatore. */
+  | { stato: "inviato"; visita?: string }
   | {
       stato: "errore";
       messaggio: string;
-      campi?: Partial<Record<"nome" | "recapito" | "email" | "consenso", string>>;
+      campi?: Partial<Record<"nome" | "recapito" | "email" | "consenso" | "quando", string>>;
       /** Valori inviati, per rimetterli nel modulo (React lo svuota dopo l'invio). */
       valori?: Record<string, string>;
     };

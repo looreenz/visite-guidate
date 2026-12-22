@@ -19,7 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const COLORI = ["bg-amber-300", "bg-teal-200", "bg-sky-200", "bg-rose-200", "bg-lime-200", "bg-violet-200"];
 const colore = (nome: string) => COLORI[[...nome].reduce((t, c) => t + c.charCodeAt(0), 0) % COLORI.length];
 
-type Valori = { name?: string; email?: string | null; phone?: string | null; slug?: string | null; role?: string };
+type Valori = { name?: string; email?: string | null; phone?: string | null; whatsapp?: string | null; slug?: string | null; role?: string };
 
 /** I campi di un agente. Senza `titolare` si vedono ma non si cambiano. */
 function Campi({ a, titolare, esempio, t }: { a: Valori; titolare: boolean; esempio: (slug: string) => string; t: TestiPannello["agenti"] }) {
@@ -48,6 +48,11 @@ function Campi({ a, titolare, esempio, t }: { a: Valori; titolare: boolean; esem
       <label className={stileEtichetta}>
         {t.telefono}
         <input name="telefono" type="tel" maxLength={40} defaultValue={a.phone ?? ""} placeholder="+41 …" disabled={!titolare} className={stileCampo} />
+      </label>
+      <label className={stileEtichetta}>
+        {t.whatsapp}
+        <input name="whatsapp" type="tel" maxLength={40} defaultValue={a.whatsapp ?? ""} placeholder="+41 …" disabled={!titolare} className={stileCampo} />
+        <span className="font-normal text-stone-600">{t.whatsappSpiega}</span>
       </label>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-semibold text-stone-800">{t.ruolo}</legend>
@@ -97,7 +102,7 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
   const t = tutti.agenti;
 
   const [agenti, immobili, contatti, base] = await Promise.all([
-    supabase.from("agent").select("id, name, email, phone, slug, role, auth_user_id").order("created_at"),
+    supabase.from("agent").select("id, name, email, phone, whatsapp, slug, role, auth_user_id").order("created_at"),
     supabase.from("property").select("agent_id, slug, status").order("updated_at", { ascending: false }),
     supabase.from("lead").select("agent_id, property (agent_id)").limit(5000),
     urlSito(),

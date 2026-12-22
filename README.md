@@ -74,7 +74,7 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 - Inferenza in **UE**: ogni richiesta ha `inferenceRegion: { scope: 'zone', geoRegion: 'eu' }`. Se il Gateway non può servirla in UE la richiesta fallisce, non va altrove. In più `zeroDataRetention` e `disallowPromptTraining`.
 - **Nessuna temperature**: Haiku 5.5 accetta solo quella predefinita; la precisione è nel prompt.
 - Risponde solo da campi fissi, note e testi delle stanze approvati. Se un dato manca dice "Non ho questa informazione, la chiedo a [agente]" e chiama `segnala_domanda`.
-- Strumenti: `segnala_domanda` (per ora scrive solo nel log del server) e `apri_contatto` (mostra il bottone per lasciare i dati).
+- Strumenti: `segnala_domanda` (salva la domanda per l'agenzia), `apri_contatto` (mostra il bottone per lasciare i dati) e `apri_visita` (mostra il bottone per proporre giorno e ora di una visita; non la fissa).
 - Massimo 4 frasi per risposta, 400 token in uscita, 30 messaggi per conversazione.
 
 ## Limiti anti-abuso

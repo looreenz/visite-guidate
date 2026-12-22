@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Precompilati } from "@/lib/contatto";
 import type { Foto } from "@/lib/immobile";
+import { BottoneWhatsapp } from "./BottoneWhatsapp";
 import { ModuloContatto } from "./ModuloContatto";
 import { SchedaDesktop } from "./SchedaDesktop";
 import { LogoAgenzia } from "@/components/LogoAgenzia";
@@ -28,6 +29,8 @@ export type PropsGuida = {
   agente: string;
   /** Slug dell'agente scelto con ?da= nel link: va alla guida e al modulo di contatto. */
   da?: string;
+  /** Numero WhatsApp pubblico dell'agente, se c'è. */
+  whatsapp?: string;
   guida: string;
   saluto: { presentati: string; invito: string };
   /** Presentazione della casa approvata dall'agenzia, mostrata dopo il saluto. */
@@ -63,7 +66,8 @@ export function GuidaChat(props: PropsGuida) {
   const t = testiPagina(lingua);
   const [input, setInput] = useState("");
   const [schedaAperta, setSchedaAperta] = useState(false);
-  const [contattoAperto, setContattoAperto] = useState(false);
+  // Il modulo aperto: solo i dati, o la richiesta di visita con giorno e ora.
+  const [modulo, setModulo] = useState<"contatto" | "visita" | null>(null);
   const [galleriaAperta, setGalleriaAperta] = useState(false);
   const [fotoVisibile, setFotoVisibile] = useState(0);
   const [presentazioneAperta, setPresentazioneAperta] = useState(false);
@@ -84,14 +88,15 @@ export function GuidaChat(props: PropsGuida) {
     }),
   });
 
-  // Le risposte che la guida ha sentito in chat (budget, mutuo, ...): l'ultima volta che
-  // ha aperto il contatto. Il modulo le mostra già selezionate, modificabili.
+  // Le risposte che la guida ha sentito in chat (budget, mutuo, giorno della visita...): vale
+  // l'ultima detta. Il modulo le mostra già selezionate, modificabili.
   const precompilati = messages
     .flatMap((m) => m.parts)
     .reduce<Precompilati | undefined>(
       (ultimo, p) =>
-        p.type === "tool-apri_contatto" && p.state === "output-available"
-          ? (p.input as Precompilati)
+        (p.type === "tool-apri_contatto" || p.type === "tool-apri_visita") && p.state === "output-available"
+          ? // Il giorno come data sta nella risposta dello strumento, non in quello che passa il modello.
+            { ...ultimo, ...(p.input as Precompilati), ...(p.output as Precompilati) }
           : ultimo,
       undefined,
     );
@@ -146,7 +151,8 @@ export function GuidaChat(props: PropsGuida) {
         {...props}
         galleria={galleria}
         onApriGalleria={apriGalleria}
-        onApriContatto={() => setContattoAperto(true)}
+        onApriContatto={() => setModulo("contatto")}
+        onApriVisita={() => setModulo("visita")}
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-l lg:border-stone-200 xl:w-[480px]">
@@ -363,6 +369,9 @@ export function GuidaChat(props: PropsGuida) {
                   p.type === "tool-segnala_domanda") &&
                 p.state === "output-available",
             );
+            const mostraVisita = m.parts.some(
+              (p) => p.type === "tool-apri_visita" && p.state === "output-available",
+            );
             return (
               <Fragment key={m.id}>
                 {m.parts.map((part, i) => {
@@ -380,10 +389,27 @@ export function GuidaChat(props: PropsGuida) {
                     </div>
                   );
                 })}
-                {mostraContatto && (
+                {mostraVisita && (
+                  <>
+                  <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5">
+                    {t.proponiVisita(props.agente)}
+                  </div>
+                  <div className="flex flex-wrap gap-2 self-start">
+                    <button
+                      type="button"
+                      onClick={() => setModulo("visita")}
+                      className="flex h-11 shrink-0 items-center rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white"
+                    >
+                      {t.chiediVisita}
+                    </button>
+                    <BottoneWhatsapp {...props} />
+                  </div>
+                  </>
+                )}
+                {mostraContatto && !mostraVisita && (
                   <button
                     type="button"
-                    onClick={() => setContattoAperto(true)}
+                    onClick={() => setModulo("contatto")}
                     className="flex h-11 shrink-0 items-center self-start rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white"
                   >
                     {t.lasciaDatiA(props.agente)}
@@ -411,7 +437,7 @@ export function GuidaChat(props: PropsGuida) {
                 t.erroreChat(props.agente)}
               <button
                 type="button"
-                onClick={() => setContattoAperto(true)}
+                onClick={() => setModulo("contatto")}
                 className="flex h-11 shrink-0 items-center rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white"
               >
                 {t.lasciaDatiA(props.agente)}
@@ -467,13 +493,25 @@ export function GuidaChat(props: PropsGuida) {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         </button>
       </form>
-      <button
-        type="button"
-        onClick={() => setContattoAperto(true)}
-        className="mb-3 flex h-11 shrink-0 items-center justify-center text-[13px] font-semibold text-[var(--accento)] underline-offset-2 hover:underline"
-      >
-        {t.preferisciParlare(props.agente)}
-      </button>
+      {/* Su computer visita e WhatsApp stanno anche nella scheda a sinistra. */}
+      <div className="mb-3 flex shrink-0 items-center justify-center gap-0.5 px-1 pt-1">
+        <button
+          type="button"
+          onClick={() => setModulo("visita")}
+          className="flex h-11 shrink-0 items-center rounded-full px-2.5 text-[13px] font-semibold text-[var(--accento)] hover:bg-stone-100"
+        >
+          {t.chiediVisita}
+        </button>
+        <BottoneWhatsapp {...props} compatto />
+        <button
+          type="button"
+          onClick={() => setModulo("contatto")}
+          aria-label={t.lasciaDatiA(props.agente)}
+          className="h-11 shrink-0 rounded-full px-2.5 text-[13px] font-semibold text-[var(--accento)] hover:bg-stone-100"
+        >
+          {t.lasciaDati}
+        </button>
+      </div>
       </div>
 
       {schedaAperta && (
@@ -510,8 +548,8 @@ export function GuidaChat(props: PropsGuida) {
         </Foglio>
       )}
 
-      {contattoAperto && (
-        <Foglio titolo={t.contatta(props.agente)} onChiudi={() => setContattoAperto(false)}>
+      {modulo && (
+        <Foglio titolo={modulo === "visita" ? t.chiediVisita : t.contatta(props.agente)} onChiudi={() => setModulo(null)}>
           <ModuloContatto
             slug={slug}
             da={props.da}
@@ -519,7 +557,8 @@ export function GuidaChat(props: PropsGuida) {
             agenzia={props.agenzia}
             valuta={props.valuta}
             precompilati={precompilati}
-            onChiudi={() => setContattoAperto(false)}
+            visita={modulo === "visita"}
+            onChiudi={() => setModulo(null)}
           />
         </Foglio>
       )}

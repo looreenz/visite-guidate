@@ -6,6 +6,7 @@ import { agenteCorrente } from "@/lib/pannello/accesso";
 import { campo, errore, fatto, type Esito } from "@/lib/pannello/esito";
 import type { TestiPannello } from "@/lib/i18n/pannello";
 import { pannelloIn } from "@/lib/pannello/lingua";
+import { numeroInternazionale } from "@/lib/whatsapp";
 import { FORMATO_SLUG, slugDa } from "@/lib/pannello/testi";
 
 const GIA_USATO = "23505";
@@ -15,16 +16,19 @@ function leggiAgente(fd: FormData, t: TestiPannello["azioni"]) {
   const nome = campo(fd, "nome");
   const email = campo(fd, "email").toLowerCase();
   const telefono = campo(fd, "telefono");
+  const scritto = campo(fd, "whatsapp");
+  const whatsapp = scritto ? numeroInternazionale(scritto) : null;
   const slug = campo(fd, "slug") || slugDa(nome);
   const ruolo = campo(fd, "ruolo") === "owner" ? "owner" : "agent";
   if (!nome || nome.length > 80) return { errore: t.nomeAgente } as const;
   if (email && !z.email().safeParse(email).success) return { errore: t.controllaEmail } as const;
   if (telefono.length > 40) return { errore: t.telefonoLungo } as const;
+  if (scritto && !whatsapp) return { errore: t.controllaWhatsapp } as const;
   if (!FORMATO_SLUG.test(slug) || slug.length > 40) {
     return { errore: t.nomeLink } as const;
   }
   return {
-    valori: { name: nome, email: email || null, phone: telefono || null, slug, role: ruolo },
+    valori: { name: nome, email: email || null, phone: telefono || null, whatsapp, slug, role: ruolo },
   } as const;
 }
 

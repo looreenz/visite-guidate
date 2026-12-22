@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CAMPI_DOMANDA, SchedaDomanda } from "@/components/pannello/Domande";
 import { Pallino, TESTO_FASCIA } from "@/components/pannello/Interesse";
+import { EtichettaVisita } from "@/components/pannello/Visita";
 import { Stato } from "@/components/pannello/Stato";
 import { stileBottone } from "@/components/pannello/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
@@ -11,6 +12,7 @@ import { indirizziFoto, PASSI_TOTALI, passiImmobile } from "@/lib/pannello/immob
 import type { TestiPannello } from "@/lib/i18n/pannello";
 import { pannelloIn } from "@/lib/pannello/lingua";
 import { testo } from "@/lib/pannello/testi";
+import { testoVisita, unOraFa, type StatoVisita } from "@/lib/visita";
 
 export async function generateMetadata() {
   const { t } = await pannelloIn();
@@ -48,7 +50,7 @@ const iconaTelefono = (
 async function Contenuto() {
   const [{ supabase, agente }, { lingua, t, locale }] = await Promise.all([agenteCorrente(), pannelloIn()]);
 
-  const [immobili, contatti, domande] = await Promise.all([
+  const [immobili, contatti, domande, visite] = await Promise.all([
     supabase
       .from("property")
       .select(
@@ -71,10 +73,20 @@ async function Contenuto() {
       .order("times_asked", { ascending: false })
       .order("last_asked_at", { ascending: false })
       .limit(50),
+    // Le prossime visite, comprese quelle iniziate da poco.
+    supabase
+      .from("lead")
+      .select("id, property_id, name, visit_at, visit_status")
+      .in("visit_status", ["da_confermare", "confermata"])
+      .gte("visit_at", unOraFa().toISOString())
+      .order("visit_at")
+      .limit(20),
   ]);
   if (immobili.error) throw immobili.error;
   if (contatti.error) throw contatti.error;
   if (domande.error) throw domande.error;
+  if (visite.error) throw visite.error;
+  const daConfermare = visite.data.filter((v) => v.visit_status === "da_confermare").length;
 
   const nomi = new Map(immobili.data.map((p) => [p.id, testo(p.title, lingua)]));
   const prezzi = new Map(immobili.data.map((p) => [p.id, prezzoDa(p.fact_sheet)]));
@@ -93,6 +105,7 @@ async function Contenuto() {
   );
 
   const frase = [
+    daConfermare ? t.oggi.visiteFrase(daConfermare) : null,
     daRichiamare.length ? t.oggi.daRichiamareFrase(daRichiamare.length) : null,
     domande.data.length ? t.oggi.domandeFrase(domande.data.length) : null,
   ].filter((x): x is string => !!x);
@@ -133,6 +146,31 @@ async function Contenuto() {
           )}
         </Riquadro>
       </section>
+
+      {visite.data.length > 0 && (
+        <section aria-labelledby="titolo-visite" className={sezione}>
+          <div className={testaSezione}>
+            <h2 id="titolo-visite" className="text-lg font-bold text-stone-900">{t.oggi.visite}</h2>
+          </div>
+          <ul className="divide-y divide-stone-100">
+            {visite.data.map((v) => (
+              <li key={v.id}>
+                <Link href={`/pannello/contatti?c=${v.id}`} className="flex items-center gap-3.5 px-5 py-3.5 hover:bg-stone-50">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="font-semibold text-stone-900 first-letter:uppercase">
+                      {testoVisita(new Date(v.visit_at!), lingua)}
+                    </span>
+                    <span className="truncate text-sm text-stone-600">
+                      {v.name} · {nomi.get(v.property_id) ?? t.comune.immobile}
+                    </span>
+                  </span>
+                  <EtichettaVisita stato={v.visit_status as StatoVisita} t={t} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         <section aria-labelledby="titolo-richiamare" className={`${sezione} xl:flex-[3]`}>
