@@ -155,6 +155,26 @@ isOneToOne: false
       referencedColumns: ["id","agency_id"]
     }
                   ]
+                },"property_stat": {
+                  Row: {
+                    "agency_id": string,"day": string,"kind": string,"property_id": string,"total": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agency_id": string,"day": string,"kind": string,"property_id": string,"total"?: number
+                  }
+                  Update: {
+                    "agency_id"?: string,"day"?: string,"kind"?: string,"property_id"?: string,"total"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "property_stat_property_id_agency_id_fkey"
+      columns: ["property_id","agency_id"]
+isOneToOne: false
+      referencedRelation: "property"
+      referencedColumns: ["id","agency_id"]
+    }
+                  ]
                 },"question": {
                   Row: {
                     "agency_id": string,"answer": string | null,"answered_at": string | null,"answered_by": string | null,"created_at": string,"id": string,"last_asked_at": string,"property_id": string,"status": string,"text": string,"text_key": string,"times_asked": number,"updated_at": string
@@ -204,6 +224,12 @@ isOneToOne: false
             "collega_agente":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"conta_statistica":
+{ Args: { "p_kind": string,"p_property_id": string }; Returns: undefined
+                           },
+"lingua_immobile":
+{ Args: { "immobile": string }; Returns: string
+                           },
 "mia_agenzia":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -212,6 +238,11 @@ isOneToOne: false
                            },
 "sono_titolare":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"statistiche_immobile":
+{ Args: { "p_from": string,"p_property_id": string }; Returns: {
+              "first_day": string,"kind": string,"total": number
+            }[]
                            },
 "testo_valido":
 { Args: { "t": Json }; Returns: boolean

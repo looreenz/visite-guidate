@@ -61,6 +61,8 @@ const LIMITI = {
   // Modulo di contatto: invii per visitatore e per immobile.
   contattoIp: limite("contatto:ip", 5, "1 h"),
   contattoImmobile: limite("contatto:imm", 40, "1 d"),
+  // Aperture della guida: largo, perché in una visita di gruppo tutti usano lo stesso Wi-Fi.
+  aperturaIp: limite("apertura:ip", 60, "1 h"),
   // Login del pannello: richieste di link per visitatore e per indirizzo email.
   accessoIp: limite("accesso:ip", 10, "15 m"),
   accessoEmail: limite("accesso:email", 3, "15 m"),
@@ -114,6 +116,25 @@ export function impronta(intestazioni: Headers): string {
     intestazioni.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     "sconosciuto";
   return createHash("sha256").update(`visite-guidate:${ip}`).digest("hex").slice(0, 32);
+}
+
+/**
+ * Vero la prima volta che un visitatore apre un immobile nelle ultime 24 ore, per contare le
+ * persone e non i ricaricamenti. Browser e IP diventano un'impronta legata a quell'immobile, che
+ * si cancella da sola dopo un giorno. Senza Redis vale sempre vero.
+ */
+export async function primaVoltaOggi(intestazioni: Headers, immobileId: string): Promise<boolean> {
+  if (!redis) return true;
+  const chi = createHash("sha256")
+    .update(`${impronta(intestazioni)}:${intestazioni.get("user-agent") ?? ""}:${immobileId}`)
+    .digest("hex")
+    .slice(0, 32);
+  try {
+    return (await redis.set(`vg:apertura:${chi}`, 1, { nx: true, ex: 86_400 })) === "OK";
+  } catch (e) {
+    console.error("[limiti] apertura: Redis non disponibile", e);
+    return true;
+  }
 }
 
 /** Impronta di un'email, per lo stesso motivo. */
