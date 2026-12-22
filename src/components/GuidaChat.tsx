@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { Precompilati } from "@/lib/contatto";
 import type { Foto } from "@/lib/immobile";
+import type { MessaggioChat } from "@/lib/visitaInChat";
 import { BottoneWhatsapp } from "./BottoneWhatsapp";
 import { ModuloContatto } from "./ModuloContatto";
 import { SchedaDesktop } from "./SchedaDesktop";
@@ -81,7 +82,7 @@ export function GuidaChat(props: PropsGuida) {
   }
   const fondo = useRef<HTMLDivElement>(null);
 
-  const { messages, sendMessage, status, error } = useChat({
+  const { messages, sendMessage, status, error } = useChat<MessaggioChat>({
     transport: new DefaultChatTransport({
       api: "/api/chat",
       body: { slug, da: props.da, stanza: props.stanza?.id, lingua },
@@ -94,10 +95,11 @@ export function GuidaChat(props: PropsGuida) {
     .flatMap((m) => m.parts)
     .reduce<Precompilati | undefined>(
       (ultimo, p) =>
-        (p.type === "tool-apri_contatto" || p.type === "tool-apri_visita") && p.state === "output-available"
-          ? // Il giorno come data sta nella risposta dello strumento, non in quello che passa il modello.
-            { ...ultimo, ...(p.input as Precompilati), ...(p.output as Precompilati) }
-          : ultimo,
+        p.type === "data-visita"
+          ? { ...ultimo, ...p.data }
+          : p.type === "tool-apri_contatto" && p.state === "output-available"
+            ? { ...ultimo, ...(p.input as Precompilati) }
+            : ultimo,
       undefined,
     );
 
@@ -369,9 +371,7 @@ export function GuidaChat(props: PropsGuida) {
                   p.type === "tool-segnala_domanda") &&
                 p.state === "output-available",
             );
-            const mostraVisita = m.parts.some(
-              (p) => p.type === "tool-apri_visita" && p.state === "output-available",
-            );
+            const mostraVisita = m.parts.some((p) => p.type === "data-visita");
             return (
               <Fragment key={m.id}>
                 {m.parts.map((part, i) => {

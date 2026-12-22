@@ -1,12 +1,11 @@
 import {
   convertToModelMessages,
+  createUIMessageStream,
   createUIMessageStreamResponse,
-  hasToolCall,
   isStepCount,
   streamText,
   tool,
   toUIMessageStream,
-  type UIMessage,
 } from "ai";
 import { z } from "zod";
 import { conAgente, getImmobile } from "@/lib/immobile";
@@ -15,41 +14,14 @@ import {
   MODELLO_GUIDA,
   OPZIONI_GATEWAY_UE,
   promptDiSistema,
-  prossimiGiorni,
 } from "@/lib/guida";
-import { OPZIONI_MUTUO, OPZIONI_TEMPI } from "@/lib/contatto";
+import { RISPOSTE_SENTITE, riconosciVisita, type MessaggioChat } from "@/lib/visitaInChat";
 import { supabaseServer } from "@/lib/supabase/server";
 import { impronta, traQuanto, verifica, type NomeLimite } from "@/lib/limiti";
 import { linguaO, type Lingua } from "@/lib/i18n/lingue";
 import { testiPagina } from "@/lib/i18n/pagina";
 
 export const maxDuration = 30;
-
-/**
- * Solo quello che il visitatore ha detto lui in chat: il modulo lo mostra già selezionato e
- * lui può cambiarlo prima di inviare.
- */
-const RISPOSTE_SENTITE = {
-  budget: z
-    .number()
-    .positive()
-    .optional()
-    .describe("Budget massimo, solo se il visitatore l'ha detto in chat, in cifre"),
-  mutuo: z
-    .enum(OPZIONI_MUTUO.map((o) => o.valore))
-    .optional()
-    .describe(
-      "Solo se il visitatore l'ha detto: approvato = mutuo già approvato, in_corso = richiesta in corso, si = gli serve ma non l'ha ancora chiesto, no = non gli serve",
-    ),
-  tempi: z
-    .enum(OPZIONI_TEMPI.map((o) => o.valore))
-    .optional()
-    .describe("Solo se il visitatore l'ha detto: subito, 3_mesi = entro 3 mesi, 6_mesi_e_oltre = più avanti"),
-  vendita: z
-    .enum(["si", "no"])
-    .optional()
-    .describe("Solo se il visitatore l'ha detto: deve prima vendere una casa per comprare?"),
-};
 
 const IN_LINGUA: Record<Lingua, string> = { it: "in italiano", es: "in spagnolo", en: "in inglese" };
 
@@ -60,7 +32,7 @@ export async function POST(req: Request) {
     da,
     stanza,
     lingua: chiesta,
-  }: { messages: UIMessage[]; slug: string; da?: string; stanza?: string; lingua?: string } =
+  }: { messages: MessaggioChat[]; slug: string; da?: string; stanza?: string; lingua?: string } =
     await req.json();
   const lingua = linguaO(chiesta);
   const t = testiPagina(lingua);
@@ -101,7 +73,19 @@ export async function POST(req: Request) {
   // La guida nomina l'agente che ha condiviso il link (?da=), se è dell'agenzia.
   const immobile = conAgente(trovato, typeof da === "string" ? da : null);
 
-  const giorni = prossimiGiorni();
+  // Chi chiede una visita vede sempre il modulo, qualunque cosa scriva la guida. Se non ha chiesto
+  // altro, la guida non risponde: la frase accanto al pulsante è fissa (GuidaChat).
+  const visita = await riconosciVisita(
+    await convertToModelMessages(messages),
+    !!messages.at(-2)?.parts.some((p) => p.type === "data-visita"),
+  );
+  if (visita && !visita.resto) {
+    return createUIMessageStreamResponse({
+      stream: createUIMessageStream<MessaggioChat>({
+        execute: ({ writer }) => writer.write({ type: "data-visita", data: visita.dati }),
+      }),
+    });
+  }
 
   const result = streamText({
     model: MODELLO_GUIDA,
@@ -109,12 +93,20 @@ export async function POST(req: Request) {
       immobile,
       typeof stanza === "string" ? immobile.stanze.find((st) => st.id === stanza) : undefined,
     ),
-    messages: await convertToModelMessages(messages),
+    // Le richieste di visita a cui ha già risposto il sito restano fuori: la guida le riprenderebbe.
+    messages: await convertToModelMessages(
+      messages
+        .filter((m, i) => !soloVisita(m) && !soloVisita(messages[i + 1]))
+        // Della visita si occupa il sito: la guida riceve solo il resto del messaggio.
+        .map((m, i, tutti) =>
+          visita?.resto && i === tutti.length - 1
+            ? { ...m, parts: [{ type: "text" as const, text: visita.resto }] }
+            : m,
+        ),
+    ),
     maxOutputTokens: 400,
     providerOptions: OPZIONI_GATEWAY_UE,
-    // Dopo apri_visita la guida tace: la frase accanto al bottone è fissa (GuidaChat), così non
-    // può dire che la visita è fissata quando il compratore non ha ancora inviato niente.
-    stopWhen: [isStepCount(3), hasToolCall("apri_visita")],
+    stopWhen: isStepCount(3),
     tools: {
       segnala_domanda: tool({
         description:
@@ -139,35 +131,29 @@ export async function POST(req: Request) {
       }),
       apri_contatto: tool({
         description:
-          "Mostra al visitatore il modulo per lasciare i suoi dati all'agente (richiamata, offerta). Per una visita usa apri_visita.",
+          "Mostra al visitatore il modulo per lasciare i suoi dati all'agente (richiamata, offerta). Non serve per le visite.",
         inputSchema: z.object({
           motivo: z.string().describe("Perché il visitatore vuole il contatto"),
           ...RISPOSTE_SENTITE,
         }),
         execute: async () => ({ mostrato: true }),
       }),
-      apri_visita: tool({
-        description:
-          "Mostra al visitatore il modulo per proporre giorno e ora di una visita alla casa. Non fissa la visita: la conferma l'agente.",
-        inputSchema: z.object({
-          giorno: z
-            .enum([...giorni.keys()])
-            .optional()
-            .describe("Giorno proposto, solo se il visitatore l'ha detto. Se è più avanti di questi, non passarlo"),
-          ora: z
-            .string()
-            .optional()
-            .describe("Ora proposta, solo se il visitatore l'ha detta, come HH:MM (24 ore)"),
-          ...RISPOSTE_SENTITE,
-        }),
-        execute: async ({ giorno }) => ({ mostrato: true, giorno: giorno && giorni.get(giorno) }),
-      }),
     },
   });
 
   return createUIMessageStreamResponse({
-    stream: toUIMessageStream({ stream: result.stream }),
+    stream: createUIMessageStream<MessaggioChat>({
+      execute: ({ writer }) => {
+        if (visita) writer.write({ type: "data-visita", data: visita.dati });
+        writer.merge(toUIMessageStream({ stream: result.stream }));
+      },
+    }),
   });
+}
+
+/** Una risposta con il solo modulo della visita, senza testo della guida. */
+function soloVisita(m?: MessaggioChat): boolean {
+  return m?.role === "assistant" && m.parts.every((p) => p.type === "data-visita");
 }
 
 /** Cosa legge il visitatore quando supera un limite della chat. */

@@ -60,6 +60,7 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 | Modulo di contatto e invio email | `src/components/ModuloContatto.tsx`, `src/app/i/[slug]/azioni.ts` |
 | Regole della guida (prompt) e impostazioni del modello | `src/lib/guida.ts` |
 | Endpoint della chat e strumenti | `src/app/api/chat/route.ts` |
+| Riconoscimento della richiesta di visita in chat | `src/lib/visitaInChat.ts` |
 | Pagina immobile | `src/app/i/[slug]/page.tsx` |
 | Interfaccia chat-first | `src/components/GuidaChat.tsx` |
 | Pannello agenzia (pagine e azioni) | `src/app/pannello/` |
