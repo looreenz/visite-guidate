@@ -4,24 +4,21 @@ import { useActionState } from "react";
 import { inviaRichiestaProva } from "@/app/[lingua]/azioni";
 import type { EsitoProva } from "@/lib/prova";
 import { useLingua } from "@/components/i18n/Lingua";
+import { stileBottone, stileCampoSuAccento, stileEtichettaSuAccento } from "@/components/stili";
 import { testiLanding } from "@/lib/i18n/landing";
-
-const campo =
-  "h-12 w-full rounded-xl border-0 bg-white px-3.5 text-base text-[#0B1716] outline-none placeholder:text-stone-400 focus:ring-2 focus:ring-[#7FE3D1] aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-[#FCA5A5]";
-const etichetta = "flex flex-col gap-1.5 text-sm font-medium text-[#CFE3E1]";
 
 export function ModuloProva() {
   const lingua = useLingua();
   const t = testiLanding(lingua).modulo;
-  const facoltativo = <span className="font-normal text-[#CFE3E1]">{t.facoltativo}</span>;
+  const facoltativo = <span className="font-normal text-su-accento-tenue">{t.facoltativo}</span>;
   const [esito, invia, inInvio] = useActionState<EsitoProva, FormData>(inviaRichiestaProva, {
     stato: "inizio",
   });
 
   if (esito.stato === "inviato") {
     return (
-      <div role="status" className="flex flex-col gap-2 rounded-2xl bg-white/10 p-6 text-white">
-        <p className="text-lg font-bold text-[#7FE3D1]">{t.grazie}</p>
+      <div role="status" className="flex flex-col gap-2 rounded-scheda bg-su-accento/10 p-6 text-su-accento">
+        <p className="text-lg font-bold text-risalto">{t.grazie}</p>
         <p>{t.ticontattiamo}</p>
       </div>
     );
@@ -37,7 +34,7 @@ export function ModuloProva() {
       <input type="text" name="sito" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className={etichetta}>
+        <label className={stileEtichettaSuAccento}>
           {t.nome}
           <input
             name="nome"
@@ -46,11 +43,11 @@ export function ModuloProva() {
             required
             maxLength={120}
             aria-invalid={!!errori.nome}
-            className={campo}
+            className={stileCampoSuAccento}
           />
           {errori.nome && <Errore>{errori.nome}</Errore>}
         </label>
-        <label className={etichetta}>
+        <label className={stileEtichettaSuAccento}>
           {t.agenzia}
           <input
             name="agenzia"
@@ -59,11 +56,11 @@ export function ModuloProva() {
             required
             maxLength={160}
             aria-invalid={!!errori.agenzia}
-            className={campo}
+            className={stileCampoSuAccento}
           />
           {errori.agenzia && <Errore>{errori.agenzia}</Errore>}
         </label>
-        <label className={etichetta}>
+        <label className={stileEtichettaSuAccento}>
           {t.email}
           <input
             name="email"
@@ -73,20 +70,20 @@ export function ModuloProva() {
             required
             maxLength={254}
             aria-invalid={!!errori.email}
-            className={campo}
+            className={stileCampoSuAccento}
           />
           {errori.email && <Errore>{errori.email}</Errore>}
         </label>
-        <label className={etichetta}>
+        <label className={stileEtichettaSuAccento}>
           <span>{t.telefono} {facoltativo}</span>
-          <input name="telefono" type="tel" defaultValue={v.telefono} autoComplete="tel" maxLength={40} className={campo} />
+          <input name="telefono" type="tel" defaultValue={v.telefono} autoComplete="tel" maxLength={40} className={stileCampoSuAccento} />
         </label>
       </div>
-      <label className={etichetta}>
+      <label className={stileEtichettaSuAccento}>
         <span>{t.zona} {facoltativo}</span>
-        <input name="localita" defaultValue={v.localita} placeholder={t.zonaEsempio} maxLength={120} className={campo} />
+        <input name="localita" defaultValue={v.localita} placeholder={t.zonaEsempio} maxLength={120} className={stileCampoSuAccento} />
       </label>
-      <label className={etichetta}>
+      <label className={stileEtichettaSuAccento}>
         <span>{t.messaggio} {facoltativo}</span>
         <textarea
           name="messaggio"
@@ -94,12 +91,12 @@ export function ModuloProva() {
           rows={3}
           maxLength={1000}
           placeholder={t.messaggioEsempio}
-          className={`${campo} h-auto py-3`}
+          className={`${stileCampoSuAccento} h-auto py-3`}
         />
       </label>
 
       {esito.stato === "errore" && (
-        <p role="alert" className="text-sm font-semibold text-[#FECACA]">
+        <p role="alert" className="text-sm font-semibold text-errore-su-accento">
           {esito.messaggio}
         </p>
       )}
@@ -107,11 +104,11 @@ export function ModuloProva() {
       <button
         type="submit"
         disabled={inInvio}
-        className="flex h-[52px] items-center justify-center rounded-xl bg-[#7FE3D1] px-6 font-bold text-[#0B1716] hover:bg-[#A6EEE1] disabled:opacity-60"
+        className={`${stileBottone("risalto", "grande")} font-bold!`}
       >
         {inInvio ? t.invio : testiLanding(lingua).vogliaProvarlo}
       </button>
-      <p className="text-xs text-[#CFE3E1]">
+      <p className="text-xs text-su-accento-tenue">
         {t.nota}
       </p>
     </form>
@@ -119,5 +116,5 @@ export function ModuloProva() {
 }
 
 function Errore({ children }: { children: React.ReactNode }) {
-  return <span className="text-sm font-normal text-[#FECACA]">{children}</span>;
+  return <span className="text-sm font-normal text-errore-su-accento">{children}</span>;
 }

@@ -4,12 +4,12 @@ import type { TestiPannello } from "@/lib/i18n/pannello";
 import type { Lingua } from "@/lib/i18n/lingue";
 import { giorniPossibili, giornoEOra, testoVisita, type StatoVisita } from "@/lib/visita";
 import { Modulo } from "./Modulo";
-import { stileBottone, stileCampo, stileEtichetta } from "./stili";
+import { stileBottone, stileCampo, stileEtichetta } from "@/components/stili";
 
 const STILE: Record<StatoVisita, string> = {
-  da_confermare: "bg-amber-100 text-amber-900",
-  confermata: "bg-emerald-100 text-emerald-900",
-  annullata: "bg-stone-200 text-stone-700",
+  da_confermare: "bg-avviso-fondo text-avviso-su-fondo",
+  confermata: "bg-successo-fondo text-successo-su-fondo",
+  annullata: "bg-superficie-forte text-testo-secondario",
 };
 
 export function EtichettaVisita({ stato, t }: { stato: StatoVisita; t: TestiPannello }) {
@@ -43,15 +43,15 @@ export function Visita({
   const { giorno, ora } = giornoEOra(quando);
   const giorni = giorniPossibili();
   return (
-    <section aria-label={v.titolo} className="flex flex-col gap-4 rounded-xl border border-stone-200 p-4">
+    <section aria-label={v.titolo} className="flex flex-col gap-4 rounded-controllo border border-bordo p-4">
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className={`font-bold text-stone-900 ${stato === "annullata" ? "line-through" : ""}`}>
+          <h3 className={`font-bold text-testo ${stato === "annullata" ? "line-through" : ""}`}>
             {v.titolo}: {testoVisita(quando, lingua)}
           </h3>
           <EtichettaVisita stato={stato} t={t} />
         </div>
-        <p className="text-sm text-stone-600">{v.spiega[stato]}</p>
+        <p className="text-sm text-testo-tenue">{v.spiega[stato]}</p>
       </div>
 
       {stato !== "annullata" && (

@@ -41,7 +41,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lingua]">)
   if (!isLingua(lingua)) notFound();
   return (
     <html lang={lingua} className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full bg-stone-50">
+      <body className="min-h-full bg-sfondo">
         <ConLingua lingua={lingua}>{children}</ConLingua>
       </body>
     </html>

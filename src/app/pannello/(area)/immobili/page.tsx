@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { SceltaVista } from "@/components/pannello/SceltaVista";
-import { stileBottone } from "@/components/pannello/stili";
+import { stileBottone } from "@/components/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { prezzoDa, valutaContatti } from "@/lib/pannello/contatti";
 import { indirizziFoto, PASSI_TOTALI, passiImmobile } from "@/lib/pannello/immobili";
@@ -26,9 +26,9 @@ const FILTRI = [
 ] as const;
 
 const ETICHETTA = {
-  online: { chiave: "online", classe: "bg-emerald-100 text-emerald-900" },
-  draft: { chiave: "draft", classe: "bg-white text-stone-800" },
-  sold: { chiave: "sold", classe: "bg-stone-800 text-white" },
+  online: { chiave: "online", classe: "bg-successo-fondo text-successo-su-fondo" },
+  draft: { chiave: "draft", classe: "bg-superficie text-testo-etichetta" },
+  sold: { chiave: "sold", classe: "bg-scuro-tenue text-su-scuro" },
 } as const;
 
 function quando(iso: string, locale: string): string {
@@ -50,9 +50,9 @@ type Riga = {
 function Tabella({ righe, t, locale, lingua }: { righe: Riga[]; t: TestiPannello; locale: string; lingua: Lingua }) {
   const c = t.immobili.colonne;
   return (
-    <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
+    <div className="overflow-x-auto scheda">
       <table className="w-full min-w-[760px] text-left text-sm">
-        <thead className="border-b border-stone-200 bg-stone-50 text-xs font-semibold tracking-wide text-stone-600 uppercase">
+        <thead className="border-b border-bordo bg-superficie-tenue text-xs font-semibold tracking-wide text-testo-tenue uppercase">
           <tr>
             <th scope="col" className="px-4 py-3">{c.immobile}</th>
             <th scope="col" className="px-4 py-3">{c.stato}</th>
@@ -64,36 +64,36 @@ function Tabella({ righe, t, locale, lingua }: { righe: Riga[]; t: TestiPannello
             <th scope="col" className="px-4 py-3">{c.aggiornato}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-stone-100">
+        <tbody className="divide-y divide-bordo-tenue">
           {righe.map(({ p, src, stato, n, aperte, fatti, prezzo, superficie }) => (
-            <tr key={p.id} className="relative hover:bg-stone-50">
+            <tr key={p.id} className="relative hover:bg-superficie-tenue">
               <td className="px-4 py-3">
                 <Link href={`/pannello/immobili/${p.id}`} className="flex items-center gap-3 after:absolute after:inset-0">
-                  <span className="relative block h-10 w-14 shrink-0 overflow-hidden rounded-md bg-stone-200/70">
+                  <span className="relative block h-10 w-14 shrink-0 overflow-hidden rounded-md bg-superficie-forte/70">
                     {src && <Image src={src} alt="" fill unoptimized sizes="56px" className="object-cover" />}
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold text-stone-900">{testo(p.title, lingua)}</span>
-                    {p.locality && <span className="text-stone-600">{p.locality}</span>}
+                    <span className="font-semibold text-testo">{testo(p.title, lingua)}</span>
+                    {p.locality && <span className="text-testo-tenue">{p.locality}</span>}
                   </span>
                 </Link>
               </td>
               <td className="px-4 py-3">
-                <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ${p.status === "draft" ? "bg-amber-100 text-amber-900" : stato.classe}`}>
+                <span className={`inline-block pastiglia whitespace-nowrap ${p.status === "draft" ? "bg-avviso-fondo text-avviso-su-fondo" : stato.classe}`}>
                   {p.status === "draft" ? t.immobili.bozzaBreve(fatti, PASSI_TOTALI) : t.comune.stati[stato.chiave]}
                 </span>
               </td>
-              <td className="px-4 py-3 text-right whitespace-nowrap text-stone-800 tabular-nums">{prezzo ?? "—"}</td>
-              <td className="px-4 py-3 text-right whitespace-nowrap text-stone-800 tabular-nums">{superficie ?? "—"}</td>
-              <td className="px-4 py-3 whitespace-nowrap text-stone-800">
+              <td className="px-4 py-3 text-right whitespace-nowrap text-testo-etichetta tabular-nums">{prezzo ?? "—"}</td>
+              <td className="px-4 py-3 text-right whitespace-nowrap text-testo-etichetta tabular-nums">{superficie ?? "—"}</td>
+              <td className="px-4 py-3 whitespace-nowrap text-testo-etichetta">
                 {n.tutti}
-                {n.caldi > 0 && <span className="text-red-700"> · {t.comune.caldi(n.caldi)}</span>}
+                {n.caldi > 0 && <span className="text-caldo-testo"> · {t.comune.caldi(n.caldi)}</span>}
               </td>
               <td className="px-4 py-3 whitespace-nowrap">
-                {aperte > 0 ? <span className="font-semibold text-orange-800">{t.immobili.aperte(aperte)}</span> : <span className="text-stone-500">—</span>}
+                {aperte > 0 ? <span className="font-semibold text-domanda-testo">{t.immobili.aperte(aperte)}</span> : <span className="text-testo-spento">—</span>}
               </td>
-              <td className="px-4 py-3 whitespace-nowrap text-stone-800">{p.agent?.name ?? "—"}</td>
-              <td className="px-4 py-3 whitespace-nowrap text-stone-600">{quando(p.updated_at, locale)}</td>
+              <td className="px-4 py-3 whitespace-nowrap text-testo-etichetta">{p.agent?.name ?? "—"}</td>
+              <td className="px-4 py-3 whitespace-nowrap text-testo-tenue">{quando(p.updated_at, locale)}</td>
             </tr>
           ))}
         </tbody>
@@ -127,7 +127,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
 
   if (immobili.data.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
+      <div className="rounded-scheda border border-dashed border-bordo-campo bg-superficie p-8 text-center text-testo-tenue">
         {t.comune.nessunImmobile}
       </div>
     );
@@ -178,7 +178,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
       {totaleDomande > 0 && (
         <Link
           href={conDomande.length === 1 ? `/pannello/immobili/${conDomande[0].p.id}#domande` : "/pannello#domande"}
-          className="flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3.5 text-orange-900 hover:bg-orange-100"
+          className="flex items-center gap-3 rounded-controllo border border-domanda-bordo bg-domanda-fondo px-4 py-3.5 text-domanda-su-fondo hover:bg-domanda-fondo-hover"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /></svg>
           <span className="flex-1">
@@ -199,7 +199,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
               href={f.valore ? `/pannello/immobili?stato=${f.valore}` : "/pannello/immobili"}
               aria-current={attivo ? "page" : undefined}
               className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold ${
-                attivo ? "bg-stone-900 text-white" : "border border-stone-300 bg-white text-stone-800 hover:bg-stone-50"
+                attivo ? "bg-scuro text-su-scuro" : "border border-bordo-campo bg-superficie text-testo-etichetta hover:bg-superficie-tenue"
               }`}
             >
               {t.immobili.filtri[f.chiave]} ({conta(f.valore)})
@@ -211,7 +211,7 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
       </div>
 
       {mostrati.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
+        <div className="rounded-scheda border border-dashed border-bordo-campo bg-superficie p-8 text-center text-testo-tenue">
           {t.immobili.nessunoInStato}
         </div>
       ) : vista === "tabella" ? (
@@ -223,9 +223,9 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
               <li key={p.id}>
                 <Link
                   href={`/pannello/immobili/${p.id}`}
-                  className="flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white hover:border-stone-300 hover:shadow-sm"
+                  className="flex h-full flex-col overflow-hidden scheda hover:border-bordo-campo hover:shadow-rilievo"
                 >
-                  <span className="relative block aspect-[16/10] bg-stone-200/70">
+                  <span className="relative block aspect-[16/10] bg-superficie-forte/70">
                     {src ? (
                       <Image
                         src={src}
@@ -236,43 +236,43 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/imm
                         className={`object-cover ${p.status === "sold" ? "opacity-80 grayscale-[70%]" : ""}`}
                       />
                     ) : (
-                      <span className="absolute inset-0 flex items-center justify-center text-sm text-stone-600">
+                      <span className="absolute inset-0 flex items-center justify-center text-sm text-testo-tenue">
                         {t.immobili.nessunaCopertina}
                       </span>
                     )}
-                    <span className={`absolute top-3 left-3 rounded-full px-2.5 py-1 text-xs font-bold shadow-sm ${stato.classe}`}>
+                    <span className={`absolute top-3 left-3 pastiglia shadow-rilievo ${stato.classe}`}>
                       {t.comune.stati[stato.chiave]}
                     </span>
                   </span>
                   <span className="flex flex-1 flex-col gap-2.5 p-4">
                     <span className="flex flex-col">
-                      <span className="text-[17px] font-bold text-stone-900">{testo(p.title, lingua)}</span>
-                      <span className="text-sm text-stone-600">{dettagli.join(" · ")}</span>
+                      <span className="text-[17px] font-bold text-testo">{testo(p.title, lingua)}</span>
+                      <span className="text-sm text-testo-tenue">{dettagli.join(" · ")}</span>
                     </span>
                     {p.status === "draft" ? (
                       <span className="flex flex-col gap-1.5">
-                        <span className="flex justify-between text-sm font-semibold text-amber-800">
+                        <span className="flex justify-between text-sm font-semibold text-avviso-testo">
                           <span>{t.immobili.passiOnline(fatti, PASSI_TOTALI)}</span>
                         </span>
-                        <span className="block h-1.5 overflow-hidden rounded-full bg-amber-100" aria-hidden="true">
-                          <span className="block h-full rounded-full bg-amber-500" style={{ width: `${(fatti / PASSI_TOTALI) * 100}%` }} />
+                        <span className="block h-1.5 overflow-hidden rounded-full bg-avviso-fondo" aria-hidden="true">
+                          <span className="block h-full rounded-full bg-avviso" style={{ width: `${(fatti / PASSI_TOTALI) * 100}%` }} />
                         </span>
-                        {prossimo && <span className="text-sm text-stone-600">{t.immobili.prossimoPasso(prossimo)}</span>}
+                        {prossimo && <span className="text-sm text-testo-tenue">{t.immobili.prossimoPasso(prossimo)}</span>}
                       </span>
                     ) : (
                       <span className="flex flex-wrap gap-2 text-sm">
-                        <span className="rounded-lg bg-stone-100 px-2.5 py-1 text-stone-800">
+                        <span className="rounded-lg bg-superficie-media px-2.5 py-1 text-testo-etichetta">
                           <strong>{t.comune.contatti(n.tutti)}</strong>
                           {n.caldi > 0 && <> · {t.comune.caldi(n.caldi)}</>}
                         </span>
                         {aperte > 0 && (
-                          <span className="rounded-lg bg-orange-50 px-2.5 py-1 text-orange-900">
+                          <span className="rounded-lg bg-domanda-fondo px-2.5 py-1 text-domanda-su-fondo">
                             <strong>{aperte}</strong> {t.immobili.domandeAperte(aperte)}
                           </span>
                         )}
                       </span>
                     )}
-                    <span className="mt-auto text-sm text-stone-600">
+                    <span className="mt-auto text-sm text-testo-tenue">
                       {p.agent?.name ? t.immobili.segue(p.agent.name) : ""}{t.immobili.aggiornato(quando(p.updated_at, locale))}
                     </span>
                   </span>
@@ -292,14 +292,14 @@ export default async function Immobili({ searchParams }: PageProps<"/pannello/im
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-3xl font-bold tracking-tight text-stone-900">{t.immobili.titolo}</h1>
-          <p className="text-stone-600">{t.immobili.sottotitolo}</p>
+          <h1 className="text-3xl font-bold tracking-tight text-testo">{t.immobili.titolo}</h1>
+          <p className="text-testo-tenue">{t.immobili.sottotitolo}</p>
         </div>
         <Link href="/pannello/immobili/nuovo" className={stileBottone()}>
           {t.comune.nuovoImmobile}
         </Link>
       </div>
-      <Suspense fallback={<p className="text-stone-500">{t.comune.caricamento}</p>}>
+      <Suspense fallback={<p className="text-testo-spento">{t.comune.caricamento}</p>}>
         <Elenco searchParams={searchParams} />
       </Suspense>
     </>

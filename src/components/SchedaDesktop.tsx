@@ -5,6 +5,7 @@ import { BottoneWhatsapp } from "./BottoneWhatsapp";
 import { LogoAgenzia } from "@/components/LogoAgenzia";
 import { useLingua } from "@/components/i18n/Lingua";
 import { SceltaLingua } from "@/components/i18n/SceltaLingua";
+import { stileBottone } from "@/components/stili";
 import { testiPagina } from "@/lib/i18n/pagina";
 
 type FotoGalleria = Foto & { didascalia: string };
@@ -51,12 +52,12 @@ export function SchedaDesktop(props: Props) {
 
         <div className="relative">
           {principale ? (
-            <div className="grid h-[440px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl">
+            <div className="grid h-[440px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-scheda">
               <button
                 type="button"
                 onClick={() => props.onApriGalleria(0)}
                 aria-label={t.apriFoto(principale.didascalia)}
-                className={`relative bg-[#E9E7E3] ${altre.length ? "col-span-2 row-span-2" : "col-span-4 row-span-2"}`}
+                className={`relative bg-foto-vuota ${altre.length ? "col-span-2 row-span-2" : "col-span-4 row-span-2"}`}
               >
                 <Image
                   src={principale.src}
@@ -72,7 +73,7 @@ export function SchedaDesktop(props: Props) {
                   type="button"
                   onClick={() => props.onApriGalleria(i + 1)}
                   aria-label={t.apriFoto(f.didascalia)}
-                  className={`relative bg-[#E9E7E3] ${posto}`}
+                  className={`relative bg-foto-vuota ${posto}`}
                 >
                   <Image
                     src={f.src}
@@ -85,12 +86,12 @@ export function SchedaDesktop(props: Props) {
               ))}
             </div>
           ) : (
-            <div className="flex h-[300px] items-center justify-center rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600">
+            <div className="flex h-[300px] items-center justify-center rounded-scheda bg-foto-vuota text-[13px] text-testo-tenue">
               {t.fotoPrincipale}
             </div>
           )}
           {props.demo && (
-            <span className="pointer-events-none absolute top-3 left-3 rounded-[10px] bg-white/90 px-2 py-1 text-[11px] font-bold tracking-wide text-stone-700">
+            <span className="pointer-events-none absolute top-3 left-3 rounded-dettaglio bg-targhetta px-2 py-1 text-[11px] font-bold tracking-wide text-su-targhetta">
               {t.immobileDiProva}
             </span>
           )}
@@ -98,7 +99,7 @@ export function SchedaDesktop(props: Props) {
             <button
               type="button"
               onClick={() => props.onApriGalleria(0)}
-              className="absolute right-3 bottom-3 flex h-10 items-center gap-1.5 rounded-[10px] bg-white px-3 text-[13px] font-semibold shadow-sm hover:bg-stone-50"
+              className="absolute right-3 bottom-3 flex h-10 items-center gap-1.5 rounded-dettaglio bg-superficie px-3 text-[13px] font-semibold shadow-rilievo hover:bg-superficie-tenue"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
               {nascoste > 0 ? t.tutteLeFoto(galleria.length) : t.vediLeFoto(galleria.length)}
@@ -111,13 +112,13 @@ export function SchedaDesktop(props: Props) {
             <h1 className="m-0 text-[28px] leading-tight font-bold">
               {props.titolo}
             </h1>
-            <span className="text-base text-stone-700">{props.localita}</span>
+            <span className="text-base text-testo-secondario">{props.localita}</span>
           </div>
           <div className="flex flex-col items-end gap-1 text-right">
-            <span className="text-[28px] leading-tight font-bold text-[var(--accento)]">
+            <span className="text-[28px] leading-tight font-bold text-accento">
               {props.prezzo}
             </span>
-            <span className="text-sm text-stone-700">{props.riassunto}</span>
+            <span className="text-sm text-testo-secondario">{props.riassunto}</span>
           </div>
         </div>
 
@@ -127,25 +128,25 @@ export function SchedaDesktop(props: Props) {
             {props.dati.map((d) => (
               <div
                 key={d.k}
-                className="flex flex-col rounded-[10px] bg-stone-100 px-3 py-2.5"
+                className="flex flex-col riquadro-dato px-3 py-2.5"
               >
-                <span className="text-xs text-stone-600">{d.k}</span>
+                <span className="text-xs text-testo-tenue">{d.k}</span>
                 <span className="font-bold">{d.v}</span>
               </div>
             ))}
           </div>
-          <span className="flex items-center gap-1.5 text-xs text-stone-700">
+          <span className="flex items-center gap-1.5 text-xs text-testo-secondario">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
             {props.verificato}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-stone-200 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-scheda border border-bordo px-5 py-4">
           <div className="flex flex-col">
             <span className="font-semibold">
               {t.vuoiVisitarla}
             </span>
-            <span className="text-sm text-stone-700">
+            <span className="text-sm text-testo-secondario">
               {t.tiRicontatta(props.agente, props.agenzia)}
             </span>
           </div>
@@ -153,7 +154,7 @@ export function SchedaDesktop(props: Props) {
             <button
               type="button"
               onClick={props.onApriVisita}
-              className="flex h-11 shrink-0 items-center rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white hover:opacity-90"
+              className={stileBottone("primario", "pillola")}
             >
               {t.chiediVisita}
             </button>
@@ -161,7 +162,7 @@ export function SchedaDesktop(props: Props) {
             <button
               type="button"
               onClick={props.onApriContatto}
-              className="flex h-11 shrink-0 items-center rounded-full border border-stone-300 px-[18px] text-sm font-semibold hover:bg-stone-50"
+              className={stileBottone("contorno", "pillola")}
             >
               {t.lasciaDatiA(props.agente)}
             </button>

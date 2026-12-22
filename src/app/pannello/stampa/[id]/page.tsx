@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BottoneStampa } from "@/components/pannello/BottoneStampa";
-import { stileBottone } from "@/components/pannello/stili";
+import { stileBottone } from "@/components/stili";
 import { testiFogli, type TestiFogli } from "@/lib/i18n/fogli";
 import { linguaO } from "@/lib/i18n/lingue";
 import type { TestiPannello } from "@/lib/i18n/pannello";
@@ -49,10 +49,10 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
     <>
       <style>{`@page { size: ${f.pagina} portrait; margin: 0 } @media print { html, body { background: #fff !important } }`}</style>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-bordo bg-superficie px-4 py-3 print:hidden">
         <div className="flex flex-col">
-          <span className="font-semibold text-stone-900">{t.foglio(f.pagina, dati.titolo)}</span>
-          <span className="text-sm text-stone-600">
+          <span className="font-semibold text-testo">{t.foglio(f.pagina, dati.titolo)}</span>
+          <span className="text-sm text-testo-tenue">
             {t.istruzioni(f.pagina)}
             {!dati.online && t.nonOnline}
           </span>
@@ -68,10 +68,10 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
         </div>
       </div>
 
-      <div className="flex justify-center bg-stone-200 py-8 print:block print:bg-white print:p-0">
+      <div className="flex justify-center bg-superficie-forte py-8 print:block print:bg-white print:p-0">
         <article
           lang={lingua}
-          className="flex flex-col items-center justify-between bg-white text-center text-stone-900 shadow-lg print:shadow-none"
+          className="flex flex-col items-center justify-between bg-superficie text-center text-testo shadow-sopra print:shadow-none"
           style={{ width: mm(f.larghezza), height: mm(f.altezza), padding: mm(f.margine), breakAfter: "avoid" }}
         >
           <header className="flex w-full flex-col items-center" style={{ gap: mm(f.testo * 0.5) }}>
@@ -79,14 +79,14 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
               // eslint-disable-next-line @next/next/no-img-element
               <img src={dati.logo} alt={dati.agenzia} style={{ height: mm(f.testo * 2.2) }} />
             ) : (
-              <span className="font-semibold tracking-wide text-[#0F5F5C] uppercase" style={{ fontSize: mm(f.testo * 0.8) }}>
+              <span className="font-semibold tracking-wide text-accento uppercase" style={{ fontSize: mm(f.testo * 0.8) }}>
                 {dati.agenzia}
               </span>
             )}
             <h1 className="leading-tight font-bold" style={{ fontSize: mm(f.titolo) }}>
               {tf.visitaGuidata}
             </h1>
-            <p className="leading-snug text-stone-700" style={{ fontSize: mm(f.testo) }}>
+            <p className="leading-snug text-testo-secondario" style={{ fontSize: mm(f.testo) }}>
               {dati.titolo}
               <br />
               {dati.localita}
@@ -105,13 +105,13 @@ async function Foglio({ params, searchParams }: PageProps<"/pannello/stampa/[id]
             <p className="leading-snug font-semibold" style={{ fontSize: mm(f.testo * 1.15) }}>
               {tf.inquadra}
             </p>
-            <p className="leading-snug text-stone-700" style={{ fontSize: mm(f.testo * 0.85) }}>
+            <p className="leading-snug text-testo-secondario" style={{ fontSize: mm(f.testo * 0.85) }}>
               {tf.spiega}
             </p>
-            <p className="font-mono break-all text-stone-600" style={{ fontSize: mm(f.testo * 0.7) }}>
+            <p className="font-mono break-all text-testo-tenue" style={{ fontSize: mm(f.testo * 0.7) }}>
               {linkLeggibile}
             </p>
-            <p className="text-stone-700" style={{ fontSize: mm(f.testo * 0.8) }}>
+            <p className="text-testo-secondario" style={{ fontSize: mm(f.testo * 0.8) }}>
               {tf.tiSegue(dati.agente)}
             </p>
           </footer>
@@ -131,7 +131,7 @@ async function Cartello({ dati, indice, scala, tf }: { dati: Dati; indice: numbe
   const leggibile = stanza.link.replace(/^https?:\/\//, "");
   return (
     <article
-      className="flex flex-col overflow-hidden bg-white text-center text-stone-900"
+      className="flex flex-col overflow-hidden bg-superficie text-center text-testo"
       style={{ width: mm(148), height: mm(210) }}
     >
       <header className="flex items-center justify-between" style={{ padding: `${mm(10)} ${mm(11)} 0`, height: mm(18) }}>
@@ -139,17 +139,17 @@ async function Cartello({ dati, indice, scala, tf }: { dati: Dati; indice: numbe
           // eslint-disable-next-line @next/next/no-img-element
           <img src={dati.logo} alt={dati.agenzia} style={{ height: mm(8) }} />
         ) : (
-          <span className="font-semibold tracking-wide text-[#0F5F5C] uppercase" style={{ fontSize: mm(3.4) }}>
+          <span className="font-semibold tracking-wide text-accento uppercase" style={{ fontSize: mm(3.4) }}>
             {dati.agenzia}
           </span>
         )}
-        <span className="font-semibold text-stone-700" style={{ fontSize: mm(3.4) }}>
+        <span className="font-semibold text-testo-secondario" style={{ fontSize: mm(3.4) }}>
           {dati.titolo} · {tf.stanzaDi(indice + 1, dati.stanze.length)}
         </span>
       </header>
       <div className="flex flex-1 flex-col items-center justify-center" style={{ gap: mm(4), padding: `0 ${mm(11)}` }}>
         <div className="flex flex-col items-center">
-          <span className="font-semibold tracking-[0.06em] text-[#0F5F5C] uppercase" style={{ fontSize: mm(4) }}>
+          <span className="font-semibold tracking-[0.06em] text-accento uppercase" style={{ fontSize: mm(4) }}>
             {tf.seiIn}
           </span>
           <h1 className="leading-[1.05] font-extrabold tracking-tight" style={{ fontSize: mm(stanza.nome.length > 12 ? 11 : 15) }}>
@@ -159,19 +159,19 @@ async function Cartello({ dati, indice, scala, tf }: { dati: Dati; indice: numbe
         <div
           role="img"
           aria-label={tf.qrPer(leggibile)}
-          className="rounded-[5mm] border-[0.8mm] border-[#0F5F5C] [&>svg]:h-full [&>svg]:w-full"
+          className="rounded-[5mm] border-[0.8mm] border-accento [&>svg]:h-full [&>svg]:w-full"
           style={{ width: mm(70), height: mm(70), padding: mm(3) }}
           dangerouslySetInnerHTML={{ __html: svg }}
         />
         <p className="font-bold" style={{ fontSize: mm(5.6) }}>
           {tf.inquadraBreve}
         </p>
-        <p className="text-stone-700" style={{ fontSize: mm(3.4) }}>
+        <p className="text-testo-secondario" style={{ fontSize: mm(3.4) }}>
           {tf.cosaTrovi}
         </p>
       </div>
       <footer
-        className="flex items-center justify-between bg-[#0F5F5C] text-left text-white"
+        className="flex items-center justify-between bg-accento text-left text-su-accento"
         style={{ height: mm(24), padding: `0 ${mm(11)}`, gap: mm(4) }}
       >
         <span className="flex flex-col leading-snug">
@@ -218,12 +218,12 @@ function CartelliStanze({
   return (
     <>
       <style>{`@page { size: ${pagina} portrait; margin: 0 } @media print { html, body { background: #fff !important } }`}</style>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-bordo bg-superficie px-4 py-3 print:hidden">
         <div className="flex flex-col">
-          <span className="font-semibold text-stone-900">
+          <span className="font-semibold text-testo">
             {t.cartelli(dati.titolo, dati.stanze.length, fogli.length, pagina)}
           </span>
-          <span className="text-sm text-stone-600">
+          <span className="text-sm text-testo-tenue">
             {t.istruzioni(pagina)}
             {a4 && t.taglia}
             {!dati.online && t.nonOnlineLink}
@@ -238,13 +238,13 @@ function CartelliStanze({
       </div>
 
       {dati.stanze.length === 0 ? (
-        <p className="p-8 text-center text-stone-600">{t.nessunaStanza}</p>
+        <p className="p-8 text-center text-testo-tenue">{t.nessunaStanza}</p>
       ) : (
-        <div lang={lingua} className="flex flex-col items-center gap-8 bg-stone-200 py-8 print:block print:bg-white print:p-0">
+        <div lang={lingua} className="flex flex-col items-center gap-8 bg-superficie-forte py-8 print:block print:bg-white print:p-0">
           {fogli.map((foglio, n) => (
             <div
               key={n}
-              className={`bg-white shadow-lg print:shadow-none ${a4 ? "grid grid-cols-2 grid-rows-2" : ""}`}
+              className={`bg-superficie shadow-sopra print:shadow-none ${a4 ? "grid grid-cols-2 grid-rows-2" : ""}`}
               style={{
                 width: a4 ? "210mm" : "148mm",
                 height: a4 ? "297mm" : "210mm",
@@ -252,7 +252,7 @@ function CartelliStanze({
               }}
             >
               {foglio.map((i) => (
-                <div key={i} className={a4 ? "flex items-center justify-center overflow-hidden outline-[0.2mm] outline-stone-300 outline-dashed" : ""}>
+                <div key={i} className={a4 ? "flex items-center justify-center overflow-hidden outline-[0.2mm] outline-bordo-campo outline-dashed" : ""}>
                   <Cartello dati={dati} indice={i} scala={scala} tf={tf} />
                 </div>
               ))}
@@ -267,7 +267,7 @@ function CartelliStanze({
 export default async function PaginaStampa(props: PageProps<"/pannello/stampa/[id]">) {
   const { t } = await pannelloIn();
   return (
-    <Suspense fallback={<p className="p-6 text-stone-500">{t.comune.caricamento}</p>}>
+    <Suspense fallback={<p className="p-6 text-testo-spento">{t.comune.caricamento}</p>}>
       <Foglio {...props} />
     </Suspense>
   );

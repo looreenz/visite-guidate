@@ -4,7 +4,7 @@ import { pannelloIn } from "@/lib/pannello/lingua";
 import { altre } from "@/lib/pannello/traduzioni";
 import type { Lingua } from "@/lib/i18n/lingue";
 import { Modulo } from "./Modulo";
-import { stileCampo, stileEtichetta, stileTesto } from "./stili";
+import { stileCampo, stileEtichetta, stileTesto } from "@/components/stili";
 
 
 type Campo = {
@@ -43,10 +43,10 @@ export async function Traduzioni({
   const lingue = altre(originale);
   const mancanti = lingue.filter((l) => campi.some((c) => !inLingua(c.valore, l, c.tipo === "elenco")));
   return (
-    <details className="rounded-xl bg-stone-50 px-4 py-3">
-      <summary className="cursor-pointer text-sm font-semibold text-stone-800">
+    <details className="rounded-controllo bg-superficie-tenue px-4 py-3">
+      <summary className="cursor-pointer text-sm font-semibold text-testo-etichetta">
         {t.titolo} ({lingue.map((l) => t.lingue[l]).join(", ")}){" "}
-        <span className="font-normal text-stone-600">
+        <span className="font-normal text-testo-tenue">
           {mancanti.length === 0
             ? t.tradotti
             : t.mancano}
@@ -63,7 +63,7 @@ export async function Traduzioni({
         <input type="hidden" name="id" value={id} />
         {lingue.map((l) => (
           <fieldset key={l} className="flex flex-col gap-3">
-            <legend className="mb-1 text-sm font-bold text-stone-900">{t.lingue[l]}</legend>
+            <legend className="mb-1 text-sm font-bold text-testo">{t.lingue[l]}</legend>
             {campi.map((c) => (
               <label key={c.nome} className={stileEtichetta}>
                 {c.etichetta}
@@ -81,7 +81,7 @@ export async function Traduzioni({
             ))}
           </fieldset>
         ))}
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-testo-tenue">
           {t.spiega}
         </p>
       </Modulo>

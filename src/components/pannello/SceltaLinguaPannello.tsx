@@ -31,7 +31,7 @@ export function SceltaLinguaPannello({ className = "", breve = false }: { classN
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
-        className="pointer-events-none absolute left-3 text-stone-600"
+        className="pointer-events-none absolute left-3 text-testo-tenue"
       >
         <circle cx="12" cy="12" r="10" />
         <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
@@ -45,7 +45,7 @@ export function SceltaLinguaPannello({ className = "", breve = false }: { classN
           ricorda(l);
           avvia(() => router.refresh());
         }}
-        className="h-11 w-full cursor-pointer appearance-none rounded-xl border border-stone-300 bg-white pr-8 pl-9 text-sm font-medium text-stone-800 hover:bg-stone-50 disabled:opacity-60"
+        className="h-11 w-full cursor-pointer appearance-none rounded-controllo border border-bordo-campo bg-superficie pr-8 pl-9 text-sm font-medium text-testo-etichetta hover:bg-superficie-tenue disabled:opacity-60"
       >
         {LINGUE.map((l) => (
           <option key={l} value={l} lang={l}>
@@ -53,7 +53,7 @@ export function SceltaLinguaPannello({ className = "", breve = false }: { classN
           </option>
         ))}
       </select>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="pointer-events-none absolute right-3 text-stone-600">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="pointer-events-none absolute right-3 text-testo-tenue">
         <path d="m6 9 6 6 6-6" />
       </svg>
     </label>

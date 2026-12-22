@@ -38,7 +38,7 @@ async function InLingua({ children }: { children: React.ReactNode }) {
 export default function LayoutPannello({ children }: LayoutProps<"/pannello">) {
   return (
     <html lang="it" className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full bg-stone-50">
+      <body className="min-h-full bg-sfondo">
         <Suspense fallback={null}>
           <InLingua>{children}</InLingua>
         </Suspense>
