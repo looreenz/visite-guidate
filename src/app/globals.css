@@ -54,7 +54,9 @@
   --scuro-tenue: var(--color-stone-800);
   --su-scuro: var(--color-white);
 
-  /* Chat: il fondo e i messaggi della guida (quelli del visitatore sono in `accento`). */
+  /* Pagina dell'immobile: il fondo, quello dietro ai messaggi, i messaggi della guida (quelli
+     del visitatore sono in `accento`). */
+  --pagina: var(--color-white);
   --chat: var(--color-white);
   --fumetto: var(--color-stone-100);
   /* Le stanze da toccare in chat e i riquadri dei dati. */
@@ -163,6 +165,7 @@
   --color-scuro: var(--scuro);
   --color-scuro-tenue: var(--scuro-tenue);
   --color-su-scuro: var(--su-scuro);
+  --color-pagina: var(--pagina);
   --color-chat: var(--chat);
   --color-fumetto: var(--fumetto);
   --color-gettone: var(--gettone);

@@ -24,7 +24,7 @@ export default async function Landing({ params }: PageProps<"/[lingua]">) {
   const DEMO = `/${lingua}/i/casa-demo`;
   return (
     <div className={`${grotesk.variable} tema-agenzie overflow-hidden bg-sfondo text-testo`}>
-      <header className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-6 px-5 py-6 sm:px-8">
+      <header className="lp-testata mx-auto flex max-w-[1240px] flex-wrap items-center gap-6 px-5 py-6 sm:px-8">
         <span className="font-titolo flex items-center gap-2.5 text-[19px] font-bold">
           <span className="flex size-7 items-center justify-center rounded-lg bg-accento text-su-accento" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -45,7 +45,7 @@ export default async function Landing({ params }: PageProps<"/[lingua]">) {
       </header>
 
       <main>
-        <section className="relative mx-auto grid max-w-[1240px] items-center gap-12 px-5 pt-10 sm:px-8 lg:grid-cols-2 lg:pt-14">
+        <section className="lp-testata relative mx-auto grid max-w-[1240px] items-center gap-12 px-5 pt-10 sm:px-8 lg:grid-cols-2 lg:pt-14">
           <div
             className="lp-alone pointer-events-none absolute -top-20 -right-32 size-[640px] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--risalto)_45%,transparent),transparent_65%)]"
             aria-hidden="true"
@@ -87,7 +87,7 @@ export default async function Landing({ params }: PageProps<"/[lingua]">) {
             <Link
               href={DEMO}
               aria-label={t.apriDemo}
-              className="w-[300px] shrink-0 rounded-[40px] border border-telefono-bordo bg-telefono p-3.5 shadow-[0_40px_100px_color-mix(in_srgb,var(--testo)_25%,transparent)] transition-transform hover:-translate-y-1"
+              className="lp-telefono w-[300px] shrink-0 rounded-[40px] border border-telefono-bordo bg-telefono p-3.5 shadow-[0_40px_100px_color-mix(in_srgb,var(--testo)_25%,transparent)] transition-transform hover:-translate-y-1"
             >
               <div className="flex flex-col overflow-hidden rounded-[28px] bg-telefono-sfondo text-telefono-testo">
                 <div className="relative h-[150px]">
@@ -112,7 +112,7 @@ export default async function Landing({ params }: PageProps<"/[lingua]">) {
               </div>
             </Link>
             <div
-              className="relative mb-10 hidden size-[120px] shrink-0 rounded-[18px] border border-bordo bg-superficie p-3 shadow-[0_16px_40px_color-mix(in_srgb,var(--testo)_10%,transparent)] sm:block"
+              className="lp-qr relative mb-10 hidden size-[120px] shrink-0 rounded-[18px] border border-bordo bg-superficie p-3 shadow-[0_16px_40px_color-mix(in_srgb,var(--testo)_10%,transparent)] sm:block"
               role="img"
               aria-label={t.qrCartello}
             >

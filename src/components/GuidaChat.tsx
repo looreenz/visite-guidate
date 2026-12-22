@@ -146,7 +146,7 @@ export function GuidaChat(props: PropsGuida) {
 
   return (
     <div
-      className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-superficie text-[15px] leading-[1.45] text-testo lg:max-w-none lg:flex-row"
+      className="tema-immobile mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-pagina text-[15px] leading-[1.45] text-testo lg:max-w-none lg:flex-row"
       style={coloriAgenzia(accento)}
     >
       {/* Su computer: a sinistra foto e scheda sempre in vista, a destra la chat. */}
@@ -158,7 +158,7 @@ export function GuidaChat(props: PropsGuida) {
         onApriVisita={() => setModulo("visita")}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col bg-chat lg:w-[440px] lg:flex-none lg:border-l lg:border-bordo xl:w-[480px]">
+      <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-l lg:border-bordo xl:w-[480px]">
       {props.stanza ? (
         // Pagina di una stanza: si torna alla casa o si passa alla stanza dopo.
         <nav aria-label={t.stanze} className="flex h-14 shrink-0 items-center justify-between gap-2 px-1 lg:border-b lg:border-bordo lg:px-3">
@@ -293,7 +293,7 @@ export function GuidaChat(props: PropsGuida) {
         </span>
       </button>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3.5 pb-2 lg:px-5 lg:pt-5">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-chat px-4 pt-3.5 pb-2 lg:px-5 lg:pt-5">
         <div className="flex min-h-full flex-col justify-end gap-2.5">
           <div className="flex items-center gap-2">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accento text-su-accento">
@@ -499,7 +499,7 @@ export function GuidaChat(props: PropsGuida) {
         <button
           type="button"
           onClick={() => setModulo("visita")}
-          className="flex h-11 shrink-0 items-center rounded-full px-2.5 text-[13px] font-semibold text-accento hover:bg-superficie-media"
+          className="azione-fissa flex h-11 shrink-0 items-center rounded-full px-2.5 text-[13px] font-semibold text-accento hover:bg-superficie-media"
         >
           {t.chiediVisita}
         </button>

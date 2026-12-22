@@ -1,0 +1,150 @@
+/*
+ * PROVA TEMPORANEA: le due palette da confrontare (01 «Classica con rosa», 09 «Editoriale crema»).
+ * Non si vede in produzione (vedi ProvaColori.tsx). Scelta la palette, i suoi valori vanno in
+ * globals.css e questo file si cancella. `!important` serve a vincere sul colore dell'agenzia.
+ */
+[data-palette="01"],
+[data-palette="01"] :is(.tema-immobile, .tema-agenzie, .lp-telefono, .lp-qr, .lp-testata details > ul) {
+  --sfondo: #f5f6ff;
+  --pagina: #ffffff;
+  --superficie: #ffffff;
+  --superficie-tenue: #f5f6ff;
+  --superficie-media: #e8eaff;
+  --superficie-forte: #c3c8ff;
+  --foto-vuota: #c3c8ff;
+  --testo: #141414;
+  --testo-etichetta: #1f2033;
+  --testo-secondario: #3a3d5c;
+  --testo-tenue: #53577a;
+  --testo-spento: #62668a;
+  --testo-segnaposto: #6f7396;
+  --bordo-tenue: #e8eaff;
+  --bordo: #dcdfff;
+  --bordo-campo: #c3c8ff;
+  --bordo-forte: #c3c8ff;
+  --barra-hover: #8c96ff;
+  --accento: #2b3bff !important;
+  --accento-hover: #1b24b8 !important;
+  --accento-tenue: #e8eaff;
+  --su-accento: #ffffff;
+  --su-accento-tenue: #e8eaff;
+  --azione: #ffb1d8 !important;
+  --azione-hover: #ff9bcd !important;
+  --su-azione: #141414;
+  --risalto: #ffb1d8;
+  --risalto-hover: #ffc8e3;
+  --su-risalto: #141414;
+  --scuro: #141414;
+  --chat: #f5f6ff;
+  --fumetto: #ffffff;
+  --gettone: #e8eaff;
+  --targhetta: #ffb1d8;
+  --su-targhetta: #141414;
+  --telefono: #141414;
+  --telefono-bordo: #141414;
+  --telefono-sfondo: #f5f6ff;
+  --telefono-testo: #141414;
+}
+
+[data-palette="09"],
+[data-palette="09"] :is(.tema-immobile, .tema-agenzie) {
+  --sfondo: #f6f1e7;
+  --pagina: #f6f1e7;
+  --superficie: #ffffff;
+  --superficie-tenue: #f6f1e7;
+  --superficie-media: #ece5d6;
+  --superficie-forte: #ddd3bf;
+  --foto-vuota: #ddd3bf;
+  --testo: #141414;
+  --testo-etichetta: #26231d;
+  --testo-secondario: #45413a;
+  --testo-tenue: #5c574d;
+  --testo-spento: #686256;
+  --testo-segnaposto: #777063;
+  --bordo-tenue: #ece5d6;
+  --bordo: #ddd3bf;
+  --bordo-campo: #cfc4ae;
+  --bordo-forte: #cfc4ae;
+  --barra-hover: #a89d86;
+  --accento: #2b3bff !important;
+  --accento-hover: #1b24b8 !important;
+  --accento-tenue: #ece5d6;
+  --su-accento: #ffffff;
+  --su-accento-tenue: #ece5d6;
+  --azione: #141414 !important;
+  --azione-hover: #333333 !important;
+  --su-azione: #ffffff;
+  --risalto: #c3c8ff;
+  --risalto-hover: #d9dcff;
+  --su-risalto: #141414;
+  --scuro: #141414;
+  --chat: #ffffff;
+  --fumetto: #f6f1e7;
+  --gettone: #ece5d6;
+  --targhetta: #2b3bff;
+  --su-targhetta: #ffffff;
+  --telefono: #141414;
+  --telefono-bordo: #141414;
+  --telefono-sfondo: #ffffff;
+  --telefono-testo: #141414;
+}
+
+/* 01 sulla pagina per le agenzie: la parte in alto è tutta cobalto, a piena larghezza. */
+[data-palette="01"] .lp-testata {
+  --testo: #ffffff;
+  --testo-secondario: #e8eaff;
+  --testo-tenue: #e8eaff;
+  --accento: #ffc4e2 !important;
+  --su-accento: #1b24b8;
+  --accento-tenue: rgb(20 20 80 / 0.35);
+  --superficie: transparent;
+  --superficie-tenue: rgb(255 255 255 / 0.12);
+  --bordo-campo: #8c96ff;
+  --bordo-forte: #c3c8ff;
+  color: var(--testo);
+  /* Riempie anche i lati, fuori dalla larghezza massima. */
+  border-image: conic-gradient(#2b3bff 0 0) fill 0 // 0 100vmax;
+}
+[data-palette="01"] section.lp-testata {
+  padding-bottom: 4rem;
+}
+[data-palette="01"] .lp-testata + div {
+  margin-top: 0;
+}
+[data-palette="01"] .lp-alone {
+  opacity: 0.35;
+}
+[data-palette="01"] header.lp-testata {
+  position: relative;
+  z-index: 5;
+  /* Il menu della lingua si apre sopra la parte sotto. */
+}
+
+/* 09 sulla pagina per le agenzie: il riquadro del modulo è nero, come i pulsanti. */
+[data-palette="09"] #prova > div {
+  --accento: #141414 !important;
+}
+
+/* Nei disegni «Prenota la visita» è un pulsante pieno, sempre in vista: qui anche nel telefono. */
+[data-palette="01"] .azione-fissa,
+[data-palette="09"] .azione-fissa {
+  margin-right: 0.375rem;
+  padding-inline: 1rem;
+  background: var(--azione);
+  color: var(--su-azione);
+}
+
+/* La striscia per cambiare palette sta sopra la pagina, che si accorcia di conseguenza. */
+.prova-colori {
+  display: none;
+}
+[data-palette] .prova-colori {
+  display: flex;
+}
+[data-palette] .tema-immobile {
+  height: calc(100dvh - 44px);
+}
+/* Il link su cobalto è testo piccolo: un rosa un po' più chiaro si legge meglio. */
+[data-palette="01"] #prova a {
+  color: #ffc4e2;
+}
