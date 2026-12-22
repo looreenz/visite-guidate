@@ -83,17 +83,10 @@ export function datiVerificati(s: Immobile["scheda"], lingua: Lingua = LINGUA_BA
     .join("\n");
 }
 
-export function promptDiSistema(
-  immobile: Immobile,
-  stanza?: Stanza,
-  /** Il sito mostra già il modulo della visita sotto questa risposta (lib/visitaInChat). */
-  visitaGestita = false,
-): string {
+export function promptDiSistema(immobile: Immobile, stanza?: Stanza): string {
   const agente = immobile.agente.nome;
   const lingua = LINGUA_NEL_PROMPT[immobile.lingua];
-  const visita = visitaGestita
-    ? "Nell'ultimo messaggio la persona chiede anche una visita. A quella parte ha già risposto il sito: ignorala, come se non ci fosse, e rispondi solo al resto. Non scrivere niente su visita, giorno, ora, modulo o pulsante."
-    : `Tu non puoi fissare visite né aprire il modulo per chiederle: se la persona vuole vedere la casa di persona, dille di usare il pulsante "${testiPagina(immobile.lingua).chiediVisita}" sotto la chat. Non dire mai che una visita è fissata o richiesta, né che un orario è libero: la conferma ${agente}.`;
+  const visita = `Tu non puoi fissare visite né aprire il modulo per chiederle: se la persona vuole vedere la casa di persona, dille di usare il pulsante "${testiPagina(immobile.lingua).chiediVisita}" sotto la chat. Non dire mai che una visita è fissata o richiesta, né che un orario è libero: la conferma ${agente}.`;
   const stanze = immobile.stanze
     .map((st) => `### ${st.nome}\n${st.racconto}`)
     .join("\n\n");

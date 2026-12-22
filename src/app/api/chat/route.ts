@@ -79,7 +79,7 @@ export async function POST(req: Request) {
     await convertToModelMessages(messages),
     !!messages.at(-2)?.parts.some((p) => p.type === "data-visita"),
   );
-  if (visita && !visita.altro) {
+  if (visita && !visita.resto) {
     return createUIMessageStreamResponse({
       stream: createUIMessageStream<MessaggioChat>({
         execute: ({ writer }) => writer.write({ type: "data-visita", data: visita.dati }),
@@ -92,11 +92,17 @@ export async function POST(req: Request) {
     system: promptDiSistema(
       immobile,
       typeof stanza === "string" ? immobile.stanze.find((st) => st.id === stanza) : undefined,
-      visita !== null,
     ),
     // Le richieste di visita a cui ha già risposto il sito restano fuori: la guida le riprenderebbe.
     messages: await convertToModelMessages(
-      messages.filter((m, i) => !soloVisita(m) && !soloVisita(messages[i + 1])),
+      messages
+        .filter((m, i) => !soloVisita(m) && !soloVisita(messages[i + 1]))
+        // Della visita si occupa il sito: la guida riceve solo il resto del messaggio.
+        .map((m, i, tutti) =>
+          visita?.resto && i === tutti.length - 1
+            ? { ...m, parts: [{ type: "text" as const, text: visita.resto }] }
+            : m,
+        ),
     ),
     maxOutputTokens: 400,
     providerOptions: OPZIONI_GATEWAY_UE,
