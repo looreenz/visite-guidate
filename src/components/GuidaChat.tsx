@@ -389,6 +389,10 @@ export function GuidaChat(props: PropsGuida) {
                   );
                 })}
                 {mostraVisita && (
+                  <>
+                  <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5">
+                    {t.proponiVisita(props.agente)}
+                  </div>
                   <div className="flex flex-wrap gap-2 self-start">
                     <button
                       type="button"
@@ -399,6 +403,7 @@ export function GuidaChat(props: PropsGuida) {
                     </button>
                     <BottoneWhatsapp {...props} />
                   </div>
+                  </>
                 )}
                 {mostraContatto && !mostraVisita && (
                   <button

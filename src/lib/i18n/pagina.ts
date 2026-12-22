@@ -56,6 +56,8 @@ const it = {
   // Chat
   // Visita e WhatsApp
   chiediVisita: "Chiedi una visita",
+  proponiVisita: (agente: string) =>
+    `Scegli giorno e ora qui sotto e invia la richiesta. La visita è fissata solo quando ${agente} la conferma.`,
   scriviWhatsapp: "WhatsApp",
   scriviWhatsappA: (agente: string) => `Scrivi a ${agente} su WhatsApp`,
   messaggioWhatsapp: (agente: string, immobile: string) =>
@@ -208,6 +210,8 @@ const es: TestiPagina = {
   faiIlGiro: "Recorre la casa",
 
   chiediVisita: "Pide una visita",
+  proponiVisita: (agente) =>
+    `Elige el día y la hora aquí abajo y envía la solicitud. La visita queda fijada solo cuando ${agente} la confirme.`,
   scriviWhatsapp: "WhatsApp",
   scriviWhatsappA: (agente) => `Escribe a ${agente} por WhatsApp`,
   messaggioWhatsapp: (agente, immobile) =>
@@ -352,6 +356,8 @@ const en: TestiPagina = {
   faiIlGiro: "Take the tour",
 
   chiediVisita: "Request a viewing",
+  proponiVisita: (agente) =>
+    `Choose a day and time below and send the request. The viewing is only booked once ${agente} confirms it.`,
   scriviWhatsapp: "WhatsApp",
   scriviWhatsappA: (agente) => `Message ${agente} on WhatsApp`,
   messaggioWhatsapp: (agente, immobile) =>

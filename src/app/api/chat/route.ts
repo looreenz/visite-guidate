@@ -1,6 +1,7 @@
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
+  hasToolCall,
   isStepCount,
   streamText,
   tool,
@@ -108,7 +109,9 @@ export async function POST(req: Request) {
     messages: await convertToModelMessages(messages),
     maxOutputTokens: 400,
     providerOptions: OPZIONI_GATEWAY_UE,
-    stopWhen: isStepCount(3),
+    // Dopo apri_visita la guida tace: la frase accanto al bottone è fissa (GuidaChat), così non
+    // può dire che la visita è fissata quando il compratore non ha ancora inviato niente.
+    stopWhen: [isStepCount(3), hasToolCall("apri_visita")],
     tools: {
       segnala_domanda: tool({
         description:
