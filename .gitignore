@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# risposte e rapporto di `pnpm prova:guida`
+/.prova-guida/

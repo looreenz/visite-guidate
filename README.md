@@ -59,7 +59,9 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 | Lettura dell'immobile dal database | `src/lib/immobile.ts` |
 | Modulo di contatto e invio email | `src/components/ModuloContatto.tsx`, `src/app/i/[slug]/azioni.ts` |
 | Regole della guida (prompt) e impostazioni del modello | `src/lib/guida.ts` |
-| Endpoint della chat e strumenti | `src/app/api/chat/route.ts` |
+| Endpoint della chat | `src/app/api/chat/route.ts` |
+| Risposta della guida e strumenti | `src/lib/rispostaGuida.ts` |
+| Prova automatica della guida | `prove/` |
 | Riconoscimento della richiesta di visita in chat | `src/lib/visitaInChat.ts` |
 | Pagina immobile | `src/app/i/[slug]/page.tsx` |
 | Interfaccia chat-first | `src/components/GuidaChat.tsx` |
@@ -78,6 +80,21 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 - Strumenti: `segnala_domanda` (salva la domanda per l'agenzia), `apri_contatto` (mostra il bottone per lasciare i dati) e `apri_visita` (mostra il bottone per proporre giorno e ora di una visita; non la fissa).
 - Massimo 4 frasi per risposta, 400 token in uscita, 30 messaggi per conversazione.
 
+## Prova automatica della guida
+
+Controlla che la guida risponda solo con i dati verificati. Le domande sono in `prove/domande.ts`: dati che ci sono, dati che mancano e trabocchetti, ognuna in italiano, spagnolo e inglese, più alcune in cui il visitatore scrive in una lingua diversa da quella della pagina.
+
+| Comando | Cosa fa | Costo |
+| --- | --- | --- |
+| `pnpm test` | Prova i controlli e il codice della chat con un modello finto. Parte da solo a ogni pull request (`.github/workflows/controlli.yml`) | nessuno |
+| `pnpm prova:guida` | Fa le domande al modello vero e scrive `.prova-guida/rapporto.md` con tutte le risposte. Si lancia a mano dopo aver cambiato le regole o il modello; serve `AI_GATEWAY_API_KEY` | circa 0,10 $ e mezz'ora |
+
+- `pnpm prova:guida` usa **lo stesso credito e lo stesso limite di 5 chiamate al minuto della demo online**: non lanciarla durante una demo. Di suo fa al massimo 3 chiamate al minuto (`--ritmo 3`).
+- Una risposta già avuta non si richiede finché non cambiano modello, regole, casa o domanda: se si interrompe, riparte da dove era. `--da-capo` le richiede tutte.
+- Per farne solo una parte: `--lingua es`, `--solo prezzo,mare`. `--elenco` mostra le domande senza chiamare il modello. `--modello anthropic/claude-haiku-5.5` prova un altro modello (Haiku richiede credito acquistato).
+- I controlli sono regole fisse: lingua, numeri che non sono nei dati, temi mai citati dall'agenzia, domanda segnalata quando il dato manca, moduli aperti, lunghezza. Un'invenzione senza numeri e su un tema non previsto può sfuggire: il rapporto va letto.
+- La casa della prova (`prove/casa.ts`) ha i testi della casa demo; se cambiano, `pnpm test` lo segnala.
+
 ## Limiti anti-abuso
 
 Contati su Upstash Redis (database in UE collegato dal Marketplace di Vercel, variabili `KV_REST_API_URL` e `KV_REST_API_TOKEN`). In Redis va solo un'impronta (hash) dell'IP o dell'email, mai il dato in chiaro.
@@ -94,4 +111,4 @@ Quando un limite scatta il visitatore legge un messaggio in italiano e, nella ch
 
 ## Non ancora fatto
 
-Elenco contatti nel pannello, testi delle stanze scritti dall'AI, pagina stanza e QR, riassunto AI del contatto, domande senza risposta salvate, informativa privacy, script delle 30 domande di test, più lingue.
+Elenco contatti nel pannello, testi delle stanze scritti dall'AI, pagina stanza e QR, riassunto AI del contatto, domande senza risposta salvate, informativa privacy, più lingue.
