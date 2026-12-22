@@ -15,6 +15,7 @@ import {
   MODELLO_GUIDA,
   OPZIONI_GATEWAY_UE,
   promptDiSistema,
+  prossimiGiorni,
 } from "@/lib/guida";
 import { OPZIONI_MUTUO, OPZIONI_TEMPI } from "@/lib/contatto";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -100,6 +101,8 @@ export async function POST(req: Request) {
   // La guida nomina l'agente che ha condiviso il link (?da=), se è dell'agenzia.
   const immobile = conAgente(trovato, typeof da === "string" ? da : null);
 
+  const giorni = prossimiGiorni();
+
   const result = streamText({
     model: MODELLO_GUIDA,
     system: promptDiSistema(
@@ -148,16 +151,16 @@ export async function POST(req: Request) {
           "Mostra al visitatore il modulo per proporre giorno e ora di una visita alla casa. Non fissa la visita: la conferma l'agente.",
         inputSchema: z.object({
           giorno: z
-            .string()
+            .enum([...giorni.keys()])
             .optional()
-            .describe("Giorno proposto, solo se il visitatore l'ha detto, come AAAA-MM-GG"),
+            .describe("Giorno proposto, solo se il visitatore l'ha detto. Se è più avanti di questi, non passarlo"),
           ora: z
             .string()
             .optional()
             .describe("Ora proposta, solo se il visitatore l'ha detta, come HH:MM (24 ore)"),
           ...RISPOSTE_SENTITE,
         }),
-        execute: async () => ({ mostrato: true }),
+        execute: async ({ giorno }) => ({ mostrato: true, giorno: giorno && giorni.get(giorno) }),
       }),
     },
   });

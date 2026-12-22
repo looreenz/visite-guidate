@@ -95,7 +95,8 @@ export function GuidaChat(props: PropsGuida) {
     .reduce<Precompilati | undefined>(
       (ultimo, p) =>
         (p.type === "tool-apri_contatto" || p.type === "tool-apri_visita") && p.state === "output-available"
-          ? { ...ultimo, ...(p.input as Precompilati) }
+          ? // Il giorno come data sta nella risposta dello strumento, non in quello che passa il modello.
+            { ...ultimo, ...(p.input as Precompilati), ...(p.output as Precompilati) }
           : ultimo,
       undefined,
     );
