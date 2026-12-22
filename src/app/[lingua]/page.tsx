@@ -136,7 +136,7 @@ export default async function Landing({ params }: PageProps<"/[lingua]">) {
 
         <section id="come-funziona" className="mx-auto flex max-w-[1240px] scroll-mt-6 flex-col gap-10 px-5 py-20 sm:px-8 lg:py-24">
           <h2 className="font-titolo text-[40px] font-bold tracking-[-0.03em] sm:text-5xl">{t.comeFunziona}</h2>
-          <ol className="grid gap-5 md:grid-cols-3">
+          <ol className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {t.passi.map((p, i) => {
               const Scena = SCENE[i];
               return (
