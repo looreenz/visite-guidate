@@ -75,7 +75,10 @@ export async function POST(req: Request) {
 
   // Chi chiede una visita vede sempre il modulo, qualunque cosa scriva la guida. Se non ha chiesto
   // altro, la guida non risponde: la frase accanto al pulsante è fissa (GuidaChat).
-  const visita = await riconosciVisita(await convertToModelMessages(messages));
+  const visita = await riconosciVisita(
+    await convertToModelMessages(messages),
+    !!messages.at(-2)?.parts.some((p) => p.type === "data-visita"),
+  );
   if (visita && !visita.altro) {
     return createUIMessageStreamResponse({
       stream: createUIMessageStream<MessaggioChat>({

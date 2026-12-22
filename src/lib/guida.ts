@@ -92,7 +92,7 @@ export function promptDiSistema(
   const agente = immobile.agente.nome;
   const lingua = LINGUA_NEL_PROMPT[immobile.lingua];
   const visita = visitaGestita
-    ? "In questo messaggio la persona chiede anche una visita: se ne occupa il sito, che mostra il modulo sotto la tua risposta. Rispondi solo al resto del messaggio e non nominare la visita, il giorno, l'ora o il modulo."
+    ? "Nell'ultimo messaggio la persona chiede anche una visita. A quella parte ha già risposto il sito: ignorala, come se non ci fosse, e rispondi solo al resto. Non scrivere niente su visita, giorno, ora, modulo o pulsante."
     : `Tu non puoi fissare visite né aprire il modulo per chiederle: se la persona vuole vedere la casa di persona, dille di usare il pulsante "${testiPagina(immobile.lingua).chiediVisita}" sotto la chat. Non dire mai che una visita è fissata o richiesta, né che un orario è libero: la conferma ${agente}.`;
   const stanze = immobile.stanze
     .map((st) => `### ${st.nome}\n${st.racconto}`)
