@@ -1,3 +1,4 @@
+import { ContaApertura } from "@/components/ContaApertura";
 import { GuidaPerAgente } from "@/components/GuidaPerAgente";
 import { saluto } from "@/lib/guida";
 import { testiPagina } from "@/lib/i18n/pagina";
@@ -9,6 +10,8 @@ export function PaginaGuida({ immobile, stanza }: { immobile: Immobile; stanza?:
   const l = immobile.lingua;
   const t = testiPagina(l);
   return (
+    <>
+    <ContaApertura slug={immobile.slug} />
     <GuidaPerAgente
       slug={immobile.slug}
       titolo={immobile.titolo}
@@ -32,5 +35,6 @@ export function PaginaGuida({ immobile, stanza }: { immobile: Immobile; stanza?:
       stanza={stanza && { id: stanza.id, nome: stanza.nome, racconto: stanza.racconto }}
       domandeSuggerite={immobile.domande_suggerite}
     />
+    </>
   );
 }
