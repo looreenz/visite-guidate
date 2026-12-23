@@ -1,42 +1,13 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { testiFogli } from "@/lib/i18n/fogli";
 import { isLingua, LINGUE, NOMI_LINGUE, type Lingua } from "@/lib/i18n/lingue";
+import { BottoneCopia } from "./BottoneCopia";
 import { useTesti } from "./Lingua";
 import { stileBottone, stileCampo, stileEtichetta, stileTesto } from "@/components/stili";
 
 type Agente = { id: string; nome: string; slug: string | null };
-
-function BottoneCopia({ testo, etichetta }: { testo: string; etichetta: string }) {
-  const t = useTesti().condividi;
-  const [stato, setStato] = useState<"" | "copiato" | "errore">("");
-  useEffect(() => {
-    if (!stato) return;
-    const t = setTimeout(() => setStato(""), 2500);
-    return () => clearTimeout(t);
-  }, [stato]);
-  return (
-    <>
-      <button
-        type="button"
-        className={stileBottone("secondario")}
-        onClick={() =>
-          navigator.clipboard.writeText(testo).then(
-            () => setStato("copiato"),
-            () => setStato("errore"),
-          )
-        }
-      >
-        {stato === "copiato" ? t.copiato : etichetta}
-      </button>
-      <span role="status" className="sr-only">
-        {stato === "copiato" ? t.copiatoAppunti : stato === "errore" ? t.copiaErrore : ""}
-      </span>
-      {stato === "errore" && <span className="text-sm text-errore-testo">{t.copiaErrore}</span>}
-    </>
-  );
-}
 
 /**
  * Link pubblico, QR code e testo per rispondere ai contatti dei portali. L'agente sceglie chi

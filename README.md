@@ -41,6 +41,13 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 - Le stanze arrivano alla guida solo dopo l'approvazione; cambiare il testo toglie l'approvazione.
 - In locale le email di accesso si leggono in Mailpit (http://127.0.0.1:54324).
 
+## Report per il proprietario
+
+- Nella scheda «Report» di un immobile l'agente prepara un foglio per chi gli ha affidato la casa: aperture della guida, argomenti delle domande, contatti e visite. Si stampa o si salva in PDF dal browser; il messaggio di accompagnamento si copia o si apre in WhatsApp o nell'email. Non parte niente in automatico.
+- I conteggi stanno in `property_stat`: un totale per immobile, giorno e argomento. L'argomento si ricava da parole chiave (`src/lib/argomenti.ts`), senza AI; il testo delle domande non si salva. Dopo aver aggiunto un argomento serve una migrazione (vincolo su `kind`).
+- Una persona vale una volta al giorno: l'impronta di IP e browser resta in Redis per 24 ore. Senza Upstash (in locale) conta ogni apertura.
+- Non si contano i bot, le anteprime di Vercel e chi ha fatto l'accesso al pannello nello stesso browser.
+
 ## Lingue (italiano, spagnolo, inglese)
 
 - Le pagine pubbliche (pagina dell'immobile, stanze, privacy, pagina per le agenzie) stanno sotto `src/app/[lingua]/`: `/it/...`, `/es/...`, `/en/...`.
@@ -71,6 +78,8 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 | Pagina immobile | `src/app/i/[slug]/page.tsx` |
 | Interfaccia chat-first | `src/components/GuidaChat.tsx` |
 | Pannello agenzia (pagine e azioni) | `src/app/pannello/` |
+| Conteggi per il report al proprietario | `src/lib/statistiche.ts`, `src/lib/argomenti.ts` |
+| Report per il proprietario | `src/app/pannello/report/[id]/page.tsx`, `src/lib/pannello/report.ts` |
 | Limiti anti-abuso (Upstash) | `src/lib/limiti.ts` |
 | Sessione del pannello e accesso | `src/lib/supabase/sessione.ts`, `src/lib/pannello/accesso.ts`, `src/proxy.ts` |
 

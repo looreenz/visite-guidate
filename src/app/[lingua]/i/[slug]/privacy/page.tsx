@@ -107,8 +107,16 @@ function Italiano({ agenzia }: PropsTesto) {
               <strong>Dati tecnici</strong>: per limitare gli abusi usiamo un&apos;impronta cifrata dell&apos;indirizzo IP,
               che non permette di risalire all&apos;indirizzo e si cancella da sola entro un giorno.
             </li>
+            <li>
+              <strong>Conteggi</strong>: contiamo quante persone aprono la guida ogni giorno e su quali argomenti arrivano
+              le domande (per esempio prezzo o spazi). Per non contare due volte la stessa persona usiamo un&apos;impronta
+              cifrata di indirizzo IP e tipo di browser, che si cancella da sola dopo un giorno. Restano solo i totali,
+              senza il testo delle domande e senza niente che ti identifichi. L&apos;agenzia può mostrarli al proprietario
+              della casa, insieme al numero di visite e alle domande rimaste senza risposta, mai con il tuo nome o i tuoi
+              recapiti.
+            </li>
           </ul>
-          <p>La pagina non usa cookie di profilazione né strumenti di statistica. Ricorda solo, se la scegli, la lingua della pagina.</p>
+          <p>La pagina non usa cookie di profilazione né strumenti di statistica di altre aziende. Ricorda solo, se la scegli, la lingua della pagina.</p>
         </Sezione>
 
         <Sezione titolo="Per quanto tempo">
@@ -185,8 +193,16 @@ function Spagnolo({ agenzia }: PropsTesto) {
               <strong>Datos técnicos</strong>: para limitar los abusos usamos una huella cifrada de la dirección IP, que no
               permite recuperar la dirección y se borra sola en un día como máximo.
             </li>
+            <li>
+              <strong>Recuentos</strong>: contamos cuántas personas abren la guía cada día y sobre qué temas llegan las
+              preguntas (por ejemplo, precio o espacios). Para no contar dos veces a la misma persona usamos una huella
+              cifrada de la dirección IP y del tipo de navegador, que se borra sola al cabo de un día. Solo quedan los
+              totales, sin el texto de las preguntas y sin nada que te identifique. La agencia puede mostrarlos al
+              propietario de la casa, junto con el número de visitas y las preguntas que quedaron sin respuesta, nunca con
+              tu nombre ni tus datos de contacto.
+            </li>
           </ul>
-          <p>La página no usa cookies de perfilado ni herramientas de estadística. Solo guarda, si la eliges, la lengua de la página.</p>
+          <p>La página no usa cookies de perfilado ni herramientas de estadística de otras empresas. Solo guarda, si la eliges, la lengua de la página.</p>
         </Sezione>
 
         <Sezione titolo="Durante cuánto tiempo">
@@ -263,8 +279,16 @@ function Inglese({ agenzia }: PropsTesto) {
               <strong>Technical data</strong>: to limit abuse we use an encrypted fingerprint of your IP address, which
               cannot be turned back into the address and deletes itself within a day.
             </li>
+            <li>
+              <strong>Counts</strong>: we count how many people open the guide each day and which topics the questions are
+              about (for example price or space). To avoid counting the same person twice we use an encrypted fingerprint
+              of the IP address and browser type, which deletes itself after a day. Only the totals remain, without the
+              text of the questions and without anything that identifies you. The agency may show them to the owner of the
+              house, together with the number of viewings and the questions left unanswered, never with your name or
+              contact details.
+            </li>
           </ul>
-          <p>The page uses no profiling cookies and no analytics tools. It only remembers the page language, if you choose one.</p>
+          <p>The page uses no profiling cookies and no third-party analytics tools. It only remembers the page language, if you choose one.</p>
         </Sezione>
 
         <Sezione titolo="How long">
