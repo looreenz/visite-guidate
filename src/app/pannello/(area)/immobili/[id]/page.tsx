@@ -263,6 +263,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
               { id: "presentazione", nome: t.schede.presentazione, badge: p.overview_approved_at ? 0 : 1 },
               { id: "domande", nome: t.schede.domande, badge: aperte.length },
               ...(p.slug ? [{ id: "condividi", nome: t.schede.condividi }] : []),
+              { id: "report", nome: t.schede.report },
             ]}
             etichetta={t.sezioni}
             pannelli={{
@@ -765,6 +766,14 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                   </section>
                 )}
                 </>
+              ),
+              report: (
+                <section className={sezione}>
+                  <Titolo titolo={tutti.report.titolo} testo={tutti.report.spiega} />
+                  <Link href={`/pannello/report/${p.id}`} className={`${stileBottone()} self-start`}>
+                    {tutti.report.prepara}
+                  </Link>
+                </section>
               ),
             }}
           />

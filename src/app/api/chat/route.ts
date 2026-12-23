@@ -4,12 +4,14 @@ import {
   createUIMessageStreamResponse,
   toUIMessageStream,
 } from "ai";
+import { after } from "next/server";
 import { conAgente, getImmobile } from "@/lib/immobile";
 import { MAX_MESSAGGI } from "@/lib/guida";
 import { rispostaGuida } from "@/lib/rispostaGuida";
 import { riconosciVisita, type MessaggioChat } from "@/lib/visitaInChat";
 import { supabaseServer } from "@/lib/supabase/server";
 import { impronta, traQuanto, verifica, type NomeLimite } from "@/lib/limiti";
+import { contaDomanda } from "@/lib/statistiche";
 import { linguaO, type Lingua } from "@/lib/i18n/lingue";
 import { testiPagina } from "@/lib/i18n/pagina";
 
@@ -60,6 +62,13 @@ export async function POST(req: Request) {
       { status: 429, headers: { "Retry-After": String(limite.riprovaTraSecondi) } },
     );
   }
+  // Per il report al proprietario: si conta l'argomento della domanda, il testo non si salva.
+  const domanda = messages.at(-1);
+  if (domanda?.role === "user") {
+    const testo = domanda.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ");
+    after(() => contaDomanda(req, trovato.id, testo));
+  }
+
   // La guida nomina l'agente che ha condiviso il link (?da=), se è dell'agenzia.
   const immobile = conAgente(trovato, typeof da === "string" ? da : null);
 
