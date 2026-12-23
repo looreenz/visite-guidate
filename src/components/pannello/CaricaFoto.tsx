@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { preparaFoto, registraFoto } from "@/app/pannello/(area)/immobili/azioni";
 import { useTesti } from "./Lingua";
-import { stileBottone, stileCampo, stileEtichetta } from "./stili";
+import { stileBottone, stileCampo, stileEtichetta } from "@/components/stili";
 
 /** Lato lungo massimo: basta per un telefono e per lo schermo di un PC, e pesa poco. */
 const LATO_MAX = 2000;
@@ -77,7 +77,7 @@ export function CaricaFoto({
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl border border-dashed border-stone-400 bg-stone-50 p-4 sm:flex-row sm:flex-wrap sm:items-end"
+      className="flex flex-col gap-3 rounded-controllo border border-dashed border-bordo-forte bg-superficie-tenue p-4 sm:flex-row sm:flex-wrap sm:items-end"
       onSubmit={(e) => {
         e.preventDefault();
         void carica(e.currentTarget);
@@ -91,7 +91,7 @@ export function CaricaFoto({
           type="file"
           accept="image/jpeg,image/png,image/webp,image/heic"
           multiple
-          className="text-sm font-normal file:mr-3 file:h-10 file:rounded-lg file:border-0 file:bg-stone-200 file:px-3 file:font-semibold"
+          className="text-sm font-normal file:mr-3 file:h-10 file:rounded-lg file:border-0 file:bg-superficie-forte file:px-3 file:font-semibold"
         />
       </label>
       <label htmlFor={`${id}-stanza`} className={`${stileEtichetta} sm:w-56`}>
@@ -109,7 +109,7 @@ export function CaricaFoto({
         {inCorso ? t.inCorso : t.carica}
       </button>
       {stato && (
-        <p role={stato.errore ? "alert" : "status"} className={`text-sm sm:basis-full ${stato.errore ? "text-red-700" : "text-emerald-800"}`}>
+        <p role={stato.errore ? "alert" : "status"} className={`text-sm sm:basis-full ${stato.errore ? "text-errore-testo" : "text-successo-testo"}`}>
           {stato.testo}
         </p>
       )}

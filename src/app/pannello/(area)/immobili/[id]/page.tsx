@@ -8,7 +8,7 @@ import { CAMPI_DOMANDA, SchedaDomanda } from "@/components/pannello/Domande";
 import { Modulo } from "@/components/pannello/Modulo";
 import { Pallino, TESTO_FASCIA } from "@/components/pannello/Interesse";
 import { Schede } from "@/components/pannello/Schede";
-import { stileBottone, stileCampo, stileEtichetta, stileTesto } from "@/components/pannello/stili";
+import { stileBottone, stileCampo, stileEtichetta, stileTesto } from "@/components/stili";
 import { Stato } from "@/components/pannello/Stato";
 import { Traduzioni } from "@/components/pannello/Traduzioni";
 import { agenteCorrente } from "@/lib/pannello/accesso";
@@ -44,20 +44,20 @@ export async function generateMetadata() {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const sezione = "flex flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6";
+const sezione = "flex flex-col gap-5 scheda p-5 sm:p-6";
 
 function Titolo({ titolo, testo: t }: { titolo: string; testo?: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <h2 className="text-lg font-bold text-stone-900">{titolo}</h2>
-      {t && <p className="text-sm text-stone-600">{t}</p>}
+      <h2 className="text-lg font-bold text-testo">{titolo}</h2>
+      {t && <p className="text-sm text-testo-tenue">{t}</p>}
     </div>
   );
 }
 
 function Punto({ fatto, children, t }: { fatto: boolean; children: React.ReactNode; t: TestiPannello }) {
   return (
-    <li className={`flex items-center gap-2 text-sm ${fatto ? "text-emerald-900" : "text-amber-900"}`}>
+    <li className={`flex items-center gap-2 text-sm ${fatto ? "text-successo-su-fondo" : "text-avviso-su-fondo"}`}>
       <span aria-hidden="true">{fatto ? "✓" : "!"}</span>
       <span className="sr-only">{fatto ? t.scheda.fatto : t.scheda.daFare}</span>
       {children}
@@ -74,7 +74,7 @@ function StatoTesto({ approvato, scritto, t }: { approvato: boolean; scritto: bo
   return (
     <span
       className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold ${
-        approvato ? "bg-emerald-100 text-emerald-900" : "bg-stone-200 text-stone-800"
+        approvato ? "bg-successo-fondo text-successo-su-fondo" : "bg-superficie-forte text-testo-etichetta"
       }`}
     >
       {approvato ? t.scheda.approvata : scritto ? t.scheda.daApprovare : t.scheda.daScrivere}
@@ -170,29 +170,29 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
 
   return (
     <>
-      <div className="text-sm text-stone-600">
+      <div className="text-sm text-testo-tenue">
         <Link href="/pannello/immobili" className="underline">{tutti.menu.immobili}</Link> / {titolo}
       </div>
 
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
         {copertina && (
-          <span className="relative hidden h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-stone-200 sm:block">
+          <span className="relative hidden h-20 w-28 shrink-0 overflow-hidden rounded-controllo bg-superficie-forte sm:block">
             <Image src={copertina} alt="" fill unoptimized sizes="112px" className="object-cover" />
           </span>
         )}
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-stone-900">{titolo}</h1>
+            <h1 className="text-2xl font-bold text-testo">{titolo}</h1>
             <Stato stato={p.status} t={tutti} />
           </div>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-testo-tenue">
             {p.locality}
             {p.slug && (
               <>
                 {t.paginaPubblica}
                 {online ? (
-                  <a href={`/i/${p.slug}`} target="_blank" className="font-semibold text-[#0F5F5C] underline">
+                  <a href={`/i/${p.slug}`} target="_blank" className="font-semibold text-accento underline">
                     /i/{p.slug}
                   </a>
                 ) : (
@@ -226,15 +226,15 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
       </header>
 
       {online && !s?.verified_at && (
-        <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+        <p role="alert" className="rounded-scheda border border-errore-bordo bg-errore-fondo p-4 text-sm text-errore-su-fondo">
           <strong>{t.sospesaTitolo}</strong> {t.sospesaTesto}
         </p>
       )}
 
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         <aside className="flex flex-col gap-4 xl:order-2 xl:w-80 xl:shrink-0">
-          <section aria-labelledby="titolo-pronto" className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-5">
-            <h2 id="titolo-pronto" className="font-bold text-stone-900">{t.pronto}</h2>
+          <section aria-labelledby="titolo-pronto" className="flex flex-col gap-3 scheda p-5">
+            <h2 id="titolo-pronto" className="font-bold text-testo">{t.pronto}</h2>
             <ul className="flex flex-col gap-2.5">
               {passi.map((x) => (
                 <Punto key={x.testo} fatto={x.fatto} t={tutti}>
@@ -248,7 +248,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                 </Punto>
               ))}
             </ul>
-            <p className="hidden text-sm text-stone-600 xl:block">
+            <p className="hidden text-sm text-testo-tenue xl:block">
               {t.prontoSpiega}
             </p>
           </section>
@@ -275,9 +275,9 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                       <StatoTesto approvato={!!p.overview_approved_at} scritto={!!presentazione} t={tutti} />
                     </div>
                     {presentazione ? (
-                      <p className="line-clamp-5 whitespace-pre-line text-stone-800">{presentazione}</p>
+                      <p className="line-clamp-5 whitespace-pre-line text-testo-etichetta">{presentazione}</p>
                     ) : (
-                      <p className="text-stone-600">{t.nessunaPresentazione}</p>
+                      <p className="text-testo-tenue">{t.nessunaPresentazione}</p>
                     )}
                     <a href="#presentazione" className={`${stileBottone("secondario")} self-start`}>
                       {presentazione ? tutti.comune.modifica : t.scrivilaAI}
@@ -286,10 +286,10 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                   <section className={sezione}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <Titolo titolo={t.datiScheda} />
-                      <span className="text-sm text-stone-600">
+                      <span className="text-sm text-testo-tenue">
                         {s?.verified_at ? t.verificatiDa(s.verified_by ?? "", quando(s.verified_at, locale)) : s ? t.daVerificare : t.daCompilare}
                         {" · "}
-                        <a href="#dati" className="font-semibold text-[#0F5F5C] underline-offset-2 hover:underline">{tutti.comune.modifica}</a>
+                        <a href="#dati" className="font-semibold text-accento underline-offset-2 hover:underline">{tutti.comune.modifica}</a>
                       </span>
                     </div>
                     {s ? (
@@ -303,33 +303,33 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                           [c.disponibile, testo(s.availability, lt)],
                         ].map(([k, v]) => (
                           <div key={k}>
-                            <dt className="text-sm text-stone-600">{k}</dt>
-                            <dd className="font-semibold text-stone-900">{v}</dd>
+                            <dt className="text-sm text-testo-tenue">{k}</dt>
+                            <dd className="font-semibold text-testo">{v}</dd>
                           </div>
                         ))}
                       </dl>
                     ) : (
-                      <p className="text-stone-600">{t.schedaVuota}</p>
+                      <p className="text-testo-tenue">{t.schedaVuota}</p>
                     )}
                   </section>
                   <section className={sezione}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <Titolo titolo={t.ultimiContatti} />
-                      <Link href={`/pannello/contatti?immobile=${p.id}`} className="text-sm font-semibold text-[#0F5F5C] underline-offset-2 hover:underline">
+                      <Link href={`/pannello/contatti?immobile=${p.id}`} className="text-sm font-semibold text-accento underline-offset-2 hover:underline">
                         {tutti.comune.tuttiContatti}
                       </Link>
                     </div>
                     {contatti.length === 0 ? (
-                      <p className="text-stone-600">{t.nessunContatto}</p>
+                      <p className="text-testo-tenue">{t.nessunContatto}</p>
                     ) : (
-                      <ul className="flex flex-col divide-y divide-stone-100">
+                      <ul className="flex flex-col divide-y divide-bordo-tenue">
                         {contatti.map((k) => (
                           <li key={k.id} className="flex items-center gap-3 py-2.5">
                             <Pallino fascia={k.interesse.fascia} />
-                            <Link href={`/pannello/contatti?c=${k.id}`} className="flex-1 font-semibold text-stone-900 underline-offset-2 hover:underline">
+                            <Link href={`/pannello/contatti?c=${k.id}`} className="flex-1 font-semibold text-testo underline-offset-2 hover:underline">
                               {k.name} <span className={`text-sm font-medium ${TESTO_FASCIA[k.interesse.fascia]}`}>· {k.interesse.etichetta}</span>
                             </Link>
-                            <span className="text-sm text-stone-600">{giorno(k.created_at, locale)}</span>
+                            <span className="text-sm text-testo-tenue">{giorno(k.created_at, locale)}</span>
                           </li>
                         ))}
                       </ul>
@@ -354,7 +354,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                         </label>
                         <label className={stileEtichetta}>
                           <span>
-                            {tutti.comune.indirizzo} <span className="font-normal text-stone-500">{tutti.comune.nonMostrato}</span>
+                            {tutti.comune.indirizzo} <span className="font-normal text-testo-spento">{tutti.comune.nonMostrato}</span>
                           </span>
                           <input name="indirizzo" maxLength={200} defaultValue={p.address ?? ""} className={stileCampo} />
                         </label>
@@ -373,11 +373,11 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                               <option key={l} value={l}>{NOMI_LINGUE[l]}</option>
                             ))}
                           </select>
-                          <span className="font-normal text-stone-600">{tutti.comune.linguaTestiSpiega}</span>
+                          <span className="font-normal text-testo-tenue">{tutti.comune.linguaTestiSpiega}</span>
                         </label>
                         <label className={`${stileEtichetta} sm:col-span-2`}>
                           {t.indirizzoPagina}
-                          <span className="flex items-center gap-1 font-normal text-stone-600">
+                          <span className="flex items-center gap-1 font-normal text-testo-tenue">
                             /i/
                             <input
                               name="slug"
@@ -388,11 +388,11 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                               className={stileCampo}
                             />
                           </span>
-                          {online && <span className="font-normal text-stone-600">{t.slugBloccato}</span>}
+                          {online && <span className="font-normal text-testo-tenue">{t.slugBloccato}</span>}
                         </label>
                         <label className={`${stileEtichetta} sm:col-span-2`}>
                           <span>
-                            {t.domandeSuggerite} <span className="font-normal text-stone-500">{t.unaPerRiga5}</span>
+                            {t.domandeSuggerite} <span className="font-normal text-testo-spento">{t.unaPerRiga5}</span>
                           </span>
                           <textarea name="domande" rows={3} defaultValue={elenco(p.suggested_questions, lt).join("\n")} className={stileTesto} />
                         </label>
@@ -417,7 +417,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                         </label>
                         <label className={stileEtichetta}>
                           <span>
-                            {c.spese} <span className="font-normal text-stone-500">{c.seCiSono}</span>
+                            {c.spese} <span className="font-normal text-testo-spento">{c.seCiSono}</span>
                           </span>
                           <input name="spese" inputMode="decimal" defaultValue={formatoNumero(s?.monthly_fees_amount)} className={stileCampo} />
                         </label>
@@ -460,7 +460,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                       </div>
                       <label className={stileEtichetta}>
                         <span>
-                          {t.cosaSa} <span className="font-normal text-stone-500">{t.unaNotaPerRiga}</span>
+                          {t.cosaSa} <span className="font-normal text-testo-spento">{t.unaNotaPerRiga}</span>
                         </span>
                         <textarea
                           name="note"
@@ -469,19 +469,19 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                           placeholder={t.esempi.note}
                           className={stileTesto}
                         />
-                        <span className="font-normal text-stone-600">
+                        <span className="font-normal text-testo-tenue">
                           {t.cosaSaSpiega}
                         </span>
                       </label>
                     </Modulo>
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-stone-50 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-controllo bg-superficie-tenue p-4">
                       <p className="text-sm">
                         {s?.verified_at ? (
-                          <span className="text-emerald-900">
+                          <span className="text-successo-su-fondo">
                             <strong>{t.verificata}</strong>{t.verificataDa(s.verified_by ?? "", quando(s.verified_at, locale))}
                           </span>
                         ) : (
-                          <span className="text-stone-700">
+                          <span className="text-testo-secondario">
                             <strong>{t.nonVerificata}</strong>{t.nonVerificataTesto(online)}
                           </span>
                         )}
@@ -524,17 +524,17 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                       testo={t.stanzeTesto(approvate, stanze.length)}
                     />
                     {stanze.map((r) => (
-                      <div key={r.id} className="flex flex-col gap-3 rounded-xl border border-stone-200 p-4">
+                      <div key={r.id} className="flex flex-col gap-3 rounded-controllo border border-bordo p-4">
                         <div className="flex flex-wrap items-center gap-3">
-                          <h3 className="font-semibold text-stone-900">{testo(r.name, lt)}</h3>
+                          <h3 className="font-semibold text-testo">{testo(r.name, lt)}</h3>
                           <span
                             className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold ${
-                              r.approved_at ? "bg-emerald-100 text-emerald-900" : "bg-stone-200 text-stone-800"
+                              r.approved_at ? "bg-successo-fondo text-successo-su-fondo" : "bg-superficie-forte text-testo-etichetta"
                             }`}
                           >
                             {r.approved_at ? t.approvata : t.daApprovare}
                           </span>
-                          <span className="text-sm text-stone-600">
+                          <span className="text-sm text-testo-tenue">
                             {t.nFoto(foto.filter((f) => f.room_id === r.id).length)}
                           </span>
                         </div>
@@ -562,7 +562,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                             />
                           </label>
                         </Modulo>
-                        <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-3">
+                        <div className="flex flex-wrap gap-2 border-t border-bordo-tenue pt-3">
                           <Modulo azione={approvaStanza} etichetta={r.approved_at ? t.togliApprovazione : t.approvaTesto} variante={r.approved_at ? "secondario" : "primario"} className="flex flex-col gap-2">
                             <input type="hidden" name="stanza" value={r.id} />
                             <input type="hidden" name="approva" value={r.approved_at ? "no" : "si"} />
@@ -600,11 +600,11 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                         {foto.map((f) => {
                           const src = srcFoto(f.storage_path);
                           return (
-                            <li key={f.id} className="flex flex-col gap-3 rounded-xl border border-stone-200 p-3">
-                              <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-stone-200">
+                            <li key={f.id} className="flex flex-col gap-3 rounded-controllo border border-bordo p-3">
+                              <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-superficie-forte">
                                 {src && <Image src={src} alt={testo(f.caption, lt)} fill unoptimized sizes="320px" className="object-cover" />}
                                 {f.is_cover && (
-                                  <span className="absolute top-2 left-2 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-stone-900">
+                                  <span className="absolute top-2 left-2 rounded-full bg-superficie/95 px-2.5 py-1 text-xs font-semibold text-testo">
                                     {t.copertina}
                                   </span>
                                 )}
@@ -622,7 +622,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                                 </label>
                                 <label className={stileEtichetta}>
                                   <span>
-                                    {t.descrizione} <span className="font-normal text-stone-500">{t.perChiNonVede}</span>
+                                    {t.descrizione} <span className="font-normal text-testo-spento">{t.perChiNonVede}</span>
                                   </span>
                                   <input name="didascalia" maxLength={200} defaultValue={testo(f.caption, lt)} className={stileCampo} />
                                 </label>
@@ -654,7 +654,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                     />
                     <span
                       className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold ${
-                        p.overview_approved_at ? "bg-emerald-100 text-emerald-900" : "bg-stone-200 text-stone-800"
+                        p.overview_approved_at ? "bg-successo-fondo text-successo-su-fondo" : "bg-superficie-forte text-testo-etichetta"
                       }`}
                     >
                       {p.overview_approved_at ? t.approvata : presentazione ? t.daApprovare : t.daScrivere}
@@ -668,7 +668,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                     className="flex flex-col gap-2"
                   >
                     <input type="hidden" name="id" value={p.id} />
-                    <p className="text-sm text-stone-600">
+                    <p className="text-sm text-testo-tenue">
                       {t.usaSolo(!!s)}
                     </p>
                   </Modulo>
@@ -688,7 +688,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                     </label>
                   </Modulo>
                   {presentazione && (
-                    <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-3">
+                    <div className="flex flex-wrap gap-2 border-t border-bordo-tenue pt-3">
                       <Modulo
                         azione={approvaPresentazione}
                         etichetta={p.overview_approved_at ? t.togliApprovazione : t.approvaPresentazione}
@@ -717,8 +717,8 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                       testo={t.domandeTesto}
                     />
                     {aperte.length > 0 && (
-                      <div className="flex flex-col gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4">
-                        <span className="font-semibold text-orange-900">
+                      <div className="flex flex-col gap-3 rounded-controllo border border-domanda-bordo bg-domanda-fondo p-4">
+                        <span className="font-semibold text-domanda-su-fondo">
                           {tutti.comune.domandeSenzaRisposta(aperte.length)}
                         </span>
                         {aperte.map((d) => (
@@ -727,11 +727,11 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
                       </div>
                     )}
                     {domande.length === 0 && (
-                      <p className="text-stone-600">{t.nessunaDomanda}</p>
+                      <p className="text-testo-tenue">{t.nessunaDomanda}</p>
                     )}
                     {risposte.length > 0 && (
-                      <details className="rounded-xl bg-stone-50 px-4 py-3" open={aperte.length === 0}>
-                        <summary className="cursor-pointer text-sm font-semibold text-stone-800">
+                      <details className="rounded-controllo bg-superficie-tenue px-4 py-3" open={aperte.length === 0}>
+                        <summary className="cursor-pointer text-sm font-semibold text-testo-etichetta">
                           {t.giaRisposte(risposte.length)}
                         </summary>
                         <div className="mt-3 flex flex-col gap-3">
@@ -779,7 +779,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
           />
         </div>
       </div>
-      <p className="text-xs text-stone-500">{t.connesso(agente.nome)}</p>
+      <p className="text-xs text-testo-spento">{t.connesso(agente.nome)}</p>
     </>
   );
 }
@@ -787,7 +787,7 @@ async function Scheda({ params }: { params: PageProps<"/pannello/immobili/[id]">
 export default async function PaginaScheda({ params }: PageProps<"/pannello/immobili/[id]">) {
   const { t } = await pannelloIn();
   return (
-    <Suspense fallback={<p className="text-stone-500">{t.comune.caricamento}</p>}>
+    <Suspense fallback={<p className="text-testo-spento">{t.comune.caricamento}</p>}>
       <Scheda params={params} />
     </Suspense>
   );

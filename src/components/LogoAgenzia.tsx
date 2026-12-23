@@ -17,7 +17,7 @@ export function LogoAgenzia({
     return <img src={logo} alt={nome} className={`w-auto ${className}`} />;
   }
   return (
-    <span className="truncate text-[13px] font-bold tracking-wide text-stone-800">
+    <span className="truncate text-[13px] font-bold tracking-wide text-testo-etichetta">
       {nome.toUpperCase()}
     </span>
   );

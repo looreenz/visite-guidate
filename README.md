@@ -58,10 +58,17 @@ Il piano gratuito di Vercel non include né Haiku 5.5 né la zero data retention
 - Il pannello dell'agenzia ha le stesse tre lingue, senza cambiare indirizzi: la lingua si sceglie nel menu (cookie `lingua_pannello`), altrimenti è quella del browser. Testi in `src/lib/i18n/pannello.ts`; nel server `pannelloIn()` (`src/lib/pannello/lingua.ts`), nel browser `useTesti()`. I fogli con il QR e la risposta per i portali hanno una lingua a parte, scelta in «Link e QR» (`src/lib/i18n/fogli.ts`).
 - Traduzioni della casa demo: `supabase/traduzioni-casa-demo.sql` (in locale parte con `db reset`).
 
+## Colori e stile
+
+- Colori, angoli, ombre e carattere dei titoli si decidono solo in `src/app/globals.css`. Ogni colore ha un ruolo (`azione`, `accento`, `sfondo`, `superficie`, `testo`, `bordo`...) e si usa come classe: `bg-azione`, `text-testo-tenue`, `border-bordo`. Nei componenti niente `#0F5F5C` né `stone-600`.
+- La pagina per le agenzie ridefinisce alcuni ruoli nella classe `.tema-agenzie`. La pagina dell'immobile prende marca e pulsante principale dal colore dell'agenzia (`agency.color`, `src/lib/colori.ts`).
+- Pulsanti e campi: `src/components/stili.ts`. Schede, pastiglie e messaggi della chat: classi `scheda`, `pastiglia`, `riquadro-dato`, `fumetto-guida`, `fumetto-visitatore` in `globals.css`.
+
 ## Dove stanno le cose
 
 | Cosa | File |
 | --- | --- |
+| Colori e pezzi condivisi | `src/app/globals.css`, `src/components/stili.ts` |
 | Schema e dati della casa demo | `supabase/migrations/`, `supabase/seed.sql` |
 | Lettura dell'immobile dal database | `src/lib/immobile.ts` |
 | Modulo di contatto e invio email | `src/components/ModuloContatto.tsx`, `src/app/i/[slug]/azioni.ts` |

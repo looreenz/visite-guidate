@@ -38,14 +38,14 @@ export default async function Privacy({ params }: PageProps<"/[lingua]/i/[slug]/
   const Testo = TESTO[lingua];
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-5 py-8 text-[15px] leading-relaxed text-stone-800">
+    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-5 py-8 text-[15px] leading-relaxed text-testo-etichetta">
       <header className="flex flex-col gap-4">
         <LogoAgenzia nome={agenzia} logo={immobile.agenzia.logo} className="h-9 self-start" />
-        <Link href={`/${lingua}/i/${slug}`} className="text-sm font-semibold text-[#0F5F5C] underline">
+        <Link href={`/${lingua}/i/${slug}`} className="text-sm font-semibold text-accento underline">
           ‹ {{ it: "Torna a", es: "Volver a", en: "Back to" }[lingua]} {immobile.titolo}
         </Link>
-        <h1 className="text-2xl font-bold text-stone-900">{TITOLO[lingua]}</h1>
-        <p className="text-sm text-stone-600">
+        <h1 className="text-2xl font-bold text-testo">{TITOLO[lingua]}</h1>
+        <p className="text-sm text-testo-tenue">
           {
             {
               it: `Pagina dell'immobile e guida AI di ${agenzia}. Aggiornata il ${AGGIORNATA.it}.`,
@@ -327,7 +327,7 @@ const TESTO: Record<Lingua, (p: PropsTesto) => React.ReactNode> = {
 function Sezione({ titolo, children }: { titolo: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-bold text-stone-900">{titolo}</h2>
+      <h2 className="text-lg font-bold text-testo">{titolo}</h2>
       {children}
     </section>
   );

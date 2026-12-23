@@ -13,7 +13,7 @@ export function StatoContatto({ id, stato }: { id: string; stato: string }) {
   const [errore, setErrore] = useState(false);
 
   return (
-    <label className="flex items-center gap-2 text-sm text-stone-700">
+    <label className="flex items-center gap-2 text-sm text-testo-secondario">
       {t.contatti.stato}
       <select
         value={valore}
@@ -30,7 +30,7 @@ export function StatoContatto({ id, stato }: { id: string; stato: string }) {
             }
           });
         }}
-        className="h-9 rounded-lg border border-stone-300 bg-white px-2.5 text-sm text-stone-900 disabled:opacity-60"
+        className="h-9 rounded-lg border border-bordo-campo bg-superficie px-2.5 text-sm text-testo disabled:opacity-60"
       >
         {STATI_CONTATTO.map((s) => (
           <option key={s} value={s}>
@@ -39,7 +39,7 @@ export function StatoContatto({ id, stato }: { id: string; stato: string }) {
         ))}
       </select>
       {errore && (
-        <span role="alert" className="text-red-700">
+        <span role="alert" className="text-errore-testo">
           {t.contatti.nonSalvato}
         </span>
       )}

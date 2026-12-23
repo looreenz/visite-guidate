@@ -14,8 +14,9 @@ import { SchedaDesktop } from "./SchedaDesktop";
 import { LogoAgenzia } from "@/components/LogoAgenzia";
 import { useLingua } from "@/components/i18n/Lingua";
 import { SceltaLingua } from "@/components/i18n/SceltaLingua";
+import { stileBottone } from "@/components/stili";
+import { coloriAgenzia } from "@/lib/colori";
 import { testiPagina } from "@/lib/i18n/pagina";
-
 
 export type PropsGuida = {
   slug: string;
@@ -145,8 +146,8 @@ export function GuidaChat(props: PropsGuida) {
 
   return (
     <div
-      className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-white text-[15px] leading-[1.45] text-stone-900 lg:max-w-none lg:flex-row"
-      style={{ ["--accento" as string]: accento }}
+      className="tema-immobile mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-pagina text-[15px] leading-[1.45] text-testo lg:max-w-none lg:flex-row"
+      style={coloriAgenzia(accento)}
     >
       {/* Su computer: a sinistra foto e scheda sempre in vista, a destra la chat. */}
       <SchedaDesktop
@@ -157,15 +158,15 @@ export function GuidaChat(props: PropsGuida) {
         onApriVisita={() => setModulo("visita")}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-l lg:border-stone-200 xl:w-[480px]">
+      <div className="flex min-h-0 flex-1 flex-col lg:w-[440px] lg:flex-none lg:border-l lg:border-bordo xl:w-[480px]">
       {props.stanza ? (
         // Pagina di una stanza: si torna alla casa o si passa alla stanza dopo.
-        <nav aria-label={t.stanze} className="flex h-14 shrink-0 items-center justify-between gap-2 px-1 lg:border-b lg:border-stone-200 lg:px-3">
+        <nav aria-label={t.stanze} className="flex h-14 shrink-0 items-center justify-between gap-2 px-1 lg:border-b lg:border-bordo lg:px-3">
           <Link href={conDa(`/${lingua}/i/${slug}`)} className="flex h-11 min-w-0 items-center gap-1 px-2.5 text-sm font-semibold">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><path d="m15 18-6-6 6-6" /></svg>
             <span className="truncate">{props.titolo}</span>
           </Link>
-          <span className="shrink-0 text-[13px] text-stone-700">
+          <span className="shrink-0 text-[13px] text-testo-secondario">
             {t.stanzaDi(indiceStanza + 1, props.stanze.length)}
           </span>
           {successiva ? (
@@ -185,7 +186,7 @@ export function GuidaChat(props: PropsGuida) {
       )}
 
       {messages.length === 0 ? (
-        <div className="relative mx-3 h-[136px] shrink-0 lg:hidden [@media(max-height:600px)]:h-[104px] overflow-hidden rounded-2xl bg-[#E9E7E3] text-[13px] text-stone-600">
+        <div className="relative mx-3 h-[136px] shrink-0 lg:hidden [@media(max-height:600px)]:h-[104px] overflow-hidden rounded-scheda bg-foto-vuota text-[13px] text-testo-tenue">
           {galleria.length > 0 ? (
             <div
               className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
@@ -219,21 +220,21 @@ export function GuidaChat(props: PropsGuida) {
               {t.fotoPrincipale}
             </div>
           )}
-          <span className="pointer-events-none absolute bottom-3 left-3 rounded-[10px] bg-stone-900/80 px-2.5 py-1.5 text-[13px] font-semibold text-white">
+          <span className="pointer-events-none absolute bottom-3 left-3 rounded-dettaglio bg-scuro/80 px-2.5 py-1.5 text-[13px] font-semibold text-su-scuro">
             {props.titolo} · {props.localita}
           </span>
           {galleria.length > 1 && (
             <button
               type="button"
               onClick={() => apriGalleria(fotoVisibile)}
-              className="absolute right-3 bottom-3 rounded-[10px] bg-stone-900/80 px-2.5 py-1.5 text-[13px] font-semibold text-white"
+              className="absolute right-3 bottom-3 rounded-dettaglio bg-scuro/80 px-2.5 py-1.5 text-[13px] font-semibold text-su-scuro"
             >
               {galleria[fotoVisibile]?.didascalia} · {fotoVisibile + 1}/
               {galleria.length}
             </button>
           )}
           {props.demo && (
-            <span className="pointer-events-none absolute top-3 right-3 rounded-[10px] bg-white/90 px-2 py-1 text-[11px] font-bold tracking-wide text-stone-700">
+            <span className="pointer-events-none absolute top-3 right-3 rounded-dettaglio bg-targhetta px-2 py-1 text-[11px] font-bold tracking-wide text-su-targhetta">
               {t.immobileDiProva}
             </span>
           )}
@@ -244,9 +245,9 @@ export function GuidaChat(props: PropsGuida) {
           type="button"
           disabled={galleria.length === 0}
           onClick={() => apriGalleria(0)}
-          className="mx-3 flex h-16 shrink-0 items-center gap-3 rounded-2xl bg-stone-100 p-2 pr-3.5 text-left lg:hidden"
+          className="mx-3 flex h-16 shrink-0 items-center gap-3 rounded-scheda bg-superficie-media p-2 pr-3.5 text-left lg:hidden"
         >
-          <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-[#E9E7E3]">
+          <span className="relative size-12 shrink-0 overflow-hidden rounded-controllo bg-foto-vuota">
             {galleria[0] && (
               <Image
                 src={galleria[0].src}
@@ -262,7 +263,7 @@ export function GuidaChat(props: PropsGuida) {
               {props.titolo} · {props.localita}
             </span>
             {props.demo && (
-              <span className="text-[11px] font-bold tracking-wide text-stone-600">
+              <span className="text-[11px] font-bold tracking-wide text-testo-tenue">
                 {t.immobileDiProva}
               </span>
             )}
@@ -278,12 +279,12 @@ export function GuidaChat(props: PropsGuida) {
       <button
         type="button"
         onClick={() => setSchedaAperta(true)}
-        className="mx-3 mt-2.5 flex h-[52px] shrink-0 items-center lg:hidden gap-2.5 rounded-[14px] border border-stone-200 bg-white px-3.5 text-left"
+        className="mx-3 mt-2.5 flex h-[52px] shrink-0 items-center lg:hidden gap-2.5 rounded-[14px] border border-bordo bg-superficie px-3.5 text-left"
       >
-        <span className="text-[17px] font-bold text-[var(--accento)]">
+        <span className="text-[17px] font-bold text-accento">
           {props.prezzo}
         </span>
-        <span className="flex-1 text-[13px] text-stone-700">
+        <span className="flex-1 text-[13px] text-testo-secondario">
           {props.riassunto}
         </span>
         <span className="flex items-center gap-0.5 text-[13px] font-semibold">
@@ -292,28 +293,28 @@ export function GuidaChat(props: PropsGuida) {
         </span>
       </button>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3.5 pb-2 lg:px-5 lg:pt-5">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-chat px-4 pt-3.5 pb-2 lg:px-5 lg:pt-5">
         <div className="flex min-h-full flex-col justify-end gap-2.5">
           <div className="flex items-center gap-2">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--accento)] text-white">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accento text-su-accento">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
             </span>
-            <span className="text-xs text-stone-700">
-              <strong className="text-stone-900">{props.guida}</strong> ·{" "}
+            <span className="text-xs text-testo-secondario">
+              <strong className="text-testo">{props.guida}</strong> ·{" "}
               {t.assistenteDi(props.agenzia)}
             </span>
           </div>
           {props.stanza ? (
             // Il testo della stanza si mostra così com'è stato approvato: nessuna chiamata all'AI.
             <div className="flex max-w-[92%] flex-col gap-1 self-start">
-              <div className="rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-line">
+              <div className="fumetto-guida px-3.5 py-2.5 whitespace-pre-line">
                 {props.stanza.racconto}
               </div>
-              <span className="pl-1 text-[11px] text-stone-600">{t.testoApprovatoDa(props.agenzia)}</span>
+              <span className="pl-1 text-[11px] text-testo-tenue">{t.testoApprovatoDa(props.agenzia)}</span>
             </div>
           ) : (
             <>
-            <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5">
+            <div className="max-w-[90%] self-start fumetto-guida px-3.5 py-2.5">
               {props.saluto.presentati}{" "}
               {props.presentazione ? (
                 <>
@@ -324,7 +325,7 @@ export function GuidaChat(props: PropsGuida) {
                     onClick={() => setPresentazioneAperta((a) => !a)}
                     aria-expanded={presentazioneAperta}
                     aria-controls="presentazione"
-                    className="-mb-1 flex h-8 items-center gap-1 font-semibold text-[var(--accento)] lg:hidden"
+                    className="-mb-1 flex h-8 items-center gap-1 font-semibold text-accento lg:hidden"
                   >
                     {presentazioneAperta ? t.chiudiPresentazione : t.leggiPresentazione}
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={presentazioneAperta ? "-rotate-90" : "rotate-90"}><path d="m9 18 6-6-6-6" /></svg>
@@ -337,7 +338,7 @@ export function GuidaChat(props: PropsGuida) {
             {props.presentazione && (
               <div
                 id="presentazione"
-                className={`max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-line ${presentazioneAperta ? "" : "hidden lg:block"}`}
+                className={`max-w-[90%] self-start fumetto-guida px-3.5 py-2.5 whitespace-pre-line ${presentazioneAperta ? "" : "hidden lg:block"}`}
               >
                 {props.presentazione}
               </div>
@@ -346,7 +347,7 @@ export function GuidaChat(props: PropsGuida) {
           )}
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-stone-700">
+            <span className="text-xs font-semibold text-testo-secondario">
               {t.faiIlGiro}
             </span>
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
@@ -355,7 +356,7 @@ export function GuidaChat(props: PropsGuida) {
                   key={id}
                   href={linkStanza(id)}
                   aria-current={id === props.stanza?.id ? "page" : undefined}
-                  className="flex h-9 shrink-0 items-center rounded-full bg-stone-100 px-3 text-[13px] font-semibold aria-[current=page]:bg-[var(--accento)] aria-[current=page]:text-white"
+                  className="flex h-9 shrink-0 items-center rounded-full bg-gettone px-3 text-[13px] font-semibold aria-[current=page]:bg-accento aria-[current=page]:text-su-accento"
                 >
                   {nome}
                 </Link>
@@ -381,8 +382,8 @@ export function GuidaChat(props: PropsGuida) {
                       key={i}
                       className={
                         m.role === "user"
-                          ? "max-w-[82%] self-end rounded-[16px_4px_16px_16px] bg-[var(--accento)] px-3.5 py-2.5 whitespace-pre-wrap text-white"
-                          : "max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 whitespace-pre-wrap"
+                          ? "max-w-[82%] self-end fumetto-visitatore px-3.5 py-2.5 whitespace-pre-wrap"
+                          : "max-w-[90%] self-start fumetto-guida px-3.5 py-2.5 whitespace-pre-wrap"
                       }
                     >
                       {part.text}
@@ -391,14 +392,14 @@ export function GuidaChat(props: PropsGuida) {
                 })}
                 {mostraVisita && (
                   <>
-                  <div className="max-w-[90%] self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5">
+                  <div className="max-w-[90%] self-start fumetto-guida px-3.5 py-2.5">
                     {t.proponiVisita(props.agente)}
                   </div>
                   <div className="flex flex-wrap gap-2 self-start">
                     <button
                       type="button"
                       onClick={() => setModulo("visita")}
-                      className="flex h-11 shrink-0 items-center rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white"
+                      className={stileBottone("primario", "pillola")}
                     >
                       {t.chiediVisita}
                     </button>
@@ -410,7 +411,7 @@ export function GuidaChat(props: PropsGuida) {
                   <button
                     type="button"
                     onClick={() => setModulo("contatto")}
-                    className="flex h-11 shrink-0 items-center self-start rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white"
+                    className={`${stileBottone("primario", "pillola")} self-start`}
                   >
                     {t.lasciaDatiA(props.agente)}
                   </button>
@@ -421,7 +422,7 @@ export function GuidaChat(props: PropsGuida) {
 
           {status === "submitted" && (
             <div
-              className="self-start rounded-[4px_16px_16px_16px] bg-stone-100 px-3.5 py-2.5 text-stone-500"
+              className="self-start fumetto-guida px-3.5 py-2.5 text-testo-spento"
               aria-live="polite"
             >
               {t.staScrivendo(props.guida)}
@@ -431,14 +432,14 @@ export function GuidaChat(props: PropsGuida) {
           {error && (
             <div
               role="alert"
-              className="flex max-w-[90%] flex-col items-start gap-2 self-start rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-950"
+              className="flex max-w-[90%] flex-col items-start gap-2 self-start rounded-scheda border border-avviso-bordo bg-avviso-tenue px-3.5 py-2.5 text-sm text-avviso-su-fondo"
             >
               {messaggioErrore(error) ??
                 t.erroreChat(props.agente)}
               <button
                 type="button"
                 onClick={() => setModulo("contatto")}
-                className="flex h-11 shrink-0 items-center rounded-full bg-[var(--accento)] px-[18px] text-sm font-semibold text-white"
+                className={stileBottone("primario", "pillola")}
               >
                 {t.lasciaDatiA(props.agente)}
               </button>
@@ -451,13 +452,13 @@ export function GuidaChat(props: PropsGuida) {
 
       {messages.length === 0 && suggerite.length > 0 && (
         // Domande suggerite in una riga scorrevole sopra il campo, così non spingono via il benvenuto.
-        <div className="flex shrink-0 gap-1.5 overflow-x-auto border-t border-stone-200 px-3 pt-2.5 [scrollbar-width:none] lg:flex-wrap lg:overflow-visible">
+        <div className="flex shrink-0 gap-1.5 overflow-x-auto border-t border-bordo px-3 pt-2.5 [scrollbar-width:none] lg:flex-wrap lg:overflow-visible">
           {suggerite.map((q) => (
             <button
               key={q}
               type="button"
               onClick={() => invia(q)}
-              className="h-10 shrink-0 rounded-full border-[1.5px] border-[var(--accento)] bg-white px-3.5 text-sm font-semibold whitespace-nowrap text-[var(--accento)] hover:bg-stone-50"
+              className="h-10 shrink-0 rounded-full border-[1.5px] border-accento bg-superficie px-3.5 text-sm font-semibold whitespace-nowrap text-accento hover:bg-superficie-tenue"
             >
               {q}
             </button>
@@ -466,7 +467,7 @@ export function GuidaChat(props: PropsGuida) {
       )}
 
       <form
-        className={`flex shrink-0 items-center gap-2 px-3 pt-2.5 pb-1 ${messages.length === 0 && suggerite.length > 0 ? "" : "border-t border-stone-200"}`}
+        className={`flex shrink-0 items-center gap-2 px-3 pt-2.5 pb-1 ${messages.length === 0 && suggerite.length > 0 ? "" : "border-t border-bordo"}`}
         onSubmit={(e) => {
           e.preventDefault();
           invia(input);
@@ -482,13 +483,13 @@ export function GuidaChat(props: PropsGuida) {
           value={input}
           onChange={(e) => setInput(e.currentTarget.value)}
           placeholder={props.stanza ? t.chiediStanza : t.chiediCasa}
-          className="h-[46px] min-w-0 flex-1 rounded-full border border-stone-300 bg-white px-4 text-base outline-none focus:border-[var(--accento)]"
+          className="h-[46px] min-w-0 flex-1 rounded-full border border-bordo-campo bg-superficie px-4 text-base outline-none focus:border-accento"
         />
         <button
           type="submit"
           aria-label={t.invia}
           disabled={occupata || !input.trim()}
-          className="flex size-[46px] shrink-0 items-center justify-center rounded-full bg-[var(--accento)] text-white disabled:opacity-50"
+          className="flex size-[46px] shrink-0 items-center justify-center rounded-full bg-accento text-su-accento disabled:opacity-50"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         </button>
@@ -498,7 +499,7 @@ export function GuidaChat(props: PropsGuida) {
         <button
           type="button"
           onClick={() => setModulo("visita")}
-          className="flex h-11 shrink-0 items-center rounded-full px-2.5 text-[13px] font-semibold text-[var(--accento)] hover:bg-stone-100"
+          className="azione-fissa flex h-11 shrink-0 items-center rounded-full px-2.5 text-[13px] font-semibold text-accento hover:bg-superficie-media"
         >
           {t.chiediVisita}
         </button>
@@ -507,7 +508,7 @@ export function GuidaChat(props: PropsGuida) {
           type="button"
           onClick={() => setModulo("contatto")}
           aria-label={t.lasciaDatiA(props.agente)}
-          className="h-11 shrink-0 rounded-full px-2.5 text-[13px] font-semibold text-[var(--accento)] hover:bg-stone-100"
+          className="h-11 shrink-0 rounded-full px-2.5 text-[13px] font-semibold text-accento hover:bg-superficie-media"
         >
           {t.lasciaDati}
         </button>
@@ -518,13 +519,13 @@ export function GuidaChat(props: PropsGuida) {
         <Foglio titolo={t.schedaImmobile} onChiudi={() => setSchedaAperta(false)}>
           <div className="grid grid-cols-2 gap-2">
             {props.dati.map((d) => (
-              <div key={d.k} className="flex flex-col rounded-[10px] bg-stone-100 px-3 py-2.5">
-                <span className="text-xs text-stone-600">{d.k}</span>
+              <div key={d.k} className="flex flex-col riquadro-dato px-3 py-2.5">
+                <span className="text-xs text-testo-tenue">{d.k}</span>
                 <span className="font-bold">{d.v}</span>
               </div>
             ))}
           </div>
-          <span className="text-xs text-stone-700">{props.verificato}</span>
+          <span className="text-xs text-testo-secondario">{props.verificato}</span>
         </Foglio>
       )}
 
@@ -538,9 +539,9 @@ export function GuidaChat(props: PropsGuida) {
                 width={1200}
                 height={800}
                 sizes="(max-width: 480px) 100vw, (max-width: 1023px) 440px, 860px"
-                className="w-full rounded-2xl"
+                className="w-full rounded-scheda"
               />
-              <figcaption className="text-[13px] font-semibold text-stone-700">
+              <figcaption className="text-[13px] font-semibold text-testo-secondario">
                 {f.didascalia}
               </figcaption>
             </figure>
@@ -590,7 +591,7 @@ function Foglio({
 
   return (
     <div
-      className="fixed inset-0 z-10 flex flex-col justify-end bg-stone-900/50 lg:items-center lg:justify-center lg:p-8"
+      className="fixed inset-0 z-10 flex flex-col justify-end bg-scuro/50 lg:items-center lg:justify-center lg:p-8"
       onClick={onChiudi}
     >
       <div
@@ -600,16 +601,16 @@ function Foglio({
         onClick={(e) => e.stopPropagation()}
         // Gli angoli arrotondati stanno sul contenitore esterno, che taglia anche la barra di
         // scorrimento; scorre solo il riquadro interno.
-        className={`mx-auto flex max-h-[90dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[20px] bg-white lg:rounded-[20px] ${largo ? "lg:max-w-[920px]" : "lg:max-w-[520px]"}`}
+        className={`mx-auto flex max-h-[90dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-finestra bg-superficie lg:rounded-finestra ${largo ? "lg:max-w-[920px]" : "lg:max-w-[520px]"}`}
       >
         <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-5 pt-3 pb-7 lg:px-7">
-          <div className="sticky -top-3 z-10 -mt-3 flex items-center justify-between bg-white pt-3 pb-1">
+          <div className="sticky -top-3 z-10 -mt-3 flex items-center justify-between bg-superficie pt-3 pb-1">
             <h2 className="m-0 text-lg font-bold">{titolo}</h2>
             <button
               type="button"
               onClick={onChiudi}
               aria-label={testiPagina(lingua).chiudi}
-              className="flex size-11 items-center justify-center rounded-full bg-stone-100"
+              className="flex size-11 items-center justify-center rounded-full bg-superficie-media"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>

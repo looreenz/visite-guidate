@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { stileBottone, stileCampo, stileEtichetta, stileTesto } from "./stili";
+import { stileBottone, stileCampo, stileEtichetta, stileTesto } from "@/components/stili";
 import { LINGUE, LOCALE, NOMI_LINGUE, type Lingua } from "@/lib/i18n/lingue";
 import { testiReport } from "@/lib/i18n/report";
 import type { DatiReport, Periodo } from "@/lib/pannello/report";
@@ -58,10 +58,10 @@ export function ReportProprietario({ id, periodo, lingua, dati }: { id: string; 
       <style>{`@page { size: A4 portrait; margin: 12mm 14mm } @media print { html, body { background: #fff !important } }`}</style>
 
       <div className="flex flex-col gap-5 lg:w-96 lg:shrink-0 print:hidden">
-        <Link href={`/pannello/immobili/${id}#report`} className="text-sm font-semibold text-[#0F5F5C]">
+        <Link href={`/pannello/immobili/${id}#report`} className="text-sm font-semibold text-accento">
           {t.indietro}
         </Link>
-        <h1 className="text-2xl font-bold text-stone-900">{t.titolo}</h1>
+        <h1 className="text-2xl font-bold text-testo">{t.titolo}</h1>
 
         <div className="grid grid-cols-2 gap-3">
           <label className={stileEtichetta}>
@@ -98,12 +98,12 @@ export function ReportProprietario({ id, periodo, lingua, dati }: { id: string; 
             onChange={(e) => setAltreVisite(Math.min(99, Math.max(0, Math.trunc(Number(e.target.value)) || 0)))}
             className={stileCampo}
           />
-          <span className="font-normal text-stone-600">{t.altreVisiteSpiega}</span>
+          <span className="font-normal text-testo-tenue">{t.altreVisiteSpiega}</span>
         </label>
 
         <label className={stileEtichetta}>
           <span>
-            {t.commento} <span className="font-normal text-stone-500">{t.facoltativo}</span>
+            {t.commento} <span className="font-normal text-testo-spento">{t.facoltativo}</span>
           </span>
           <textarea
             rows={4}
@@ -117,15 +117,15 @@ export function ReportProprietario({ id, periodo, lingua, dati }: { id: string; 
 
         {dati.senzaRisposta.length > 0 && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-semibold text-stone-800">{t.domande}</legend>
-            <p className="text-sm text-stone-600">{t.domandeSpiega}</p>
+            <legend className="mb-1 text-sm font-semibold text-testo-etichetta">{t.domande}</legend>
+            <p className="text-sm text-testo-tenue">{t.domandeSpiega}</p>
             {dati.senzaRisposta.map((q) => (
-              <label key={q.id} className="flex min-h-11 items-center gap-3 text-sm text-stone-900">
+              <label key={q.id} className="flex min-h-11 items-center gap-3 text-sm text-testo">
                 <input
                   type="checkbox"
                   checked={!nascoste.includes(q.id)}
                   onChange={(e) => setNascoste((n) => (e.target.checked ? n.filter((x) => x !== q.id) : [...n, q.id]))}
-                  className="size-5 shrink-0 accent-[#0F5F5C]"
+                  className="size-5 shrink-0 accent-accento"
                 />
                 {q.testo}
               </label>
@@ -135,12 +135,12 @@ export function ReportProprietario({ id, periodo, lingua, dati }: { id: string; 
 
         <div className="flex flex-col items-start gap-2">
           <BottoneStampa etichetta={t.pdf} />
-          <p className="text-sm text-stone-600">{t.pdfSpiega}</p>
+          <p className="text-sm text-testo-tenue">{t.pdfSpiega}</p>
         </div>
 
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-stone-800">{t.messaggio}</h2>
-          <p lang={lingua} className="rounded-xl border border-stone-200 bg-white p-3 text-sm whitespace-pre-line text-stone-700">
+          <h2 className="text-sm font-semibold text-testo-etichetta">{t.messaggio}</h2>
+          <p lang={lingua} className="rounded-controllo border border-bordo bg-superficie p-3 text-sm whitespace-pre-line text-testo-secondario">
             {messaggio}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -156,27 +156,27 @@ export function ReportProprietario({ id, periodo, lingua, dati }: { id: string; 
             </a>
           </div>
         </div>
-        <p className="text-xs text-stone-500">{t.nonSalvato}</p>
+        <p className="text-xs text-testo-spento">{t.nonSalvato}</p>
       </div>
 
       <article
         lang={lingua}
-        className="flex w-full min-w-0 flex-col gap-8 bg-white p-6 text-stone-900 shadow-lg sm:p-10 lg:max-w-[210mm] lg:flex-1 print:max-w-none print:gap-5 print:p-0 print:text-sm print:shadow-none"
+        className="flex w-full min-w-0 flex-col gap-8 bg-superficie p-6 text-testo shadow-sopra sm:p-10 lg:max-w-[210mm] lg:flex-1 print:max-w-none print:gap-5 print:p-0 print:text-sm print:shadow-none"
         style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
       >
-        <header className="flex flex-col gap-5 border-b border-stone-200 pb-6 print:gap-3 print:pb-4">
+        <header className="flex flex-col gap-5 border-b border-bordo pb-6 print:gap-3 print:pb-4">
           {dati.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={dati.logo} alt={dati.agenzia} className="h-9 self-start" />
           ) : (
-            <span className="font-semibold text-[#0F5F5C]">{dati.agenzia}</span>
+            <span className="font-semibold text-accento">{dati.agenzia}</span>
           )}
           <div className="flex flex-col gap-1">
             <h2 className="text-3xl leading-tight font-bold text-balance">{r.titolo}</h2>
-            <p className="text-lg text-stone-700">
+            <p className="text-lg text-testo-secondario">
               {dati.titolo}, {dati.localita}
             </p>
-            <p className="text-stone-600">{r.periodo(giorno(dati.dal, lingua), giorno(dati.al, lingua))}</p>
+            <p className="text-testo-tenue">{r.periodo(giorno(dati.dal, lingua), giorno(dati.al, lingua))}</p>
           </div>
         </header>
 
@@ -188,16 +188,16 @@ export function ReportProprietario({ id, periodo, lingua, dati }: { id: string; 
         </dl>
 
         {commento.trim() && (
-          <section className="flex break-inside-avoid flex-col gap-2 rounded-xl bg-[#E6F0EF] p-5 print:p-4">
+          <section className="flex break-inside-avoid flex-col gap-2 rounded-controllo bg-accento-tenue p-5 print:p-4">
             <h3 className="font-bold">{r.commento}</h3>
-            <p className="whitespace-pre-line text-stone-700">{commento.trim()}</p>
+            <p className="whitespace-pre-line text-testo-secondario">{commento.trim()}</p>
           </section>
         )}
 
         <section className="flex break-inside-avoid flex-col gap-4">
           <h3 className="text-xl font-bold">{r.cosaChiedono}</h3>
           {dati.argomenti.length === 0 ? (
-            <p className="text-stone-600">{r.nessunaDomanda}</p>
+            <p className="text-testo-tenue">{r.nessunaDomanda}</p>
           ) : (
             <ul className="flex flex-col gap-2.5 print:gap-1.5">
               {dati.argomenti.map((a) => (
@@ -205,7 +205,7 @@ export function ReportProprietario({ id, periodo, lingua, dati }: { id: string; 
                   <span>{r.argomenti[a.argomento]}</span>
                   <span className="text-right font-semibold tabular-nums sm:order-last print:order-last">{a.totale}</span>
                   <span aria-hidden="true" className="col-span-2 h-2.5 sm:col-span-1 print:col-span-1">
-                    <span className="block h-full rounded-r-full bg-[#0F5F5C]" style={{ width: `${(a.totale / massimo) * 100}%` }} />
+                    <span className="block h-full rounded-r-full bg-accento" style={{ width: `${(a.totale / massimo) * 100}%` }} />
                   </span>
                 </li>
               ))}
@@ -216,7 +216,7 @@ export function ReportProprietario({ id, periodo, lingua, dati }: { id: string; 
         {mostrate.length > 0 && (
           <section className="flex break-inside-avoid flex-col gap-3">
             <h3 className="text-xl font-bold">{r.senzaRisposta}</h3>
-            <p className="text-stone-600">{r.senzaRispostaSpiega}</p>
+            <p className="text-testo-tenue">{r.senzaRispostaSpiega}</p>
             <ul className="flex list-disc flex-col gap-1.5 pl-5">
               {mostrate.map((q) => (
                 <li key={q.id}>{q.testo}</li>
@@ -225,7 +225,7 @@ export function ReportProprietario({ id, periodo, lingua, dati }: { id: string; 
           </section>
         )}
 
-        <footer className="mt-auto flex flex-col gap-2 border-t border-stone-200 pt-5 text-sm text-stone-600 print:gap-1 print:pt-3 print:text-xs">
+        <footer className="mt-auto flex flex-col gap-2 border-t border-bordo pt-5 text-sm text-testo-tenue print:gap-1 print:pt-3 print:text-xs">
           <p>
             {r.comeContiamo}
             {dati.contateDal && ` ${r.contateDal(giorno(dati.contateDal, lingua))}`}
@@ -240,11 +240,11 @@ export function ReportProprietario({ id, periodo, lingua, dati }: { id: string; 
 function Numero({ nome, valore, sotto }: { nome: string; valore: number; sotto?: string }) {
   return (
     <div className="flex flex-col-reverse justify-end gap-1">
-      <dt className="text-sm leading-snug text-stone-600">
+      <dt className="text-sm leading-snug text-testo-tenue">
         {nome}
         {sotto && <span className="block">({sotto})</span>}
       </dt>
-      <dd className="text-4xl font-bold text-[#0F5F5C] tabular-nums">{valore}</dd>
+      <dd className="text-4xl font-bold text-accento tabular-nums">{valore}</dd>
     </div>
   );
 }

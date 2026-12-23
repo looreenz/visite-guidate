@@ -5,7 +5,7 @@ import { testiFogli } from "@/lib/i18n/fogli";
 import { isLingua, LINGUE, NOMI_LINGUE, type Lingua } from "@/lib/i18n/lingue";
 import { BottoneCopia } from "./BottoneCopia";
 import { useTesti } from "./Lingua";
-import { stileBottone, stileCampo, stileEtichetta, stileTesto } from "./stili";
+import { stileBottone, stileCampo, stileEtichetta, stileTesto } from "@/components/stili";
 
 type Agente = { id: string; nome: string; slug: string | null };
 
@@ -76,7 +76,7 @@ export function CondividiImmobile({
               </option>
             ))}
           </select>
-          <span className="font-normal text-stone-600">{t.chiPresentaSpiega}</span>
+          <span className="font-normal text-testo-tenue">{t.chiPresentaSpiega}</span>
         </label>
       )}
 
@@ -96,16 +96,16 @@ export function CondividiImmobile({
             </option>
           ))}
         </select>
-        <span className="font-normal text-stone-600">{t.linguaCompratoriSpiega}</span>
+        <span className="font-normal text-testo-tenue">{t.linguaCompratoriSpiega}</span>
       </label>
 
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-semibold text-stone-800">{t.linkPubblico}</span>
+        <span className="text-sm font-semibold text-testo-etichetta">{t.linkPubblico}</span>
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={link}
             target="_blank"
-            className="min-w-0 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 font-mono text-sm break-all text-[#0F5F5C] underline"
+            className="min-w-0 rounded-controllo border border-bordo bg-superficie-tenue px-3 py-2.5 font-mono text-sm break-all text-accento underline"
           >
             {link}
           </a>
@@ -120,10 +120,10 @@ export function CondividiImmobile({
           alt={t.qrPer(link)}
           width={192}
           height={192}
-          className="size-48 rounded-xl border border-stone-200 bg-white"
+          className="size-48 rounded-controllo border border-bordo bg-superficie"
         />
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-testo-tenue">
             {t.perVetrina}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -134,7 +134,7 @@ export function CondividiImmobile({
               {t.foglioA5}
             </a>
           </div>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-testo-tenue">
             {t.cartelliSpiega}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -153,7 +153,7 @@ export function CondividiImmobile({
               {t.scaricaSvg}
             </a>
           </div>
-          <p className="text-xs text-stone-500">{t.pngSvg}</p>
+          <p className="text-xs text-testo-spento">{t.pngSvg}</p>
         </div>
       </div>
 
@@ -169,7 +169,7 @@ export function CondividiImmobile({
             }}
             className={`${stileTesto} font-normal`}
           />
-          <span className="font-normal text-stone-600">
+          <span className="font-normal text-testo-tenue">
             {t.rispostaSpiega}
           </span>
         </label>

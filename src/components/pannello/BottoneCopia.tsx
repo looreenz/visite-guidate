@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { stileBottone } from "./stili";
+import { stileBottone } from "@/components/stili";
 import { useTesti } from "./Lingua";
 
 /** Copia un testo negli appunti e lo dice sul bottone. */
@@ -30,7 +30,7 @@ export function BottoneCopia({ testo, etichetta }: { testo: string; etichetta: s
       <span role="status" className="sr-only">
         {stato === "copiato" ? t.copiatoAppunti : stato === "errore" ? t.copiaErrore : ""}
       </span>
-      {stato === "errore" && <span className="text-sm text-red-700">{t.copiaErrore}</span>}
+      {stato === "errore" && <span className="text-sm text-errore-testo">{t.copiaErrore}</span>}
     </>
   );
 }

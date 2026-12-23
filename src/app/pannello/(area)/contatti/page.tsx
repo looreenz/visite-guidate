@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { FasciaInteresse, Pallino, TESTO_FASCIA } from "@/components/pannello/Interesse";
 import { EtichettaVisita, Visita } from "@/components/pannello/Visita";
 import { StatoContatto } from "@/components/pannello/StatoContatto";
-import { stileBottone } from "@/components/pannello/stili";
+import { stileBottone } from "@/components/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import type { TestiPannello } from "@/lib/i18n/pannello";
 import { FASCE, nomeFascia, type Fascia } from "@/lib/interesse";
@@ -105,12 +105,12 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
 
   const filtroLink = (attivo: boolean) =>
     `inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold ${
-      attivo ? "bg-stone-900 text-white" : "border border-stone-300 bg-white text-stone-800 hover:bg-stone-50"
+      attivo ? "bg-scuro text-su-scuro" : "border border-bordo-campo bg-superficie text-testo-etichetta hover:bg-superficie-tenue"
     }`;
 
   if (contatti.data.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
+      <div className="rounded-scheda border border-dashed border-bordo-campo bg-superficie p-8 text-center text-testo-tenue">
         {t.contatti.nessuno}
       </div>
     );
@@ -158,14 +158,14 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
       </div>
 
       {mostrati.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
+        <div className="rounded-scheda border border-dashed border-bordo-campo bg-superficie p-8 text-center text-testo-tenue">
           {t.contatti.nessunoInFascia}
         </div>
       ) : (
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           <ul
             aria-label={t.contatti.elenco}
-            className={`min-w-0 flex-col divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white lg:sticky lg:top-6 lg:flex lg:w-[380px] lg:shrink-0 ${
+            className={`min-w-0 flex-col divide-y divide-bordo-tenue overflow-hidden scheda lg:sticky lg:top-6 lg:flex lg:w-[380px] lg:shrink-0 ${
               soloDettaglio ? "hidden" : "flex"
             }`}
           >
@@ -176,27 +176,27 @@ async function Elenco({ searchParams }: { searchParams: PageProps<"/pannello/con
                   <Link
                     href={link({ immobile: filtro, fascia: filtroFascia, c: c.id })}
                     aria-current={attivo ? "true" : undefined}
-                    className="flex items-center gap-3 px-4 py-3.5 hover:bg-stone-50 lg:aria-[current=true]:bg-[#E6F0EF] lg:aria-[current=true]:shadow-[inset_3px_0_0_#0F5F5C]"
+                    className="flex items-center gap-3 px-4 py-3.5 hover:bg-superficie-tenue lg:aria-[current=true]:bg-accento-tenue lg:aria-[current=true]:shadow-[inset_3px_0_0_var(--accento)]"
                   >
                     <Pallino fascia={c.interesse.fascia} />
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate font-semibold text-stone-900">{c.name}</span>
-                      <span className="truncate text-sm text-stone-600">
+                      <span className="truncate font-semibold text-testo">{c.name}</span>
+                      <span className="truncate text-sm text-testo-tenue">
                         <span className={`font-medium ${TESTO_FASCIA[c.interesse.fascia]}`}>{c.interesse.etichetta}</span>
                         {" · "}
                         {nomi.get(c.property_id) ?? t.comune.immobile}
                       </span>
                       {c.visit_at && c.visit_status && c.visit_status !== "annullata" && (
-                        <span className="mt-1 flex flex-wrap items-center gap-2 text-sm font-medium text-stone-800">
+                        <span className="mt-1 flex flex-wrap items-center gap-2 text-sm font-medium text-testo-etichetta">
                           {t.visita.titolo} {visitaBreve(new Date(c.visit_at), lingua)}
                           <EtichettaVisita stato={c.visit_status as StatoVisita} t={t} />
                         </span>
                       )}
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
-                      <span className="text-sm text-stone-600">{quandoBreve(c.created_at, locale)}</span>
+                      <span className="text-sm text-testo-tenue">{quandoBreve(c.created_at, locale)}</span>
                       {c.status === "nuovo" && (
-                        <span className="inline-flex h-5 items-center rounded-full bg-[#0F5F5C] px-2 text-[11px] font-bold text-white">
+                        <span className="inline-flex h-5 items-center rounded-full bg-accento px-2 text-[11px] font-bold text-su-accento">
                           {t.contatti.nuovo}
                         </span>
                       )}
@@ -294,20 +294,20 @@ function Dettaglio({
   return (
     <section
       aria-label={t.contatti.contatto(c.name)}
-      className={`min-w-0 flex-1 flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 lg:flex ${nascosto ? "hidden" : "flex"}`}
+      className={`min-w-0 flex-1 flex-col gap-5 scheda p-5 sm:p-6 lg:flex ${nascosto ? "hidden" : "flex"}`}
     >
-      <Link href={indietro} className="-mt-1 text-sm font-semibold text-[#0F5F5C] lg:hidden">
+      <Link href={indietro} className="-mt-1 text-sm font-semibold text-accento lg:hidden">
         {t.contatti.indietro}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="flex items-center gap-2 text-xl font-bold text-stone-900">
+          <h2 className="flex items-center gap-2 text-xl font-bold text-testo">
             {c.name}
             {c.status === "nuovo" && (
-              <span className="inline-flex h-5 items-center rounded-full bg-[#0F5F5C] px-2 text-[11px] font-bold text-white">{t.contatti.nuovo}</span>
+              <span className="inline-flex h-5 items-center rounded-full bg-accento px-2 text-[11px] font-bold text-su-accento">{t.contatti.nuovo}</span>
             )}
           </h2>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-testo-tenue">
             <Link href={`/pannello/immobili/${c.property_id}`} className="underline-offset-2 hover:underline">
               {immobile}
             </Link>
@@ -341,9 +341,9 @@ function Dettaglio({
           {etichette.map((e) => {
             const { chi, cosa } = dividi(e);
             return (
-              <div key={e} className="flex flex-col rounded-xl border border-stone-200 px-4 py-3">
-                {chi && <dt className="text-sm text-stone-600">{chi}</dt>}
-                <dd className="font-semibold text-stone-900 first-letter:uppercase">{cosa}</dd>
+              <div key={e} className="flex flex-col rounded-controllo border border-bordo px-4 py-3">
+                {chi && <dt className="text-sm text-testo-tenue">{chi}</dt>}
+                <dd className="font-semibold text-testo first-letter:uppercase">{cosa}</dd>
               </div>
             );
           })}
@@ -352,14 +352,14 @@ function Dettaglio({
 
       {c.summary && (
         <div className="flex flex-col gap-1">
-          <h3 className="font-bold text-stone-900">{t.contatti.cosaHaChiesto}</h3>
-          <p className="whitespace-pre-line text-stone-800">{c.summary}</p>
+          <h3 className="font-bold text-testo">{t.contatti.cosaHaChiesto}</h3>
+          <p className="whitespace-pre-line text-testo-etichetta">{c.summary}</p>
         </div>
       )}
       {c.message && (
         <div className="flex flex-col gap-1">
-          <h3 className="font-bold text-stone-900">{t.contatti.messaggio}</h3>
-          <p className="whitespace-pre-line text-stone-800">{c.message}</p>
+          <h3 className="font-bold text-testo">{t.contatti.messaggio}</h3>
+          <p className="whitespace-pre-line text-testo-etichetta">{c.message}</p>
         </div>
       )}
 
@@ -391,10 +391,10 @@ export default async function Contatti({ searchParams }: PageProps<"/pannello/co
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-3xl font-bold tracking-tight text-stone-900">{t.contatti.titolo}</h1>
-        <p className="text-stone-600">{t.contatti.sottotitolo}</p>
+        <h1 className="text-3xl font-bold tracking-tight text-testo">{t.contatti.titolo}</h1>
+        <p className="text-testo-tenue">{t.contatti.sottotitolo}</p>
       </div>
-      <Suspense fallback={<p className="text-stone-500">{t.comune.caricamento}</p>}>
+      <Suspense fallback={<p className="text-testo-spento">{t.comune.caricamento}</p>}>
         <Elenco searchParams={searchParams} />
       </Suspense>
     </>

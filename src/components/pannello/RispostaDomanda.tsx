@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { ignoraDomanda, rispondiDomanda } from "@/app/pannello/(area)/domande/azioni";
 import { useTesti } from "./Lingua";
-import { stileBottone, stileTesto } from "./stili";
+import { stileBottone, stileTesto } from "@/components/stili";
 
 /** Campo della risposta con «Rispondi» e «Ignora» sulla stessa riga. */
 export function RispostaDomanda({ id, domanda, risposta }: { id: string; domanda: string; risposta: string | null }) {
@@ -33,7 +33,7 @@ export function RispostaDomanda({ id, domanda, risposta }: { id: string; domanda
           {risposta ? t.domande.togliRisposta : t.domande.ignora}
         </button>
         {esito && !inCorso && (
-          <p role={esito.ok ? "status" : "alert"} className={`text-sm ${esito.ok ? "text-emerald-800" : "text-red-700"}`}>
+          <p role={esito.ok ? "status" : "alert"} className={`text-sm ${esito.ok ? "text-successo-testo" : "text-errore-testo"}`}>
             {esito.messaggio}
           </p>
         )}

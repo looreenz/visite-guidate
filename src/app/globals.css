@@ -1,7 +1,253 @@
 @import "tailwindcss";
 
+/*
+ * Colori, angoli, ombre e caratteri del sito: si decidono solo qui.
+ *
+ * Ogni colore ha un ruolo, non un nome: nei componenti si scrive `bg-azione` o `text-testo-tenue`,
+ * mai `bg-[#0F5F5C]` o `text-stone-600`. Per cambiare palette bastano i valori qui sotto; una parte
+ * del sito può averne di suoi ridefinendo le variabili in una classe (vedi `.tema-agenzie`).
+ */
+:root {
+  /* Fondi, dal più chiaro. `superficie` è quello di schede, campi e finestre. */
+  --sfondo: var(--color-stone-50);
+  --sfondo-pannello: var(--color-stone-100);
+  --superficie: var(--color-white);
+  --superficie-tenue: var(--color-stone-50);
+  --superficie-media: var(--color-stone-100);
+  --superficie-forte: var(--color-stone-200);
+  --foto-vuota: #e9e7e3;
+
+  /* Testi, dal più forte. */
+  --testo: var(--color-stone-900);
+  --testo-etichetta: var(--color-stone-800);
+  --testo-secondario: var(--color-stone-700);
+  --testo-tenue: var(--color-stone-600);
+  --testo-spento: var(--color-stone-500);
+  --testo-segnaposto: var(--color-stone-400);
+
+  --bordo-tenue: var(--color-stone-100);
+  --bordo: var(--color-stone-200);
+  --bordo-campo: var(--color-stone-300);
+  --bordo-forte: var(--color-stone-400);
+  --barra-hover: var(--color-stone-400);
+
+  /* Colore di marca: prezzo, link, messaggi del visitatore, selezioni. Sulla pagina
+     dell'immobile è quello dell'agenzia (`coloriAgenzia` in src/lib/colori.ts). */
+  --accento: #0f5f5c;
+  --accento-hover: #0a403e;
+  --accento-tenue: #e6f0ef;
+  --su-accento: var(--color-white);
+  --su-accento-tenue: #cfe3e1;
+
+  /* Il pulsante principale. Oggi è uguale al colore di marca, ma può averne uno suo. */
+  --azione: #0f5f5c;
+  --azione-hover: #0a403e;
+  --su-azione: var(--color-white);
+
+  /* Secondo colore, per i dettagli e per il pulsante sopra un fondo di marca. */
+  --risalto: #7fe3d1;
+  --risalto-hover: #a6eee1;
+  --su-risalto: #0b1716;
+
+  /* Fondo scuro: velo delle finestre, scritte sulle foto, filtri attivi. */
+  --scuro: var(--color-stone-900);
+  --scuro-tenue: var(--color-stone-800);
+  --su-scuro: var(--color-white);
+
+  /* Pagina dell'immobile: il fondo, quello dietro ai messaggi, i messaggi della guida (quelli
+     del visitatore sono in `accento`). */
+  --pagina: var(--color-white);
+  --chat: var(--color-white);
+  --fumetto: var(--color-stone-100);
+  /* Le stanze da toccare in chat e i riquadri dei dati. */
+  --gettone: var(--color-stone-100);
+  /* Targhetta sulle foto («Immobile di prova»). */
+  --targhetta: rgb(255 255 255 / 0.9);
+  --su-targhetta: var(--color-stone-700);
+
+  /* Stati. `-testo` sta su fondo chiaro, `-su-fondo` sul suo `-fondo`. */
+  --errore-testo: var(--color-red-700);
+  --errore-fondo: var(--color-red-50);
+  --errore-su-fondo: var(--color-red-900);
+  --errore-bordo: var(--color-red-200);
+  --errore-bordo-forte: var(--color-red-300);
+  --errore-campo: var(--color-red-500);
+  --errore-su-accento: var(--color-red-200);
+  --avviso: var(--color-amber-500);
+  --avviso-testo: var(--color-amber-800);
+  --avviso-tenue: var(--color-amber-50);
+  --avviso-fondo: var(--color-amber-100);
+  --avviso-su-fondo: var(--color-amber-900);
+  --avviso-bordo: var(--color-amber-200);
+  --successo-testo: var(--color-emerald-800);
+  --successo-fondo: var(--color-emerald-100);
+  --successo-su-fondo: var(--color-emerald-900);
+  --domanda-testo: var(--color-orange-800);
+  --domanda-fondo: var(--color-orange-50);
+  --domanda-fondo-hover: var(--color-orange-100);
+  --domanda-su-fondo: var(--color-orange-900);
+  --domanda-bordo: var(--color-orange-200);
+  --venduto-fondo: var(--color-blue-100);
+  --venduto-su-fondo: var(--color-blue-900);
+
+  /* Interesse dei contatti. */
+  --caldo: var(--color-red-600);
+  --caldo-testo: var(--color-red-800);
+  --caldo-fondo: var(--color-red-50);
+  --caldo-su-fondo: var(--color-red-900);
+  --tiepido: var(--color-amber-500);
+  --tiepido-testo: var(--color-amber-800);
+  --tiepido-fondo: var(--color-amber-50);
+  --tiepido-su-fondo: var(--color-amber-900);
+  --freddo: var(--color-sky-600);
+  --freddo-testo: var(--color-sky-800);
+  --freddo-fondo: var(--color-sky-50);
+  --freddo-su-fondo: var(--color-sky-900);
+
+  /* Verde di WhatsApp: è il loro, non segue la palette. */
+  --whatsapp: #1da851;
+
+  --carattere-titolo: var(--font-inter), system-ui, sans-serif;
+}
+
+/* La pagina per le agenzie: stessi ruoli, neutri un po' più verdi e titoli in Space Grotesk. */
+.tema-agenzie {
+  --sfondo: #f5f7f5;
+  --testo: #0b1716;
+  --testo-secondario: #4b5e5a;
+  --testo-tenue: #5b6e6a;
+  --bordo: #dce5e2;
+  --bordo-forte: #c9d6d3;
+  --accento-tenue: #e3f4f0;
+  --scuro: #0b1716;
+  --carattere-titolo: var(--font-grotesk);
+
+  /* Il telefono disegnato in cima, con dentro la pagina di un immobile. */
+  --telefono: #132523;
+  --telefono-bordo: #23403c;
+  --telefono-sfondo: #f7f6f3;
+  --telefono-testo: #1c1917;
+  --fumetto: #eceae6;
+}
+
 @theme inline {
   --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-titolo: var(--carattere-titolo);
+
+  --color-sfondo: var(--sfondo);
+  --color-sfondo-pannello: var(--sfondo-pannello);
+  --color-superficie: var(--superficie);
+  --color-superficie-tenue: var(--superficie-tenue);
+  --color-superficie-media: var(--superficie-media);
+  --color-superficie-forte: var(--superficie-forte);
+  --color-foto-vuota: var(--foto-vuota);
+  --color-testo: var(--testo);
+  --color-testo-etichetta: var(--testo-etichetta);
+  --color-testo-secondario: var(--testo-secondario);
+  --color-testo-tenue: var(--testo-tenue);
+  --color-testo-spento: var(--testo-spento);
+  --color-testo-segnaposto: var(--testo-segnaposto);
+  --color-bordo-tenue: var(--bordo-tenue);
+  --color-bordo: var(--bordo);
+  --color-bordo-campo: var(--bordo-campo);
+  --color-bordo-forte: var(--bordo-forte);
+  --color-accento: var(--accento);
+  --color-accento-hover: var(--accento-hover);
+  --color-accento-tenue: var(--accento-tenue);
+  --color-su-accento: var(--su-accento);
+  --color-su-accento-tenue: var(--su-accento-tenue);
+  --color-azione: var(--azione);
+  --color-azione-hover: var(--azione-hover);
+  --color-su-azione: var(--su-azione);
+  --color-risalto: var(--risalto);
+  --color-risalto-hover: var(--risalto-hover);
+  --color-su-risalto: var(--su-risalto);
+  --color-scuro: var(--scuro);
+  --color-scuro-tenue: var(--scuro-tenue);
+  --color-su-scuro: var(--su-scuro);
+  --color-pagina: var(--pagina);
+  --color-chat: var(--chat);
+  --color-fumetto: var(--fumetto);
+  --color-gettone: var(--gettone);
+  --color-targhetta: var(--targhetta);
+  --color-su-targhetta: var(--su-targhetta);
+  --color-errore-testo: var(--errore-testo);
+  --color-errore-fondo: var(--errore-fondo);
+  --color-errore-su-fondo: var(--errore-su-fondo);
+  --color-errore-bordo: var(--errore-bordo);
+  --color-errore-bordo-forte: var(--errore-bordo-forte);
+  --color-errore-campo: var(--errore-campo);
+  --color-errore-su-accento: var(--errore-su-accento);
+  --color-avviso: var(--avviso);
+  --color-avviso-testo: var(--avviso-testo);
+  --color-avviso-tenue: var(--avviso-tenue);
+  --color-avviso-fondo: var(--avviso-fondo);
+  --color-avviso-su-fondo: var(--avviso-su-fondo);
+  --color-avviso-bordo: var(--avviso-bordo);
+  --color-successo-testo: var(--successo-testo);
+  --color-successo-fondo: var(--successo-fondo);
+  --color-successo-su-fondo: var(--successo-su-fondo);
+  --color-domanda-testo: var(--domanda-testo);
+  --color-domanda-fondo: var(--domanda-fondo);
+  --color-domanda-fondo-hover: var(--domanda-fondo-hover);
+  --color-domanda-su-fondo: var(--domanda-su-fondo);
+  --color-domanda-bordo: var(--domanda-bordo);
+  --color-venduto-fondo: var(--venduto-fondo);
+  --color-venduto-su-fondo: var(--venduto-su-fondo);
+  --color-caldo: var(--caldo);
+  --color-caldo-testo: var(--caldo-testo);
+  --color-caldo-fondo: var(--caldo-fondo);
+  --color-caldo-su-fondo: var(--caldo-su-fondo);
+  --color-tiepido: var(--tiepido);
+  --color-tiepido-testo: var(--tiepido-testo);
+  --color-tiepido-fondo: var(--tiepido-fondo);
+  --color-tiepido-su-fondo: var(--tiepido-su-fondo);
+  --color-freddo: var(--freddo);
+  --color-freddo-testo: var(--freddo-testo);
+  --color-freddo-fondo: var(--freddo-fondo);
+  --color-freddo-su-fondo: var(--freddo-su-fondo);
+  --color-whatsapp: var(--whatsapp);
+  --color-telefono: var(--telefono);
+  --color-telefono-bordo: var(--telefono-bordo);
+  --color-telefono-sfondo: var(--telefono-sfondo);
+  --color-telefono-testo: var(--telefono-testo);
+
+  /* Angoli: controlli (campi, pulsanti squadrati), schede, finestre, dettagli sulle foto. */
+  --radius-controllo: 0.75rem;
+  --radius-scheda: 1rem;
+  --radius-finestra: 1.25rem;
+  --radius-dettaglio: 0.625rem;
+
+  /* Ombre: appena staccato dal fondo, oppure sopra la pagina. */
+  --shadow-rilievo: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-sopra: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+/* Pezzi condivisi tra sito e pannello. Pulsanti e campi stanno in src/components/stili.ts. */
+@utility scheda {
+  border: 1px solid var(--bordo);
+  border-radius: var(--radius-scheda);
+  background-color: var(--superficie);
+}
+@utility pastiglia {
+  border-radius: calc(infinity * 1px);
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  line-height: calc(1 / 0.75);
+  font-weight: 700;
+}
+@utility riquadro-dato {
+  border-radius: var(--radius-dettaglio);
+  background-color: var(--gettone);
+}
+@utility fumetto-guida {
+  border-radius: 4px 16px 16px 16px;
+  background-color: var(--fumetto);
+}
+@utility fumetto-visitatore {
+  border-radius: 16px 4px 16px 16px;
+  background-color: var(--accento);
+  color: var(--su-accento);
 }
 
 body {
@@ -11,10 +257,10 @@ body {
 /* Barre di scorrimento sottili e discrete al posto di quelle di sistema (si vedono su computer). */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-stone-300) transparent;
+  scrollbar-color: var(--bordo-campo) transparent;
 }
 *:hover {
-  scrollbar-color: var(--color-stone-400) transparent;
+  scrollbar-color: var(--barra-hover) transparent;
 }
 /* Safari, che non conosce ancora scrollbar-color. */
 ::-webkit-scrollbar {
@@ -25,13 +271,13 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-stone-300);
+  background: var(--bordo-campo);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: var(--color-stone-400);
+  background-color: var(--barra-hover);
 }
 
 /* Animazioni della pagina per le agenzie (/). Con "riduci movimento" restano ferme nello stato finale. */

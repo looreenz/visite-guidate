@@ -60,12 +60,12 @@ export function SceltaLingua({ className = "", scuro = false }: { className?: st
     <details ref={menu} className={`relative ${className}`}>
       <summary
         aria-label={`${ETICHETTA[lingua]}: ${NOMI_LINGUE[lingua]}`}
-        className={`flex h-11 min-w-14 cursor-pointer list-none items-center justify-center gap-1 rounded-full border px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden ${scuro ? "border-white/40 text-white" : "border-stone-300"}`}
+        className={`flex h-11 min-w-14 cursor-pointer list-none items-center justify-center gap-1 rounded-full border px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden ${scuro ? "border-su-accento/40 text-su-accento" : "border-bordo-campo"}`}
       >
         {lingua.toUpperCase()}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </summary>
-      <ul className="absolute right-0 z-20 mt-1.5 flex min-w-40 flex-col rounded-2xl border border-stone-200 bg-white p-1.5 text-stone-900 shadow-lg">
+      <ul className="absolute right-0 z-20 mt-1.5 flex min-w-40 flex-col scheda p-1.5 text-testo shadow-sopra">
         {LINGUE.map((l) => (
           <li key={l}>
             <a
@@ -74,10 +74,10 @@ export function SceltaLingua({ className = "", scuro = false }: { className?: st
               lang={l}
               aria-current={l === lingua ? "true" : undefined}
               onClick={(e) => scegli(e, l)}
-              className="flex h-11 items-center justify-between gap-3 rounded-xl px-3 text-sm font-medium hover:bg-stone-100 aria-[current=true]:font-bold"
+              className="flex h-11 items-center justify-between gap-3 rounded-controllo px-3 text-sm font-medium hover:bg-superficie-media aria-[current=true]:font-bold"
             >
               {NOMI_LINGUE[l]}
-              <span className="text-xs text-stone-500">{l.toUpperCase()}</span>
+              <span className="text-xs text-testo-spento">{l.toUpperCase()}</span>
             </a>
           </li>
         ))}

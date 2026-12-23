@@ -28,7 +28,7 @@ async function Report({ params, searchParams }: PageProps<"/pannello/report/[id]
 export default async function PaginaReport(props: PageProps<"/pannello/report/[id]">) {
   const { t } = await pannelloIn();
   return (
-    <Suspense fallback={<p className="p-6 text-stone-500">{t.comune.caricamento}</p>}>
+    <Suspense fallback={<p className="p-6 text-testo-spento">{t.comune.caricamento}</p>}>
       <Report {...props} />
     </Suspense>
   );

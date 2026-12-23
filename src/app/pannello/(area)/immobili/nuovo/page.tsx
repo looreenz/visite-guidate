@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Modulo } from "@/components/pannello/Modulo";
-import { stileCampo, stileEtichetta } from "@/components/pannello/stili";
+import { stileCampo, stileEtichetta } from "@/components/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { pannelloIn } from "@/lib/pannello/lingua";
 import { LINGUE, NOMI_LINGUE } from "@/lib/i18n/lingue";
@@ -16,7 +16,7 @@ async function ModuloNuovo() {
   const [{ supabase, agente }, { t, lingua }] = await Promise.all([agenteCorrente(), pannelloIn()]);
   const { data: agenti } = await supabase.from("agent").select("id, name").order("name");
   return (
-    <Modulo azione={creaImmobile} etichetta={t.nuovo.crea} className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-white p-6">
+    <Modulo azione={creaImmobile} etichetta={t.nuovo.crea} className="flex flex-col gap-4 scheda p-6">
       <label className={stileEtichetta}>
         {t.comune.titolo}
         <input name="titolo" required maxLength={120} placeholder={t.nuovo.esempioTitolo} className={stileCampo} />
@@ -28,7 +28,7 @@ async function ModuloNuovo() {
         </label>
         <label className={stileEtichetta}>
           <span>
-            {t.comune.indirizzo} <span className="font-normal text-stone-500">{t.comune.nonMostrato}</span>
+            {t.comune.indirizzo} <span className="font-normal text-testo-spento">{t.comune.nonMostrato}</span>
           </span>
           <input name="indirizzo" maxLength={200} className={stileCampo} />
         </label>
@@ -52,9 +52,9 @@ async function ModuloNuovo() {
             </option>
           ))}
         </select>
-        <span className="font-normal text-stone-600">{t.comune.linguaTestiSpiega}</span>
+        <span className="font-normal text-testo-tenue">{t.comune.linguaTestiSpiega}</span>
       </label>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-testo-tenue">
         {t.nuovo.spiega}
       </p>
     </Modulo>
@@ -65,11 +65,11 @@ export default async function NuovoImmobile() {
   const { t } = await pannelloIn();
   return (
     <>
-      <div className="text-sm text-stone-600">
+      <div className="text-sm text-testo-tenue">
         <Link href="/pannello/immobili" className="underline">{t.menu.immobili}</Link> / {t.nuovo.briciola}
       </div>
-      <h1 className="text-2xl font-bold text-stone-900">{t.nuovo.titolo}</h1>
-      <Suspense fallback={<p className="text-stone-500">{t.comune.caricamento}</p>}>
+      <h1 className="text-2xl font-bold text-testo">{t.nuovo.titolo}</h1>
+      <Suspense fallback={<p className="text-testo-spento">{t.comune.caricamento}</p>}>
         <ModuloNuovo />
       </Suspense>
     </>

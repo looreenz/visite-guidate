@@ -11,13 +11,10 @@ import {
   type EsitoContatto,
   type Precompilati,
 } from "@/lib/contatto";
+import { stileBottone, stileCampoGrande, stileEtichetta } from "@/components/stili";
 import { LOCALE } from "@/lib/i18n/lingue";
 import { testiPagina } from "@/lib/i18n/pagina";
 import { giorniPossibili, ORARI_VISITA, visitaPossibile } from "@/lib/visita";
-
-const campo =
-  "h-12 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base outline-none focus:border-[var(--accento)] focus:ring-2 focus:ring-[var(--accento)]/20 aria-[invalid=true]:border-red-500";
-const etichetta = "flex flex-col gap-1.5 text-sm font-semibold text-stone-800";
 
 export function ModuloContatto({
   slug,
@@ -51,14 +48,14 @@ export function ModuloContatto({
   if (esito.stato === "inviato") {
     return (
       <div className="flex flex-col gap-4" role="status">
-        <p className="text-stone-700">
+        <p className="text-testo-secondario">
           {esito.visita ? t.grazieVisita(agente, esito.visita) : t.grazie(agente)}
         </p>
-        {esito.visita && <p className="text-stone-700">{t.visitaDaConfermare(agente)}</p>}
+        {esito.visita && <p className="text-testo-secondario">{t.visitaDaConfermare(agente)}</p>}
         <button
           type="button"
           onClick={onChiudi}
-          className="flex h-12 items-center justify-center rounded-full bg-[var(--accento)] font-semibold text-white"
+          className={stileBottone("primario", "invio")}
         >
           {t.tornaAllaVisita}
         </button>
@@ -91,7 +88,7 @@ export function ModuloContatto({
 
   return (
     <form action={invia} className="flex flex-col gap-3.5" noValidate>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-testo-tenue">
         {visita ? t.introVisita(agente) : t.introModulo(agente)}
       </p>
       <input type="hidden" name="slug" value={slug} />
@@ -111,7 +108,7 @@ export function ModuloContatto({
         <div className="flex flex-col gap-1.5">
           <input type="hidden" name="visita" value="si" />
           <div className="grid grid-cols-2 gap-2.5">
-            <label className={etichetta}>
+            <label className={stileEtichetta}>
               {t.giorno}
               <input
                 name="giorno"
@@ -121,10 +118,10 @@ export function ModuloContatto({
                 max={giorni.max}
                 defaultValue={v.giorno}
                 aria-invalid={!!errori.quando}
-                className={`${campo} min-w-0 font-normal`}
+                className={`${stileCampoGrande} min-w-0 font-normal`}
               />
             </label>
-            <label className={etichetta}>
+            <label className={stileEtichetta}>
               {t.ora}
               <select
                 // React svuota il modulo dopo l'invio e un select non riprende defaultValue da solo.
@@ -133,7 +130,7 @@ export function ModuloContatto({
                 required
                 defaultValue={v.ora ?? ""}
                 aria-invalid={!!errori.quando}
-                className={`${campo} font-normal`}
+                className={`${stileCampoGrande} font-normal`}
               >
                 <option value="" disabled>
                   {t.scegliOra}
@@ -150,7 +147,7 @@ export function ModuloContatto({
         </div>
       )}
 
-      <label className={etichetta}>
+      <label className={stileEtichetta}>
         {t.nome}
         <input
           name="nome"
@@ -159,13 +156,13 @@ export function ModuloContatto({
           required
           maxLength={120}
           aria-invalid={!!errori.nome}
-          className={campo}
+          className={stileCampoGrande}
         />
         {errori.nome && <Errore>{errori.nome}</Errore>}
       </label>
 
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-1.5 text-sm font-semibold text-stone-800">
+        <legend className="mb-1.5 text-sm font-semibold text-testo-etichetta">
           {t.recapito}
         </legend>
         <input
@@ -177,7 +174,7 @@ export function ModuloContatto({
           aria-label={t.telefono}
           maxLength={40}
           aria-invalid={!!errori.recapito}
-          className={campo}
+          className={stileCampoGrande}
         />
         <input
           name="email"
@@ -188,43 +185,43 @@ export function ModuloContatto({
           aria-label={t.email}
           maxLength={254}
           aria-invalid={!!(errori.recapito || errori.email)}
-          className={campo}
+          className={stileCampoGrande}
         />
         {(errori.recapito || errori.email) && (
           <Errore>{errori.recapito ?? errori.email}</Errore>
         )}
       </fieldset>
 
-      <label className={etichetta}>
+      <label className={stileEtichetta}>
         <span>
-          {t.messaggio} <span className="font-normal text-stone-500">{t.facoltativo}</span>
+          {t.messaggio} <span className="font-normal text-testo-spento">{t.facoltativo}</span>
         </span>
         <textarea
           name="messaggio"
           defaultValue={v.messaggio}
           rows={2}
           maxLength={1000}
-          className={`${campo} h-auto py-3`}
+          className={`${stileCampoGrande} h-auto py-3`}
         />
       </label>
 
       <details
         open={daGuida || undefined}
-        className="rounded-xl bg-stone-50 px-3.5 py-2.5"
+        className="rounded-controllo bg-superficie-tenue px-3.5 py-2.5"
       >
-        <summary className="cursor-pointer text-sm font-semibold text-stone-800">
+        <summary className="cursor-pointer text-sm font-semibold text-testo-etichetta">
           {t.quattroDomande(agente)}
         </summary>
         <div className="mt-3 flex flex-col gap-3">
           {daGuida && (
-            <p className="text-sm text-stone-600">
+            <p className="text-sm text-testo-tenue">
               {t.giaSegnato}
             </p>
           )}
-          <label className={etichetta}>
+          <label className={stileEtichetta}>
             {t.budgetMassimo}
             <span className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base font-normal text-stone-500">
+              <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base font-normal text-testo-spento">
                 {valuta}
               </span>
               <input
@@ -233,7 +230,7 @@ export function ModuloContatto({
                 inputMode="numeric"
                 placeholder="450'000"
                 maxLength={20}
-                className={`${campo} pl-14`}
+                className={`${stileCampoGrande} pl-14`}
               />
             </span>
           </label>
@@ -258,18 +255,18 @@ export function ModuloContatto({
         </div>
       </details>
 
-      <label className="flex items-start gap-3 text-sm text-stone-700">
+      <label className="flex items-start gap-3 text-sm text-testo-secondario">
         <input
           type="checkbox"
           name="consenso"
           defaultChecked={v.consenso === "on"}
           required
           aria-invalid={!!errori.consenso}
-          className="mt-0.5 size-5 shrink-0 accent-[var(--accento)]"
+          className="mt-0.5 size-5 shrink-0 accent-accento"
         />
         <span>
           {t.consenso(agenzia)}{" "}
-          <a href={`/${lingua}/i/${slug}/privacy`} target="_blank" className="font-semibold text-[var(--accento)] underline">
+          <a href={`/${lingua}/i/${slug}/privacy`} target="_blank" className="font-semibold text-accento underline">
             {t.informativaPrivacy}
           </a>
         </span>
@@ -277,7 +274,7 @@ export function ModuloContatto({
       {errori.consenso && <Errore>{errori.consenso}</Errore>}
 
       {esito.stato === "errore" && (
-        <p role="alert" className="text-sm font-semibold text-red-700">
+        <p role="alert" className="text-sm font-semibold text-errore-testo">
           {esito.messaggio}
         </p>
       )}
@@ -285,11 +282,11 @@ export function ModuloContatto({
       <button
         type="submit"
         disabled={inInvio}
-        className="flex h-12 items-center justify-center rounded-full bg-[var(--accento)] font-semibold text-white disabled:opacity-60"
+        className={stileBottone("primario", "invio")}
       >
         {inInvio ? t.invio : visita ? t.chiediVisitaA(agente) : t.inviaA(agente)}
       </button>
-      <p className="text-center text-xs text-stone-600">
+      <p className="text-center text-xs text-testo-tenue">
         {t.conservazione(CONSERVAZIONE_MESI)}
       </p>
     </form>
@@ -309,7 +306,7 @@ function Scelta({
 }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm font-semibold text-stone-800">{titolo}</legend>
+      <legend className="mb-1.5 text-sm font-semibold text-testo-etichetta">{titolo}</legend>
       <div className="flex flex-wrap gap-2">
         {opzioni.map((o) => (
           <label key={o.valore} className="cursor-pointer">
@@ -320,7 +317,7 @@ function Scelta({
               defaultChecked={scelto === o.valore}
               className="peer sr-only"
             />
-            <span className="flex h-11 items-center rounded-full border border-stone-300 px-4 text-sm peer-checked:border-[var(--accento)] peer-checked:bg-[var(--accento)] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--accento)]/40">
+            <span className="flex h-11 items-center rounded-full border border-bordo-campo px-4 text-sm peer-checked:border-accento peer-checked:bg-accento peer-checked:text-su-accento peer-focus-visible:ring-2 peer-focus-visible:ring-accento/40">
               {o.etichetta}
             </span>
           </label>
@@ -331,5 +328,5 @@ function Scelta({
 }
 
 function Errore({ children }: { children: React.ReactNode }) {
-  return <span className="text-sm font-medium text-red-700">{children}</span>;
+  return <span className="text-sm font-medium text-errore-testo">{children}</span>;
 }

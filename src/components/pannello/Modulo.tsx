@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
 import type { Esito } from "@/lib/pannello/esito";
 import { useTesti } from "./Lingua";
-import { stileBottone, type Variante } from "./stili";
+import { stileBottone, type Variante } from "@/components/stili";
 
 /**
  * Modulo del pannello: manda i campi a un'azione del server e mostra l'esito accanto al
@@ -57,14 +57,14 @@ export function Modulo({
           {inCorso ? t.comune.unMomento : chiedi ? conferma : etichetta}
         </button>
         {chiedi && (
-          <button type="button" onClick={() => setChiedi(false)} className="text-sm text-stone-600 underline">
+          <button type="button" onClick={() => setChiedi(false)} className="text-sm text-testo-tenue underline">
             {t.comune.annulla}
           </button>
         )}
         {esito && !inCorso && (
           <p
             role={esito.ok ? "status" : "alert"}
-            className={`text-sm ${esito.ok ? "text-emerald-800" : "text-red-700"}`}
+            className={`text-sm ${esito.ok ? "text-successo-testo" : "text-errore-testo"}`}
           >
             {esito.messaggio}
           </p>

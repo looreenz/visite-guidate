@@ -30,7 +30,7 @@ const VISTE: { valore: Vista; icona: React.ReactNode }[] = [
 export function SceltaVista({ attiva, stato }: { attiva: Vista; stato?: string }) {
   const t = useTesti();
   return (
-    <div role="group" aria-label={t.immobili.vista} className="inline-flex rounded-full border border-stone-300 bg-white p-1">
+    <div role="group" aria-label={t.immobili.vista} className="inline-flex rounded-full border border-bordo-campo bg-superficie p-1">
       {VISTE.map((v) => {
         const parametri = new URLSearchParams();
         if (stato) parametri.set("stato", stato);
@@ -43,7 +43,7 @@ export function SceltaVista({ attiva, stato }: { attiva: Vista; stato?: string }
             onClick={() => {
               document.cookie = `${COOKIE_VISTA}=${v.valore}; path=/pannello; max-age=31536000; samesite=lax`;
             }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-stone-700 hover:text-stone-900 aria-[current=true]:bg-stone-900 aria-[current=true]:text-white"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-testo-secondario hover:text-testo aria-[current=true]:bg-scuro aria-[current=true]:text-su-scuro"
           >
             {v.icona}
             {t.immobili[v.valore]}

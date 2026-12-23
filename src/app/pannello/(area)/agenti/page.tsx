@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Modulo } from "@/components/pannello/Modulo";
-import { stileBottone, stileCampo, stileEtichetta } from "@/components/pannello/stili";
+import { stileBottone, stileCampo, stileEtichetta } from "@/components/stili";
 import { agenteCorrente } from "@/lib/pannello/accesso";
 import { linkPubblico, urlSito } from "@/lib/pannello/condivisione";
 import type { TestiPannello } from "@/lib/i18n/pannello";
@@ -25,7 +25,7 @@ type Valori = { name?: string; email?: string | null; phone?: string | null; wha
 function Campi({ a, titolare, esempio, t }: { a: Valori; titolare: boolean; esempio: (slug: string) => string; t: TestiPannello["agenti"] }) {
   const ruolo = a.role ?? "agent";
   const scelta =
-    "flex cursor-pointer items-start gap-2.5 rounded-xl border border-stone-300 bg-white p-3 has-[:checked]:border-2 has-[:checked]:border-[#0F5F5C] has-[:checked]:bg-[#E6F0EF] has-[:disabled]:cursor-default";
+    "flex cursor-pointer items-start gap-2.5 rounded-controllo border border-bordo-campo bg-superficie p-3 has-[:checked]:border-2 has-[:checked]:border-accento has-[:checked]:bg-accento-tenue has-[:disabled]:cursor-default";
   return (
     <div className="flex flex-col gap-4">
       <label className={stileEtichetta}>
@@ -43,7 +43,7 @@ function Campi({ a, titolare, esempio, t }: { a: Valori; titolare: boolean; esem
           disabled={!titolare}
           className={stileCampo}
         />
-        <span className="font-normal text-stone-600">{t.emailSpiega}</span>
+        <span className="font-normal text-testo-tenue">{t.emailSpiega}</span>
       </label>
       <label className={stileEtichetta}>
         {t.telefono}
@@ -52,31 +52,31 @@ function Campi({ a, titolare, esempio, t }: { a: Valori; titolare: boolean; esem
       <label className={stileEtichetta}>
         {t.whatsapp}
         <input name="whatsapp" type="tel" maxLength={40} defaultValue={a.whatsapp ?? ""} placeholder="+41 …" disabled={!titolare} className={stileCampo} />
-        <span className="font-normal text-stone-600">{t.whatsappSpiega}</span>
+        <span className="font-normal text-testo-tenue">{t.whatsappSpiega}</span>
       </label>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-semibold text-stone-800">{t.ruolo}</legend>
+        <legend className="mb-2 text-sm font-semibold text-testo-etichetta">{t.ruolo}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           <label className={scelta}>
-            <input type="radio" name="ruolo" value="agent" defaultChecked={ruolo !== "owner"} disabled={!titolare} className="mt-1 accent-[#0F5F5C]" />
+            <input type="radio" name="ruolo" value="agent" defaultChecked={ruolo !== "owner"} disabled={!titolare} className="mt-1 accent-accento" />
             <span className="flex flex-col">
-              <strong className="text-sm text-stone-900">{t.ruoloAgente}</strong>
-              <span className="text-xs text-stone-600">{t.ruoloAgenteTesto}</span>
+              <strong className="text-sm text-testo">{t.ruoloAgente}</strong>
+              <span className="text-xs text-testo-tenue">{t.ruoloAgenteTesto}</span>
             </span>
           </label>
           <label className={scelta}>
-            <input type="radio" name="ruolo" value="owner" defaultChecked={ruolo === "owner"} disabled={!titolare} className="mt-1 accent-[#0F5F5C]" />
+            <input type="radio" name="ruolo" value="owner" defaultChecked={ruolo === "owner"} disabled={!titolare} className="mt-1 accent-accento" />
             <span className="flex flex-col">
-              <strong className="text-sm text-stone-900">{t.titolare}</strong>
-              <span className="text-xs text-stone-600">{t.ruoloTitolareTesto}</span>
+              <strong className="text-sm text-testo">{t.titolare}</strong>
+              <span className="text-xs text-testo-tenue">{t.ruoloTitolareTesto}</span>
             </span>
           </label>
         </div>
       </fieldset>
-      <div className="flex flex-col gap-2 rounded-xl bg-stone-100 px-4 py-3">
+      <div className="flex flex-col gap-2 rounded-controllo bg-superficie-media px-4 py-3">
         <label className={stileEtichetta}>
           <span>
-            {t.nomeLink} <span className="font-normal text-stone-600">{t.nomeLinkSpiega}</span>
+            {t.nomeLink} <span className="font-normal text-testo-tenue">{t.nomeLinkSpiega}</span>
           </span>
           <input
             name="slug"
@@ -88,7 +88,7 @@ function Campi({ a, titolare, esempio, t }: { a: Valori; titolare: boolean; esem
             className={stileCampo}
           />
         </label>
-        <span className="text-sm break-all text-stone-700">
+        <span className="text-sm break-all text-testo-secondario">
           {t.ilSuoLink(esempio(a.slug || t.nomeSegnaposto))}
         </span>
       </div>
@@ -136,8 +136,8 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-3xl font-bold tracking-tight text-stone-900">{t.titolo}</h1>
-          <p className="text-stone-600">{t.sottotitolo}</p>
+          <h1 className="text-3xl font-bold tracking-tight text-testo">{t.titolo}</h1>
+          <p className="text-testo-tenue">{t.sottotitolo}</p>
         </div>
         {agente.titolare && (
           <Link href="/pannello/agenti?nuovo" className={stileBottone()}>
@@ -149,7 +149,7 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         <ul
           aria-label={t.elenco}
-          className={`min-w-0 flex-col divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white lg:sticky lg:top-6 lg:flex lg:w-[380px] lg:shrink-0 ${
+          className={`min-w-0 flex-col divide-y divide-bordo-tenue overflow-hidden scheda lg:sticky lg:top-6 lg:flex lg:w-[380px] lg:shrink-0 ${
             soloDettaglio ? "hidden" : "flex"
           }`}
         >
@@ -160,26 +160,26 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
                 <Link
                   href={`/pannello/agenti?a=${a.id}`}
                   aria-current={attivo ? "true" : undefined}
-                  className="flex items-center gap-3.5 px-5 py-4 hover:bg-stone-50 lg:aria-[current=true]:bg-[#E6F0EF] lg:aria-[current=true]:shadow-[inset_3px_0_0_#0F5F5C]"
+                  className="flex items-center gap-3.5 px-5 py-4 hover:bg-superficie-tenue lg:aria-[current=true]:bg-accento-tenue lg:aria-[current=true]:shadow-[inset_3px_0_0_var(--accento)]"
                 >
                   <span
                     aria-hidden="true"
-                    className={`flex size-11 shrink-0 items-center justify-center rounded-full text-base font-bold text-stone-900 ${colore(a.name)}`}
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-full text-base font-bold text-testo ${colore(a.name)}`}
                   >
                     {a.name.charAt(0).toUpperCase()}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-stone-900">{a.name}</span>
+                      <span className="font-semibold text-testo">{a.name}</span>
                       {a.role === "owner" && (
-                        <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs font-bold text-stone-800">{t.titolare}</span>
+                        <span className="rounded-full bg-superficie-forte px-2 py-0.5 text-xs font-bold text-testo-etichetta">{t.titolare}</span>
                       )}
-                      {a.id === agente.id && <span className="text-sm text-stone-600">{t.seiTu}</span>}
+                      {a.id === agente.id && <span className="text-sm text-testo-tenue">{t.seiTu}</span>}
                     </span>
-                    <span className="truncate text-sm text-stone-600">{a.email ?? t.nessunaEmail}</span>
-                    <span className="text-sm text-stone-600">
+                    <span className="truncate text-sm text-testo-tenue">{a.email ?? t.nessunaEmail}</span>
+                    <span className="text-sm text-testo-tenue">
                       {t.immobili(nImmobili.get(a.id) ?? 0)} · {tutti.comune.contatti(nContatti.get(a.id) ?? 0)} ·{" "}
-                      <span className={a.auth_user_id ? "font-semibold text-emerald-800" : "font-semibold text-amber-800"}>
+                      <span className={a.auth_user_id ? "font-semibold text-successo-testo" : "font-semibold text-avviso-testo"}>
                         {a.auth_user_id ? t.entrato : a.email ? t.maiEntrato : t.senzaEmail}
                       </span>
                     </span>
@@ -192,31 +192,31 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
 
         <section
           aria-labelledby="titolo-agente"
-          className={`min-w-0 flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 lg:flex lg:flex-1 [&>*]:max-w-2xl ${
+          className={`min-w-0 flex-col gap-5 scheda p-5 sm:p-6 lg:flex lg:flex-1 [&>*]:max-w-2xl ${
             soloDettaglio ? "flex" : "hidden"
           }`}
         >
-          <Link href="/pannello/agenti" className="-mt-1 text-sm font-semibold text-[#0F5F5C] lg:hidden">
+          <Link href="/pannello/agenti" className="-mt-1 text-sm font-semibold text-accento lg:hidden">
             {t.indietro}
           </Link>
           {invito ? (
             <>
               <div className="flex flex-col gap-1">
-                <h2 id="titolo-agente" className="text-xl font-bold text-stone-900">{t.aggiungiTitolo}</h2>
-                <p className="text-sm text-stone-600">{t.aggiungiTesto}</p>
+                <h2 id="titolo-agente" className="text-xl font-bold text-testo">{t.aggiungiTitolo}</h2>
+                <p className="text-sm text-testo-tenue">{t.aggiungiTesto}</p>
               </div>
               <Modulo azione={aggiungiAgente} etichetta={t.aggiungiBottone} svuota>
                 <Campi a={{}} titolare esempio={esempio} t={t} />
               </Modulo>
-              <p className="text-sm text-stone-600">
+              <p className="text-sm text-testo-tenue">
                 {t.aggiungiDopo}
               </p>
             </>
           ) : aperto ? (
             <>
               <div className="flex flex-col gap-1">
-                <h2 id="titolo-agente" className="text-xl font-bold text-stone-900">{aperto.name}</h2>
-                <p className="text-sm text-stone-600">
+                <h2 id="titolo-agente" className="text-xl font-bold text-testo">{aperto.name}</h2>
+                <p className="text-sm text-testo-tenue">
                   {t.immobili(nImmobili.get(aperto.id) ?? 0)} · {t.contattiRicevuti(nContatti.get(aperto.id) ?? 0)}
                 </p>
               </div>
@@ -228,7 +228,7 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
                     <Campi a={aperto} titolare esempio={esempio} t={t} />
                   </Modulo>
                   {aperto.id !== agente.id && (
-                    <div className="border-t border-stone-100 pt-4">
+                    <div className="border-t border-bordo-tenue pt-4">
                       <Modulo
                         key={`togli-${aperto.id}`}
                         azione={eliminaAgente}
@@ -245,7 +245,7 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
               ) : (
                 <>
                   <Campi a={aperto} titolare={false} esempio={esempio} t={t} />
-                  <p className="text-sm text-stone-600">{t.soloTitolare}</p>
+                  <p className="text-sm text-testo-tenue">{t.soloTitolare}</p>
                 </>
               )}
             </>
@@ -259,7 +259,7 @@ async function Contenuto({ searchParams }: { searchParams: PageProps<"/pannello/
 export default async function Agenti({ searchParams }: PageProps<"/pannello/agenti">) {
   const { t } = await pannelloIn();
   return (
-    <Suspense fallback={<p className="text-stone-500">{t.comune.caricamento}</p>}>
+    <Suspense fallback={<p className="text-testo-spento">{t.comune.caricamento}</p>}>
       <Contenuto searchParams={searchParams} />
     </Suspense>
   );

@@ -41,7 +41,7 @@ export function Schede({
       <div
         role="tablist"
         aria-label={etichetta}
-        className="-mx-4 flex gap-1 overflow-x-auto border-b border-stone-200 px-4 md:mx-0 md:px-0"
+        className="-mx-4 flex gap-1 overflow-x-auto border-b border-bordo px-4 md:mx-0 md:px-0"
         onKeyDown={(e) => {
           // Frecce sinistra/destra tra le schede, come in un normale gruppo di schede.
           const i = schede.findIndex((s) => s.id === aperta);
@@ -66,13 +66,13 @@ export function Schede({
               onClick={() => apri(s.id)}
               className={`-mb-px flex h-12 shrink-0 items-center gap-2 border-b-[3px] px-3.5 text-[15px] whitespace-nowrap ${
                 attiva
-                  ? "border-[#0F5F5C] font-bold text-[#0F5F5C]"
-                  : "border-transparent font-medium text-stone-600 hover:text-stone-900"
+                  ? "border-accento font-bold text-accento"
+                  : "border-transparent font-medium text-testo-tenue hover:text-testo"
               }`}
             >
               {s.nome}
               {!!s.badge && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-xs font-bold text-amber-900">
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-avviso-fondo px-1.5 text-xs font-bold text-avviso-su-fondo">
                   {s.badge}
                 </span>
               )}

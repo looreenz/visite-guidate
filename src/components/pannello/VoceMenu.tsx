@@ -18,11 +18,11 @@ function VoceAttiva({ href, children, basso }: Props) {
 }
 
 const stileVoce =
-  "flex h-11 items-center gap-2.5 rounded-xl px-3 text-[15px] font-medium text-stone-700 hover:bg-stone-100 aria-[current=page]:bg-[#E6F0EF] aria-[current=page]:font-semibold aria-[current=page]:text-[#0F5F5C]";
+  "flex h-11 items-center gap-2.5 rounded-controllo px-3 text-[15px] font-medium text-testo-secondario hover:bg-superficie-media aria-[current=page]:bg-accento-tenue aria-[current=page]:font-semibold aria-[current=page]:text-accento";
 
 /** Voce della barra in basso sul telefono: icona sopra, nome sotto. */
 const stileBasso =
-  "relative flex flex-col items-center gap-0.5 py-1.5 text-xs font-medium text-stone-600 aria-[current=page]:font-bold aria-[current=page]:text-[#0F5F5C]";
+  "relative flex flex-col items-center gap-0.5 py-1.5 text-xs font-medium text-testo-tenue aria-[current=page]:font-bold aria-[current=page]:text-accento";
 
 /** Voce del menu, evidenziata sulla pagina aperta (il percorso si legge nel browser). */
 export function VoceMenu(props: Props) {

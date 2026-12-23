@@ -2,22 +2,22 @@ import type { TestiPannello } from "@/lib/i18n/pannello";
 import type { Fascia, Interesse } from "@/lib/interesse";
 
 export const PALLINO: Record<Fascia, string> = {
-  caldo: "bg-red-600",
-  tiepido: "bg-amber-500",
-  freddo: "bg-sky-600",
+  caldo: "bg-caldo",
+  tiepido: "bg-tiepido",
+  freddo: "bg-freddo",
 };
 
 /** Colore del testo della fascia accanto al nome, su fondo bianco. */
 export const TESTO_FASCIA: Record<Fascia, string> = {
-  caldo: "text-red-800",
-  tiepido: "text-amber-800",
-  freddo: "text-sky-800",
+  caldo: "text-caldo-testo",
+  tiepido: "text-tiepido-testo",
+  freddo: "text-freddo-testo",
 };
 
 const STILE_FASCIA: Record<Fascia, string> = {
-  caldo: "bg-red-50 text-red-900",
-  tiepido: "bg-amber-50 text-amber-900",
-  freddo: "bg-sky-50 text-sky-900",
+  caldo: "bg-caldo-fondo text-caldo-su-fondo",
+  tiepido: "bg-tiepido-fondo text-tiepido-su-fondo",
+  freddo: "bg-freddo-fondo text-freddo-su-fondo",
 };
 
 export function Pallino({ fascia, className = "" }: { fascia: Fascia; className?: string }) {
@@ -27,7 +27,7 @@ export function Pallino({ fascia, className = "" }: { fascia: Fascia; className?
 /** La fascia con il suo motivo, sempre visibile; il dettaglio dei punti si apre a richiesta. */
 export function FasciaInteresse({ interesse: i, t }: { interesse: Interesse; t: TestiPannello }) {
   return (
-    <details className={`group rounded-xl px-4 py-3 ${STILE_FASCIA[i.fascia]}`}>
+    <details className={`group rounded-controllo px-4 py-3 ${STILE_FASCIA[i.fascia]}`}>
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1">
         <span className="flex items-center gap-1.5 font-bold">
           <Pallino fascia={i.fascia} />
