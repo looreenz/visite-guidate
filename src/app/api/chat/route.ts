@@ -2,21 +2,13 @@ import {
   convertToModelMessages,
   createUIMessageStream,
   createUIMessageStreamResponse,
-  isStepCount,
-  streamText,
-  tool,
   toUIMessageStream,
 } from "ai";
 import { after } from "next/server";
-import { z } from "zod";
 import { conAgente, getImmobile } from "@/lib/immobile";
-import {
-  MAX_MESSAGGI,
-  MODELLO_GUIDA,
-  OPZIONI_GATEWAY_UE,
-  promptDiSistema,
-} from "@/lib/guida";
-import { RISPOSTE_SENTITE, riconosciVisita, type MessaggioChat } from "@/lib/visitaInChat";
+import { MAX_MESSAGGI } from "@/lib/guida";
+import { rispostaGuida } from "@/lib/rispostaGuida";
+import { riconosciVisita, type MessaggioChat } from "@/lib/visitaInChat";
 import { supabaseServer } from "@/lib/supabase/server";
 import { impronta, traQuanto, verifica, type NomeLimite } from "@/lib/limiti";
 import { contaDomanda } from "@/lib/statistiche";
@@ -24,8 +16,6 @@ import { linguaO, type Lingua } from "@/lib/i18n/lingue";
 import { testiPagina } from "@/lib/i18n/pagina";
 
 export const maxDuration = 30;
-
-const IN_LINGUA: Record<Lingua, string> = { it: "in italiano", es: "in spagnolo", en: "in inglese" };
 
 export async function POST(req: Request) {
   const {
@@ -96,14 +86,11 @@ export async function POST(req: Request) {
     });
   }
 
-  const result = streamText({
-    model: MODELLO_GUIDA,
-    system: promptDiSistema(
-      immobile,
-      typeof stanza === "string" ? immobile.stanze.find((st) => st.id === stanza) : undefined,
-    ),
+  const result = rispostaGuida({
+    immobile,
+    stanza: typeof stanza === "string" ? immobile.stanze.find((st) => st.id === stanza) : undefined,
     // Le richieste di visita a cui ha già risposto il sito restano fuori: la guida le riprenderebbe.
-    messages: await convertToModelMessages(
+    messaggi: await convertToModelMessages(
       messages
         .filter((m, i) => !soloVisita(m) && !soloVisita(messages[i + 1]))
         // Della visita si occupa il sito: la guida riceve solo il resto del messaggio.
@@ -113,40 +100,14 @@ export async function POST(req: Request) {
             : m,
         ),
     ),
-    maxOutputTokens: 400,
-    providerOptions: OPZIONI_GATEWAY_UE,
-    stopWhen: isStepCount(3),
-    tools: {
-      segnala_domanda: tool({
-        description:
-          "Registra una domanda a cui non sai rispondere con i dati dell'immobile, così l'agente può rispondere.",
-        inputSchema: z.object({
-          // L'agenzia legge le domande nel pannello, nella lingua in cui scrive i testi dell'immobile.
-          domanda: z
-            .string()
-            .describe(
-              `La domanda del visitatore, tradotta ${IN_LINGUA[immobile.originale]} se l'ha scritta in un'altra lingua`,
-            ),
-        }),
-        execute: async ({ domanda }) => {
-          // L'agenzia la vede nel pannello; se ci risponde, la guida userà la risposta.
-          const { error } = await supabaseServer().rpc("registra_domanda", {
-            p_property_id: immobile.id,
-            p_text: domanda,
-          });
-          if (error) console.error(`[domanda senza risposta] ${immobile.slug}:`, error.message);
-          return { registrata: !error };
-        },
-      }),
-      apri_contatto: tool({
-        description:
-          "Mostra al visitatore il modulo per lasciare i suoi dati all'agente (richiamata, offerta). Non serve per le visite.",
-        inputSchema: z.object({
-          motivo: z.string().describe("Perché il visitatore vuole il contatto"),
-          ...RISPOSTE_SENTITE,
-        }),
-        execute: async () => ({ mostrato: true }),
-      }),
+    registraDomanda: async (domanda) => {
+      // L'agenzia la vede nel pannello; se ci risponde, la guida userà la risposta.
+      const { error } = await supabaseServer().rpc("registra_domanda", {
+        p_property_id: immobile.id,
+        p_text: domanda,
+      });
+      if (error) console.error(`[domanda senza risposta] ${immobile.slug}:`, error.message);
+      return !error;
     },
   });
 

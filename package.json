@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --conditions=react-server --test prove/*.test.ts",
+    "prova:guida": "tsx --conditions=react-server --env-file-if-exists=.env.local prove/guida.ts",
+    "tipi": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.203",
@@ -33,6 +36,7 @@
     "eslint-config-next": "16.5.2",
     "supabase": "^3.6.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   },
   "packageManager": "pnpm@10.34.10"
